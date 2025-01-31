@@ -1,10 +1,10 @@
 .welcome-header {
-    color: #FFEB3B; /* Bright yellow color for visibility */
-    font-size: 36px; /* Increase size for better visibility */
+    color: #FFEB3B; 
+    font-size: 36px; 
     font-weight: bold;
-    margin-bottom: 30px; /* Add space below */
+    margin-bottom: 30px; 
     text-align: center;
-    text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3); /* Adds a soft shadow to enhance visibility */
+    text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3); 
 }
 
 .addUser {
