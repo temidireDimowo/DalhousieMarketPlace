@@ -1,8 +1,6 @@
-import React from 'react'
-import "./signup.css"
-import { useState } from 'react';
+import React, { useState } from 'react';
+import '../css/signup.css';
 import { Link } from 'react-router-dom';
-
 
 const Signup = () => {
   const [firstName, setFirstName] = useState('');
@@ -14,6 +12,16 @@ const Signup = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    if(!firstName.trim()){
+      setError('First Name is required.');
+      return;
+    }
+
+    if(!lastName.trim()){
+      setError('Last Name is required.')
+      return;
+    }
 
     if (!email.endsWith('@dal.ca')) {
       setError('Please enter a valid Dalhousie email address (@dal.ca)');
@@ -31,6 +39,7 @@ const Signup = () => {
   };
 
   return (
+    <div className='App'>
     <div className="signup-container">
       <h1 className="welcome-header">Welcome to Dalhousie Marketplace</h1>
       <div className="addUser">
@@ -97,6 +106,7 @@ const Signup = () => {
           <Link to="/login" className="btn btn-primary">Login</Link>
         </div>
       </div>
+    </div>
     </div>
   );
 };
