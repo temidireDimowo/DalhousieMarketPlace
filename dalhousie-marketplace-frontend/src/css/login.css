@@ -1,3 +1,10 @@
+.App {
+    background-image: url("/src/dalhousieSignup.jpg"); 
+    background-size: cover;
+    background-position: center;
+    min-height: 100vh;
+  }
+  
 .welcome-header {
     color: #FFEB3B; 
     font-size: 36px; 
