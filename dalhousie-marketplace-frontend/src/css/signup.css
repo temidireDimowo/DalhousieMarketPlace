@@ -1,10 +1,17 @@
+.App {
+    background-image: url("/src/dalhousieSignup.jpg"); 
+    background-size: cover;
+    background-position: center;
+    min-height: 100vh;
+  }
+  
 .welcome-header {
     color: #FFEB3B; 
     font-size: 36px; 
     font-weight: bold;
     margin-bottom: 30px; 
     text-align: center;
-    text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+    text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3); 
 }
 
 .addUser {
@@ -14,6 +21,7 @@
     padding: 40px;
     border-radius: 10px;
     box-shadow: 1px 1px 8px rgba(0, 0, 0, 0.065);
+    position: relative;
 }
 
 .addUserForm .inputGroup {
@@ -72,4 +80,16 @@
     position: absolute;
     right: 10px;
     cursor: pointer;
+}
+.inputGroup.error .error-message {
+    display: block; 
+}
+
+.btn.btn-warning {
+    text-align: center;
+    margin-top: 30px;
+    display: block; 
+    width: 50%; 
+    margin-left: auto; 
+    margin-right: auto; 
 }
