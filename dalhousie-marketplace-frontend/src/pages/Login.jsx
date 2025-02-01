@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import "./login.css";
+import '../css/login.css';
 import { Link } from 'react-router-dom';
 
 const Login = () => {
@@ -26,6 +26,7 @@ const Login = () => {
   };
 
   return (
+    <div className="App">
     <div className="login-container">
       <h1 className="welcome-header">Welcome to Dalhousie Marketplace</h1>
       <div className="addUser">
@@ -37,7 +38,7 @@ const Login = () => {
               type="email"
               id="email"
               autoComplete="off"
-              placeholder="Enter your Dalhousie Email"
+              placeholder="Enter your NetID"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -69,9 +70,10 @@ const Login = () => {
 
         <div className="signup-link">
           <p>Don't have an account yet?</p>
-          <Link to="/" className="btn btn-primary">Create Account</Link>
+          <Link to="/signup" className="btn btn-primary">Create Account</Link>
         </div>
       </div>
+    </div>
     </div>
   );
 };
