@@ -4,6 +4,8 @@ import Home from "./pages/Home";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
 import Items from "./pages/Items";
+import ResetPassword from './pages/ResetPassword';
+
 
 function App() {
   return (
@@ -13,6 +15,7 @@ function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/login" element={<Login />} />
         <Route path="/sellItems" element={<Items />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
       </Routes>
     </Router>
   );
