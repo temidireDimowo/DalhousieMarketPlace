@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import '../css/signup.css';
+import '../css/signup.css'; 
+import '../css/otp.css'; 
 import { Link, useNavigate } from 'react-router-dom';
 
 const Signup = () => {
@@ -9,6 +10,8 @@ const Signup = () => {
   const [bannerID, setBannerID] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [showOTPModal, setShowOTPModal] = useState(false);
+  const [otp, setOtp] = useState('');
   const navigate = useNavigate();
 
   const handleSubmit = (e) => {
@@ -26,7 +29,7 @@ const Signup = () => {
     }
 
     if (!email.endsWith('@dal.ca')) {
-      setError('Please enter a valid Dalhousie email address (@dal.ca)');
+      setError('Please enter a valid NetID address (@dal.ca)');
       return;
     }
 
@@ -37,9 +40,19 @@ const Signup = () => {
     }
 
     setError('');
-    alert('Sign up successful!');
-    
-    navigate('/login');
+    setShowOTPModal(true); 
+  };
+
+  const handleVerifyOTP = (e) => {
+    e.preventDefault();
+
+    if (otp === '123456') {
+      alert('Signup successful!');
+      setShowOTPModal(false);
+      navigate('/login');
+    } else {
+      alert('Invalid OTP. Please try again.');
+    }
   };
 
   return (
@@ -111,6 +124,31 @@ const Signup = () => {
           </div>
         </div>
       </div>
+
+      {showOTPModal && (
+        <div className="otp-modal">
+          <div className="otp-box">
+            <h2>Verify OTP</h2>
+            <p>Enter the OTP sent to your email address.</p>
+            <form onSubmit={handleVerifyOTP}>
+              <input
+                type="text"
+                placeholder="Enter OTP"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                maxLength={6}
+              />
+              <button type="submit" className="btn btn-success">Verify</button>
+            </form>
+            <button
+              className="btn btn-secondary"
+              onClick={() => setShowOTPModal(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
