@@ -15,7 +15,7 @@ const Login = () => {
     e.preventDefault();
 
     if (!email.endsWith('@dal.ca')) {
-      setError('Please use a valid Dalhousie email address ending with @dal.ca.');
+      setError('Please use a valid Dalhousie NetID ending with @dal.ca.');
       return;
     }
 
@@ -30,7 +30,7 @@ const Login = () => {
 
   const handleForgotPassword = async () => {
     if (!resetEmail.endsWith('@dal.ca')) {
-      setResetMessage('Please enter a valid Dalhousie email address.');
+      setResetMessage('Please enter a valid Dalhousie NetID.');
       return;
     }
 
@@ -50,7 +50,7 @@ const Login = () => {
             <h4>Reset Your Password</h4>
             <input
               type="email"
-              placeholder="Enter your Dalhousie email"
+              placeholder="Enter your NetID"
               value={resetEmail}
               onChange={(e) => setResetEmail(e.target.value)}
             />
