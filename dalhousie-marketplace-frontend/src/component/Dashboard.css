@@ -1,0 +1,39 @@
+.dashboard-container {
+    display: flex;
+    min-height: 100vh;
+    background: url('../Dalhouise_bg.jpeg') no-repeat center center fixed;
+    background-size: cover;
+    background-blend-mode: darken;
+    background-attachment: fixed;
+    background-color: rgba(0, 0, 0, 0.8);
+  }
+  /* Sidebar Logo */
+.logo-container {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  
+  .sidebar-logo {
+    width: 20px;  /* Adjust as needed */
+    height: auto;
+    transition: 0.3s;
+  }
+  
+  
+  /* Sidebar */
+  .sidebar {
+    width: 250px;
+    background: #222;
+    color: white;
+    padding: 20px;
+    position: fixed;
+    height: 100%;
+  }
+  
+  .dashboard-content {
+    flex: 1;
+    padding: 50px;
+    color: white;
+    margin-left: 270px;
+  }
+  
