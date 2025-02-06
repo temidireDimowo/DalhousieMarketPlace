@@ -33,8 +33,10 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<String> loginUser(@RequestBody User user) {
         Optional<User> authenticatedUser = userService.authenticate(user.getEmail(), user.getPasswordHash());
-        if (authenticatedUser.isPresent()) {
+        if (authenticatedUser.isPresent() && authenticatedUser.get().getIsVerified()) {
             return ResponseEntity.ok("Login successful");
+        } else if (!authenticatedUser.get().getIsVerified()) {
+            return ResponseEntity.ok("User Verification is Pending please try again");
         } else {
             return ResponseEntity.badRequest().body("Invalid credentials");
         }
