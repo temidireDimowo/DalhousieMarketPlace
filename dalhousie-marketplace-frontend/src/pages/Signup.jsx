@@ -1,74 +1,129 @@
-import React, { useState } from 'react';
-import '../css/signup.css'; 
-import '../css/otp.css'; 
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import axios from "axios";
+import "../css/signup.css";
+import "../css/otp.css";
+import { Link, useNavigate } from "react-router-dom";
 
 const Signup = () => {
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [bannerID, setBannerID] = useState('');
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [bannerID, setBannerID] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [showOTPModal, setShowOTPModal] = useState(false);
-  const [otp, setOtp] = useState('');
+  const [otp, setOtp] = useState("");
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSignup = async (e) => {
     e.preventDefault();
 
     if (!fullName.trim()) {
-      setError('Full Name is required.');
+      setError("Full Name is required.");
       return;
     }
 
     const bannerIDRegex = /^[A-Za-z]\d{8}$/;
     if (!bannerIDRegex.test(bannerID)) {
-      setError('Banner ID must start with a letter followed by 8 digits (e.g., B12345678).');
+      setError("Banner ID must start with a letter followed by 8 digits (e.g., B12345678).");
       return;
     }
 
-    if (!email.endsWith('@dal.ca')) {
-      setError('Please enter a valid NetID address (@dal.ca)');
+    if (!email.endsWith("@dal.ca")) {
+      setError("Please enter a valid NetID address (@dal.ca).");
       return;
     }
 
     const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@])[A-Za-z\d@]{8,}$/;
     if (!passwordRegex.test(password)) {
-      setError('Password must be at least 8 characters long, include at least one letter, one number, and one special character (@).');
+      setError(
+        "Password must be at least 8 characters long, include at least one letter, one number, and one special character (@)."
+      );
       return;
     }
 
-    setError('');
-    setShowOTPModal(true); 
+    setError("");
+
+    const signupData = {
+      email,
+      passwordHash: password,
+      username: fullName,
+      bannerId: bannerID,
+    };
+
+    try {
+      const response = await axios.post(
+        "http://localhost:8080/api/auth/register",
+        signupData,
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (response.status === 201 && response.data.includes("User registered successfully")) {
+        setShowOTPModal(true);
+        alert("Signup successful, awaiting OTP verification.");
+      } else if (response.status === 409) {
+        setError("This email is already registered. Please use a different email.");
+      } else {
+        setError("An unexpected error occurred during signup.");
+      }
+    } catch (error) {
+      if (error.response) {
+        setError(error.response.data || "An error occurred during signup.");
+      } else {
+        setError("Connection error. Please try again later.");
+      }
+    }
   };
 
-  const handleVerifyOTP = (e) => {
+  const handleVerifyOTP = async (e) => {
     e.preventDefault();
 
-    if (otp === '123456') {
-      alert('Signup successful!');
-      setShowOTPModal(false);
-      navigate('/login');
-    } else {
-      alert('Invalid OTP. Please try again.');
+    if (!otp.trim()) {
+      alert("Please enter the OTP.");
+      return;
+    }
+
+    try {
+      const response = await axios.post("http://localhost:8080/api/auth/verify-otp", {
+        email,
+        otp,
+      });
+
+      if (response.status === 200) {
+        alert("OTP Verified Successfully. Signup complete!");
+        setShowOTPModal(false);
+        navigate("/login");
+      }
+    } catch (error) {
+      if (error.response?.status === 400) {
+        alert(error.response.data || "Invalid OTP. Please try again.");
+      } else if (error.response?.status === 404) {
+        alert("User or OTP not found. Please re-check.");
+      } else {
+        alert("Error during OTP verification. Please try again.");
+        console.error("OTP Verification Error:", error);
+      }
     }
   };
 
   return (
-    <div className='App'>
+    <div className="App">
       <div className="signup-container">
         <h1 className="welcome-header">Welcome to Dalhousie Marketplace</h1>
         <div className="addUser">
           <h3>Sign Up</h3>
-          <form className="addUserForm" onSubmit={handleSubmit}>
+          <form className="addUserForm" onSubmit={handleSignup}>
             <div className="inputGroup">
               <label htmlFor="fullName">Full Name: </label>
               <input
                 type="text"
                 id="fullName"
-                autoComplete='off'
-                placeholder='Enter your Full Name'
+                autoComplete="off"
+                placeholder="Enter your Full Name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
               />
@@ -77,8 +132,8 @@ const Signup = () => {
               <input
                 type="text"
                 id="bannerID"
-                autoComplete='off'
-                placeholder='Enter your Banner ID'
+                autoComplete="off"
+                placeholder="Enter your Banner ID"
                 value={bannerID}
                 onChange={(e) => setBannerID(e.target.value)}
               />
@@ -87,8 +142,8 @@ const Signup = () => {
               <input
                 type="email"
                 id="email"
-                autoComplete='off'
-                placeholder='Enter your NetID'
+                autoComplete="off"
+                placeholder="Enter your NetID"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -98,29 +153,34 @@ const Signup = () => {
                 <input
                   type={showPassword ? "text" : "password"}
                   id="password"
-                  autoComplete='off'
-                  placeholder='Enter your Password'
+                  autoComplete="off"
+                  placeholder="Enter your Password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
                 <button
                   type="button"
                   className="password-toggle-btn"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword ? 'Hide' : 'Show'}
+                  {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
 
               {error && <div className="error-message">{error}</div>}
 
-              <button type="submit" className="btn btn-warning">Sign Up</button>
+              <button type="submit" className="btn btn-warning">
+                Sign Up
+              </button>
             </div>
           </form>
 
           <div className="login">
             <p>Already have an account?</p>
-            <Link to="/login" className="btn btn-primary">Login</Link>
+            <Link to="/login" className="btn btn-primary">
+              Login
+            </Link>
           </div>
         </div>
       </div>
@@ -138,7 +198,9 @@ const Signup = () => {
                 onChange={(e) => setOtp(e.target.value)}
                 maxLength={6}
               />
-              <button type="submit" className="btn btn-success">Verify</button>
+              <button type="submit" className="btn btn-success">
+                Verify
+              </button>
             </form>
             <button
               className="btn btn-secondary"
