@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Optional;
@@ -67,8 +67,9 @@ public class AuthController {
             response.put("message", "User verification is pending. Please try again.");
             return ResponseEntity.status(HttpStatus.OK).body(response);
         }
-
+        //String token = JwtUtil.generateToken(loggedInUser.getEmail());
         response.put("message", "Login successful");
+        //response.put("token", token);
         return ResponseEntity.ok(response);
     }
 
