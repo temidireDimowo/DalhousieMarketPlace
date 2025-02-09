@@ -14,7 +14,6 @@ build-backend:
   script:
     - cd dalhousie-marketplace-backend
     - mvn clean package
-    - ls -l target/
   artifacts:
     paths:
       - dalhousie-marketplace-backend/target/*.jar
@@ -61,9 +60,8 @@ publish-backend:
     - docker build -t kritipatel013/dalhousie-marketplace-backend-api:$IMAGE_TAG . -f Dockerfile
     - docker push kritipatel013/dalhousie-marketplace-backend-api:$IMAGE_TAG
   only:
-    - main
-    - developer
-    - ISSUE22_CICD
+    - issue32
+
 
 publish-frontend:
   image: docker:latest
@@ -86,12 +84,10 @@ publish-frontend:
    - docker --version
    - docker login -u $DOCKER_HUB_USER -p $DOCKER_HUB_PWD docker.io
    - IMAGE_TAG="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
-   - docker build --build-arg BACKEN -t kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG . -f Dockerfile
+   - docker build --build-arg BACKEND_BASE_URL=$BASE_URL -t kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG . -f Dockerfile
    - docker push kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG
   only:
-    - main
-    - developer
-    - ISSUE22_CICD
+    - issue32
 
 deploy-backend:
   image: alpine:latest
@@ -113,21 +109,18 @@ deploy-backend:
     - DB_USER=""
     - DB_PASSWORD=""
     - IMAGE_TAG="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
-    - if [ "$CI_COMMIT_REF_NAME" == "developer" ]; then CONTAINER_NAME="projectstream-dev-app"; SERVER_PORT=8080; DB_URL=$DEVINT_DB_URL; DB_USER=$DEVINT_DB_USER; DB_PASSWORD=$DEVINT_DB_PASSWORD; fi
-    - if [ "$CI_COMMIT_REF_NAME" == "main" ]; then CONTAINER_NAME="projectstream-prod-app"; SERVER_PORT=8073; DB_URL=$PROD_DB_URL; DB_USER=$PROD_DB_USER; DB_PASSWORD=$PROD_DB_PASSWORD; fi
-    - if [ "$CI_COMMIT_REF_NAME" != "main" ] && [ "$CI_COMMIT_REF_NAME" != "developer" ]; then CONTAINER_NAME="projectstream-test-app"; SERVER_PORT=8000; DB_URL=$TEST_DB_URL; DB_USER=$TEST_DB_USER; DB_PASSWORD=$TEST_DB_PASSWORD; fi
+    - if [ "$CI_COMMIT_REF_NAME" == "develop" ]; then CONTAINER_NAME="dal-marketplace-dev-app"; SERVER_PORT=8080; DB_URL=$DEVINT_DB_URL; DB_USER=$DEVINT_DB_USER; DB_PASSWORD=$DEVINT_DB_PASSWORD; fi
+    - if [ "$CI_COMMIT_REF_NAME" == "main" ]; then CONTAINER_NAME="dal-marketplace-prod-app"; SERVER_PORT=8073; DB_URL=$PROD_DB_URL; DB_USER=$PROD_DB_USER; DB_PASSWORD=$PROD_DB_PASSWORD; fi
+    - if [ "$CI_COMMIT_REF_NAME" != "main" ] && [ "$CI_COMMIT_REF_NAME" != "develop" ]; then CONTAINER_NAME="dal-marketplace-test-app"; SERVER_PORT=8000; DB_URL=$TEST_DB_URL; DB_USER=$TEST_DB_USER; DB_PASSWORD=$TEST_DB_PASSWORD; fi
     - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker login -u $DOCKER_HUB_USER -p $DOCKER_HUB_PWD docker.io"
     - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull kritipatel013/dalhousie-marketplace-backend-api:$IMAGE_TAG"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker container rm -f $CONTAINER_NAME || true"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $SERVER_PORT:$SERVER_PORT --name $CONTAINER_NAME --restart=always -e SERVER_PORT=$SERVER_PORT -e SPRING_DATASOURCE_URL=$DB_URL -e SPRING_DATASOURCE_USERNAME=$DB_USER -e SPRING_DATASOURCE_PASSWORD=$DB_PASSWORD -e EMAIL_HOST=$EMAIL_HOST -e EMAIL_PORT=$EMAIL_PORT -e EMAIL_USERNAME=$EMAIL_USERNAME -e EMAIL_PASSWORD=$EMAIL_PASSWORD -e FRONTEND_HOST=$FRONTEND_HOST -e FRONTEND_LOGIN_URL=$FRONTEND_LOGIN_URL -e FRONTEND_UPDATE_PASSWORD_URL=$FRONTEND_UPDATE_PASSWORD_URL kritipatel013/dalhousie-marketplace-backend-api:$IMAGE_TAG"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker stop $CONTAINER_NAME || true && docker container rm -f $CONTAINER_NAME || true"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $SERVER_PORT:$SERVER_PORT --name $CONTAINER_NAME --restart=always -e SERVER_PORT=$SERVER_PORT -e SPRING_DATASOURCE_URL=$DB_URL -e SPRING_DATASOURCE_USERNAME=$DB_USER -e SPRING_DATASOURCE_PASSWORD=$DB_PASSWORD -e EMAIL_HOST=$EMAIL_HOST -e EMAIL_PORT=$EMAIL_PORT -e EMAIL_USERNAME=$EMAIL_USERNAME -e EMAIL_PASSWORD=$EMAIL_PASSWORD -e FRONTEND_HOST=$FRONTEND_HOST -e FRONTEND_LOGIN_URL=$FRONTEND_LOGIN_URL -e FRONTEND_UPDATE_PASSWORD_URL=$FRONTEND_UPDATE_PASSWORD_URL kritipatel013/backend-api:$IMAGE_TAG"
   environment:
     name: development
     url: http://$SERVER_IP:$SERVER_PORT
   only:
-    - main
-    - developer
-    - ISSUE22_CICD
-
+    - issue32
 
 deploy-frontend:
   image: alpine:latest
@@ -147,17 +140,15 @@ deploy-frontend:
     - CONTAINER_NAME=""
     - SERVER_PORT=""
     - IMAGE_TAG="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
-    - if [ "$CI_COMMIT_REF_NAME" == "developer" ]; then CONTAINER_NAME="projectstream-dev-app-frontend"; SERVER_PORT=3000; fi
-    - if [ "$CI_COMMIT_REF_NAME" == "main" ]; then CONTAINER_NAME="projectstream-prod-app-frontend"; SERVER_PORT=3080; fi
-    - if [ "$CI_COMMIT_REF_NAME" != "main" ] && [ "$CI_COMMIT_REF_NAME" != "developer" ]; then CONTAINER_NAME="projectstream-test-app-frontend"; SERVER_PORT=3030; fi
+    - if [ "$CI_COMMIT_REF_NAME" == "develop" ]; then CONTAINER_NAME="dal-marketplace-dev-app-frontend"; SERVER_PORT=3000; REACT_APP_BACKEND_BASE_URL=$DEV_BACKEND_BASE_URL;fi
+    - if [ "$CI_COMMIT_REF_NAME" == "main" ]; then CONTAINER_NAME="dal-marketplace-prod-app-frontend"; SERVER_PORT=3080; REACT_APP_BACKEND_BASE_URL=$PROD_BACKEND_BASE_URL;fi
+    - if [ "$CI_COMMIT_REF_NAME" != "main" ] && [ "$CI_COMMIT_REF_NAME" != "develop" ]; then CONTAINER_NAME="dal-marketplace-test-app-frontend"; SERVER_PORT=3030; REACT_APP_BACKEND_BASE_URL=$TEST_BACKEND_BASE_URL;fi
     - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker login -u $DOCKER_HUB_USER -p $DOCKER_HUB_PWD docker.io"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull kritipatel013/frontend:$IMAGE_TAG"
     - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker container rm -f $CONTAINER_NAME || true"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $SERVER_PORT:$SERVER_PORT --name $CONTAINER_NAME --restart=always kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $SERVER_PORT:$SERVER_PORT -e PORT=$SERVER_PORT -e REACT_APP_BACKEND_BASE_URL=$REACT_APP_BACKEND_BASE_URL --name $CONTAINER_NAME --restart=always kritipatel013/frontend:$IMAGE_TAG"  
   environment:
     name: development
     url: http://$SERVER_IP:$SERVER_PORT
   only:
-    - main
-    - developer
-    - ISSUE22_CICD
+    - issue32
