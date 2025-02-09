@@ -60,7 +60,7 @@ publish-backend:
     - docker build -t kritipatel013/dalhousie-marketplace-backend-api:$IMAGE_TAG . -f Dockerfile
     - docker push kritipatel013/dalhousie-marketplace-backend-api:$IMAGE_TAG
   only:
-    - issue32
+    - ISSUE22_CICD
 
 
 publish-frontend:
@@ -87,7 +87,7 @@ publish-frontend:
    - docker build --build-arg BACKEND_BASE_URL=$BASE_URL -t kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG . -f Dockerfile
    - docker push kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG
   only:
-    - issue32
+    - ISSUE22_CICD
 
 deploy-backend:
   image: alpine:latest
@@ -120,7 +120,7 @@ deploy-backend:
     name: development
     url: http://$SERVER_IP:$SERVER_PORT
   only:
-    - issue32
+    - ISSUE22_CICD
 
 deploy-frontend:
   image: alpine:latest
@@ -151,4 +151,4 @@ deploy-frontend:
     name: development
     url: http://$SERVER_IP:$SERVER_PORT
   only:
-    - issue32
+    - ISSUE22_CICD
