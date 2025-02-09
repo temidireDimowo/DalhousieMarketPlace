@@ -2,39 +2,67 @@ package com.dalhousie.dalhousie_marketplace_backend.service;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.Random;
 import java.util.regex.Pattern;
 
 @Service
 public class AuthService {
-    private final UserRepository userRepository;
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-    private static final String DAL_EMAIL_REGEX = "^[A-Za-z0-9._%+-]+@dal\\.ca$";
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private JavaMailSender mailSender;
 
-    public AuthService(UserRepository userRepository) {
-        this.userRepository = userRepository;
-    }
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
-    public String register(User user) {
-        if (isValidDalEmail(user.getEmail())) {
-            return "Only Dalhousie emails (dal.ca) are allowed";
+    // Register a new user
+    public String registerUser(User user) {
+        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
+            return "Email is already in use";
         }
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+
+        user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
+        user.setIsVerified(false);
+        user.setVerificationStatus("Pending");
+        user.setAccountStatus("Active");
+        user.setCreatedAt(LocalDateTime.now());
+
         userRepository.save(user);
         return "User registered successfully";
     }
 
-    public boolean authenticate(String email, String password) {
-        if (isValidDalEmail(email)) {
-            return false;
-        }
-        Optional<User> user = userRepository.findByEmail(email);
-        return user.isPresent() && passwordEncoder.matches(password, user.get().getPassword());
+    // Authenticate user
+    public Optional<User> authenticate(String email, String password) {
+        return userRepository.findByEmail(email)
+                .filter(user -> passwordEncoder.matches(password, user.getPasswordHash()));
     }
 
-    private boolean isValidDalEmail(String email) {
-        return !Pattern.matches(DAL_EMAIL_REGEX, email);
+    public void sendEmail(String to, String subject, String text) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(to);
+        message.setSubject(subject);
+        message.setText(text);
+        mailSender.send(message);
     }
+    public void generateAndSendOtp(User user) {
+        String otp = String.valueOf(new Random().nextInt(900000) + 100000); // Generate 6-digit OTP
+        user.setOtp(otp);
+        user.setOtpExpiry(LocalDateTime.now().plusMinutes(5)); // OTP valid for 5 minutes
+        userRepository.save(user);
+
+        // Send OTP via email
+        String subject = "Email Verification OTP";
+        String message = "Your OTP for email verification is: " + otp;
+        sendEmail(user.getEmail(), subject, message);
+    }
+
+
 }
