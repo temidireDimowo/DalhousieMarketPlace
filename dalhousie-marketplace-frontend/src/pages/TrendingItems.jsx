@@ -1,5 +1,5 @@
 import { useState } from "react";
-import "./TrendingItems.css";
+import "../css/TrendingItems.css";
 
 const TrendingItems = () => {
   const items = [

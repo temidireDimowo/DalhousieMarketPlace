@@ -1,5 +1,5 @@
 import { useState } from "react";
-import "./Messages.css";
+import "../css/Messages.css";
 
 const Messages = () => {
   const [messages, setMessages] = useState([

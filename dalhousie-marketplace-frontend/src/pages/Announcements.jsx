@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import "./Announcements.css";
+import "../css/announcements.css";
 
 const Announcements = () => {
   const messages = [

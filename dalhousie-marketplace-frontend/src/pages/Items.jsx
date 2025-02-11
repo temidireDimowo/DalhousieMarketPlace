@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import "../css/Items.css";  // Import CSS for styling
-import { useNavigate } from "react-router-dom"; // React Router for navigation
+import "../css/Items.css";
+import { useNavigate } from "react-router-dom";
 
 const Items = () => {
   const [formData, setFormData] = useState({
@@ -11,7 +11,7 @@ const Items = () => {
   });
 
   const [error, setError] = useState("");
-  const navigate = useNavigate(); // Navigation Hook
+  const navigate = useNavigate();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
