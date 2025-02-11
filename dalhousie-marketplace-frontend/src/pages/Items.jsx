@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import "../css/Items.css";  
-import { useNavigate } from "react-router-dom"; 
+import "../css/Items.css";
+import { useNavigate } from "react-router-dom";
 
 const Items = () => {
   const [formData, setFormData] = useState({
