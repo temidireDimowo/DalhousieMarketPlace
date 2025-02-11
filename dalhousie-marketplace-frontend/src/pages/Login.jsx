@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import '../css/login.css';
 import { Link } from 'react-router-dom';
+import axios from 'axios';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -10,12 +11,12 @@ const Login = () => {
   const [showForgotPasswordPopup, setShowForgotPasswordPopup] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetMessage, setResetMessage] = useState('');
-  
-  const handleSubmit = (e) => {
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!email.endsWith('@dal.ca')) {
-      setError('Please use a valid Dalhousie email address ending with @dal.ca.');
+      setError('Please use a valid Dalhousie NetID ending with @dal.ca.');
       return;
     }
 
@@ -25,17 +26,40 @@ const Login = () => {
     }
 
     setError('');
-    alert('You have successfully logged in!');
+
+    try {
+      const response = await axios.post(
+        'http://localhost:8080/api/auth/login',
+        {
+          email: email,
+          passwordHash: password,
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (response.data.message) {
+        alert(response.data.message);
+      }
+    } catch (error) {
+      if (error.response && error.response.data.message) {
+        setError(error.response.data.message);
+      } else {
+        setError('Network or server error. Please check your connection.');
+      }
+    }
   };
 
   const handleForgotPassword = async () => {
     if (!resetEmail.endsWith('@dal.ca')) {
-      setResetMessage('Please enter a valid Dalhousie email address.');
+      setResetMessage('Please enter a valid Dalhousie NetID.');
       return;
     }
 
     try {
-      
       setResetMessage('A reset link has been sent to your email.');
     } catch (error) {
       setResetMessage('Error sending reset link. Please try again.');
@@ -50,7 +74,7 @@ const Login = () => {
             <h4>Reset Your Password</h4>
             <input
               type="email"
-              placeholder="Enter your Dalhousie email"
+              placeholder="Enter your NetID"
               value={resetEmail}
               onChange={(e) => setResetEmail(e.target.value)}
             />
@@ -89,7 +113,7 @@ const Login = () => {
               <label htmlFor="password">Password: </label>
               <div className="password-container">
                 <input
-                  type={showPassword ? "text" : "password"}
+                  type={showPassword ? 'text' : 'password'}
                   id="password"
                   autoComplete="off"
                   placeholder="Enter your Password"
