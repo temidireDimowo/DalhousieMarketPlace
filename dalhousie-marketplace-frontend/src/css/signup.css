@@ -1,40 +1,48 @@
-.App {
-    background-image: url("/src/dalhousieSignup&Login.jpg"); 
-    background-size: cover;
+.signup-App {
+    background-image: url("/src/dalhousieSignup&Login.jpg");
+    background-size: cover; 
     background-position: center;
+    background-attachment: fixed; 
     min-height: 100vh;
-  }
-  
-.welcome-header {
-    color: #FFEB3B; 
-    font-size: 36px; 
-    font-weight: bold;
-    margin-bottom: 30px; 
-    text-align: center;
-    text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3); 
+    overflow: hidden;
 }
 
-.addUser {
+.signup-title {
+    color: #FFEB3B;
+    font-size: 36px;
+    font-weight: bold;
+    margin-bottom: 10px; 
+    text-align: center;
+    text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.signup-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.signup-box {
     width: 25%;
-    margin: 0 auto;
+    margin: 10px auto; 
     background-color: white;
     padding: 40px;
     border-radius: 10px;
     box-shadow: 1px 1px 8px rgba(0, 0, 0, 0.065);
-    position: relative;
 }
 
-.addUserForm .inputGroup {
+.signup-form .inputGroup {
     width: 100%;
     display: flex;
     flex-direction: column;
 }
 
-.addUserForm .inputGroup label {
+.signup-form .inputGroup label {
     margin-top: 10px;
 }
 
-.addUserForm .inputGroup input {
+.signup-form .inputGroup input {
     margin-top: 5px;
     padding: 10px;
 }
@@ -43,24 +51,26 @@
     margin-top: 10px;
 }
 
-.login {
+.signup-login-link {
     margin-top: 30px;
     text-align: center;
 }
 
-.login .btn.btn-primary {
+.signup-login-link .btn.btn-primary {
     width: 50%;
 }
 
-.addUser h3 {
+.signup-box h3 {
     text-align: center;
     font-weight: bold;
 }
 
-.error-message {
+.signup-error-message {
     color: red;
     font-size: 14px;
     margin-top: 5px;
+    max-width: 100%;
+    word-wrap: break-word;
 }
 
 .password-container {
@@ -81,15 +91,62 @@
     right: 10px;
     cursor: pointer;
 }
-.inputGroup.error .error-message {
-    display: block; 
+
+.inputGroup.error .signup-error-message {
+    display: block;
+    margin-top: 2px;
 }
 
-.btn.btn-warning {
+.signup-btn.btn-warning {
     text-align: center;
     margin-top: 30px;
-    display: block; 
-    width: 50%; 
-    margin-left: auto; 
-    margin-right: auto; 
+    display: block;
+    width: 50%;
+    margin-left: auto;
+    margin-right: auto;
 }
+
+.signup-otp-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.signup-otp-box {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    text-align: center;
+    width: 300px;
+}
+
+.signup-otp-box h2 {
+    margin-bottom: 10px;
+}
+
+.signup-otp-box input {
+    width: 100%;
+    padding: 8px;
+    margin-top: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.signup-otp-box .btn-primary {
+    margin-top: 10px;
+}
+body::-webkit-scrollbar {
+    display: none;
+}
+
+
+
+
+
