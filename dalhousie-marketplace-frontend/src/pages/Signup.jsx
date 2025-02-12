@@ -10,39 +10,39 @@ const Signup = () => {
   const [password, setPassword] = useState("");
   const [bannerID, setBannerID] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState("");
   const [showOTPModal, setShowOTPModal] = useState(false);
   const [otp, setOtp] = useState("");
   const navigate = useNavigate();
 
-  const handleSignup = async (e) => {
-    e.preventDefault();
+  const validateInputs = () => {
+    const newErrors = {};
 
     if (!fullName.trim()) {
-      setError("Full Name is required.");
-      return;
+      newErrors.fullName = "Full Name is required.";
     }
 
     const bannerIDRegex = /^[A-Za-z]\d{8}$/;
     if (!bannerIDRegex.test(bannerID)) {
-      setError("Banner ID must start with a letter followed by 8 digits (e.g., B12345678).");
-      return;
+      newErrors.bannerID = "Banner ID must start with a letter followed by 8 digits (e.g., B12345678).";
     }
 
     if (!email.endsWith("@dal.ca")) {
-      setError("Please enter a valid NetID address (@dal.ca).");
-      return;
+      newErrors.email = "Please enter a valid NetID address (@dal.ca).";
     }
 
     const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@])[A-Za-z\d@]{8,}$/;
     if (!passwordRegex.test(password)) {
-      setError(
-        "Password must be at least 8 characters long, include at least one letter, one number, and one special character (@)."
-      );
-      return;
+      newErrors.password = "Password must be at least 8 characters long, include at least one letter, one number, and one special character (@).";
     }
 
-    setError("");
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSignup = async (e) => {
+    e.preventDefault();
+    if (!validateInputs()) return;
 
     const signupData = {
       email,
@@ -66,15 +66,15 @@ const Signup = () => {
         setShowOTPModal(true);
         alert("Signup successful, awaiting OTP verification.");
       } else if (response.status === 409) {
-        setError("This email is already registered. Please use a different email.");
+        setErrors({ email: "This email is already registered. Please use a different email." });
       } else {
-        setError("An unexpected error occurred during signup.");
+        setErrors({ form: "An unexpected error occurred during signup." });
       }
     } catch (error) {
       if (error.response) {
-        setError(error.response.data || "An error occurred during signup.");
+        setErrors({ form: error.response.data || "An error occurred during signup." });
       } else {
-        setError("Connection error. Please try again later.");
+        setErrors({ form: "Connection error. Please try again later." });
       }
     }
   };
@@ -111,12 +111,12 @@ const Signup = () => {
   };
 
   return (
-    <div className="App">
+    <div className="signup-App">
+      <h1 className="signup-title">Welcome to Dalhousie Marketplace</h1>
       <div className="signup-container">
-        <h1 className="welcome-header">Welcome to Dalhousie Marketplace</h1>
-        <div className="addUser">
+        <div className="signup-box">
           <h3>Sign Up</h3>
-          <form className="addUserForm" onSubmit={handleSignup}>
+          <form className="signup-form" onSubmit={handleSignup}>
             <div className="inputGroup">
               <label htmlFor="fullName">Full Name: </label>
               <input
@@ -127,6 +127,7 @@ const Signup = () => {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
               />
+              {errors.fullName && <div className="signup-error-message">{errors.fullName}</div>}
 
               <label htmlFor="bannerID">Banner ID: </label>
               <input
@@ -137,6 +138,7 @@ const Signup = () => {
                 value={bannerID}
                 onChange={(e) => setBannerID(e.target.value)}
               />
+              {errors.bannerID && <div className="signup-error-message">{errors.bannerID}</div>}
 
               <label htmlFor="email">NetID: </label>
               <input
@@ -147,6 +149,7 @@ const Signup = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
+              {errors.email && <div className="signup-error-message">{errors.email}</div>}
 
               <label htmlFor="password">Password: </label>
               <div className="password-container">
@@ -167,8 +170,9 @@ const Signup = () => {
                   {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
+              {errors.password && <div className="signup-error-message">{errors.password}</div>}
 
-              {error && <div className="error-message">{error}</div>}
+              {errors.form && <div className="signup-error-message">{errors.form}</div>}
 
               <button type="submit" className="btn btn-warning">
                 Sign Up
@@ -176,7 +180,7 @@ const Signup = () => {
             </div>
           </form>
 
-          <div className="login">
+          <div className="signup-login-link">
             <p>Already have an account?</p>
             <Link to="/login" className="btn btn-primary">
               Login
