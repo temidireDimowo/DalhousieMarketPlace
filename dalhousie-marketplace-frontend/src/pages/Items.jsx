@@ -7,10 +7,10 @@ const Items = () => {
     title: "",
     description: "",
     price: "",
-    category: "",
+    categoryId: "",
     image: null,        
     purchaseDate: "",   
-    stock: "",         
+    quantity: "",         
   });
 
   const [error, setError] = useState("");
@@ -27,12 +27,12 @@ const Items = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (formData.price <= 0 || formData.stock <= 0) {
-      setError("Price and Stock quantity must be greater than zero.");
+    if (formData.price <= 0 || formData.quantity <= 0) {
+      setError("Price and Quantity must be greater than zero.");
       return;
     }
 
-    if (!formData.title || !formData.description || !formData.price || !formData.category || !formData.image || !formData.purchaseDate || !formData.stock) {
+    if (!formData.title || !formData.description || !formData.price || !formData.categoryId || !formData.image || !formData.purchaseDate || !formData.quantity) {
       setError("All fields are required.");
       return;
     }
@@ -40,18 +40,22 @@ const Items = () => {
     setError("");
 
     const formDataToSubmit = new FormData();
-    formDataToSubmit.append("name", formData.title);         
+    formDataToSubmit.append("title", formData.title);         
     formDataToSubmit.append("description", formData.description);
     formDataToSubmit.append("price", formData.price);
-    formDataToSubmit.append("category", formData.category);
+    formDataToSubmit.append("categoryId", formData.categoryId);
     formDataToSubmit.append("image", formData.image);        
     formDataToSubmit.append("purchaseDate", formData.purchaseDate);
-    formDataToSubmit.append("stock", formData.stock);
-    formDataToSubmit.append("seller_id", localStorage.getItem("userEmail"));  
+    formDataToSubmit.append("quantity", formData.quantity);
 
     try {
-      const response = await fetch("http://localhost:8080/api/items", {
+      const token = localStorage.getItem("jwtToken");
+
+      const response = await fetch("http://localhost:8080/api/listings/create", {
         method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`
+        },
         body: formDataToSubmit,
       });
 
@@ -64,10 +68,10 @@ const Items = () => {
         title: "",
         description: "",
         price: "",
-        category: "",
+        categoryId: "",
         image: null,
         purchaseDate: "",
-        stock: "",
+        quantity: "",
       });
       navigate("/"); 
     } catch (error) {
@@ -109,17 +113,17 @@ const Items = () => {
 
         <label>Category:</label>
         <select 
-          name="category" 
-          value={formData.category} 
+          name="categoryId" 
+          value={formData.categoryId} 
           onChange={handleChange} 
           required
         >
           <option value="">Select a Category</option>
-          <option value="Electronics">Electronics</option>
-          <option value="Furniture">Furniture</option>
-          <option value="Clothing">Clothing</option>
-          <option value="Books">Books</option>
-          <option value="Others">Others</option>
+          <option value="1">Electronics</option>
+          <option value="2">Furniture</option>
+          <option value="3">Clothing</option>
+          <option value="4">Books</option>
+          <option value="5">Others</option>
         </select>
 
         <label>Product Image:</label>
@@ -143,8 +147,8 @@ const Items = () => {
         <label>Stock Quantity:</label>
         <input 
           type="number" 
-          name="stock" 
-          value={formData.stock} 
+          name="quantity" 
+          value={formData.quantity} 
           onChange={handleChange} 
           required 
         />
