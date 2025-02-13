@@ -33,4 +33,5 @@ public class ListingImageService {
 
         return listingImageRepository.save(listingImage);
     }
-} 
+    
+}
