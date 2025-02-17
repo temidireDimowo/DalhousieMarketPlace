@@ -1,40 +1,53 @@
 package com.dalhousie.dalhousie_marketplace_backend.util;
 
 import io.jsonwebtoken.*;
-import java.util.Date;
+import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Component;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
+import java.nio.charset.StandardCharsets;
+
+
+import java.security.Key;
+import java.util.Date;
 
 @Component
 public class JwtUtil {
-    private String secretKey = "yourSecretKey";  // Use a secure key
 
+    private String secretKey = "CBBAFF36D1B6EAD227C9E573495B12FBFAEF93F7C4FD825BCD3A7B4FBCC58680";
+
+    // Method to generate a JWT token
     public String generateToken(String username) {
         return Jwts.builder()
                 .setSubject(username)
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60))  // 1 hour expiration
+                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 10))  // 10 hours expiration time
                 .signWith(SignatureAlgorithm.HS256, secretKey)
                 .compact();
     }
 
+    // Method to validate the JWT token
     public boolean validateToken(String token, String username) {
-        String extractedUsername = extractUsername(token);
-        return (extractedUsername.equals(username) && !isTokenExpired(token));
+        String usernameFromToken = extractUsername(token);
+        return (usernameFromToken.equals(username) && !isTokenExpired(token));
     }
 
+    // Method to extract the username (subject) from the token
     public String extractUsername(String token) {
-        return Jwts.parserBuilder()
+        return Jwts.parser()
                 .setSigningKey(secretKey)
-                .build()
                 .parseClaimsJws(token)
                 .getBody()
                 .getSubject();
     }
 
+    // Method to check if the token is expired
     private boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
+        Date expiration = extractExpiration(token);
+        return expiration.before(new Date());
     }
 
+    // Method to extract expiration date from the token
     private Date extractExpiration(String token) {
         return Jwts.parser()
                 .setSigningKey(secretKey)
@@ -43,11 +56,27 @@ public class JwtUtil {
                 .getExpiration();
     }
 
-    public String resolveToken(String bearerToken) {
-        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
-            return bearerToken.substring(7);
+    public String generateResetToken(String email) {
+        return Jwts.builder()
+                .setSubject(email)
+                .setExpiration(new Date(System.currentTimeMillis() + 10 * 60 * 1000)) // 10 min expiry
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+    public String validateResetToken(String token) {
+        try {
+            return Jwts.parserBuilder()
+                    .setSigningKey(getSigningKey())
+                    .build()
+                    .parseClaimsJws(token)
+                    .getBody()
+                    .getSubject();
+        } catch (Exception e) {
+            return null;
         }
-        return null;
+    }
+
+    private Key getSigningKey() {
+        return Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
     }
 }
-

@@ -76,5 +76,12 @@ public class Listing {
     public void setSeller(User seller) {
         this.seller = seller;
     }
+
+    public Long getId () {
+        return id;
+    }
+    public Long getCategoryId () {
+        return categoryId;
+    }
     
 }

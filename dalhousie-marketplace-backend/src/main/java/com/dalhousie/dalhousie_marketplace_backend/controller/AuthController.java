@@ -20,6 +20,9 @@ public class AuthController {
     private AuthService userService;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private JwtUtil jwtUtil;
+
 
 
     @PostMapping("/register")
@@ -67,9 +70,9 @@ public class AuthController {
             response.put("message", "User verification is pending. Please try again.");
             return ResponseEntity.status(HttpStatus.OK).body(response);
         }
-        //String token = JwtUtil.generateToken(loggedInUser.getEmail());
+        String token = jwtUtil.generateToken(loggedInUser.getEmail());
         response.put("message", "Login successful");
-        //response.put("token", token);
+        response.put("token", token);
         return ResponseEntity.ok(response);
     }
 
@@ -105,6 +108,18 @@ public class AuthController {
         }
 
 
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<String> forgotPassword(@RequestParam String email) {
+        userService.sendResetPasswordLink(email);
+        return ResponseEntity.ok("Reset password link sent to email.");
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<String> resetPassword(@RequestParam String token, @RequestParam String newPassword) {
+        userService.resetPassword(token, newPassword);
+        return ResponseEntity.ok("Password reset successful.");
     }
 }
 
