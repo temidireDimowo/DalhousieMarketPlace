@@ -5,6 +5,13 @@ import Signup from "./pages/Signup";
 import Login from "./pages/Login";
 import Items from "./pages/Items";
 import ResetPassword from './pages/ResetPassword';
+import Dashboard from "./pages/Dashboard";
+import SellingPage from "./pages/SellingPage";
+import BuyingPage from "./pages/BuyingPage";
+import ProfilePage from "./pages/ProfilePage";
+import Messages from "./pages/Messages";
+import Wishlist from "./pages/Wishlist";
+import Notifications from "./pages/Notifications";
 
 
 function App() {
@@ -16,6 +23,13 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/sellItems" element={<Items />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/selling" element={<SellingPage />} />
+        <Route path="/buying" element={<BuyingPage />} />
+        <Route path="/profilepage" element={<ProfilePage />} />
+        <Route path="/messages" element={<Messages />} />
+        <Route path="/wishlist" element={<Wishlist />} />
+        <Route path="/notifications" element={<Notifications />} /> 
       </Routes>
     </Router>
   );

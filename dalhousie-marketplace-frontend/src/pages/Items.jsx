@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import "../css/Items.css";  
-import { useNavigate } from "react-router-dom"; 
+import "../css/Items.css";  // Import CSS for styling
+import { useNavigate } from "react-router-dom"; // React Router for navigation
+import { BASE_URL } from "../constant_url";
 
 const Items = () => {
   const [formData, setFormData] = useState({
@@ -50,7 +51,7 @@ const Items = () => {
     formDataToSubmit.append("seller_id", localStorage.getItem("userEmail"));  
 
     try {
-      const response = await fetch("http://localhost:8080/api/items", {
+      const response = await fetch(BASE_URL+"/api/items", {
         method: "POST",
         body: formDataToSubmit,
       });
