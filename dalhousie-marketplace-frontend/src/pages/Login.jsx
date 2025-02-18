@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import '../css/login.css';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
 const Login = () => {
@@ -11,6 +11,8 @@ const Login = () => {
   const [showForgotPasswordPopup, setShowForgotPasswordPopup] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetMessage, setResetMessage] = useState('');
+
+  const navigate = useNavigate(); // Added useNavigate for redirection
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -43,6 +45,9 @@ const Login = () => {
 
       if (response.data.message) {
         alert(response.data.message);
+
+        // Redirect to dashboard upon successful login
+        navigate('/dashboard');
       }
     } catch (error) {
       if (error.response && error.response.data.message) {

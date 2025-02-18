@@ -6,9 +6,11 @@ import com.dalhousie.dalhousie_marketplace_backend.repository.ListingImageReposi
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.Optional;
 
 @Service
 public class ListingImageService {
@@ -19,9 +21,18 @@ public class ListingImageService {
     @Autowired
     private ListingRepository listingRepository;
 
+    @Transactional  // Ensures atomicity (all changes succeed or fail together)
     public ListingImage saveImage(Long listingId, MultipartFile imageFile, Long sellerId, boolean isPrimary) throws IOException {
         Listing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> new RuntimeException("Listing not found"));
+
+        // Check if a primary image already exists for this listing
+        if (isPrimary) {
+            Optional<ListingImage> existingPrimary = listingImageRepository.findByListingAndIsPrimary(listing, true);
+            if (existingPrimary.isPresent()) {
+                throw new RuntimeException("A primary image already exists for this listing.");
+            }
+        }
 
         ListingImage listingImage = new ListingImage();
         listingImage.setListing(listing);
@@ -33,4 +44,4 @@ public class ListingImageService {
 
         return listingImageRepository.save(listingImage);
     }
-} 
+}

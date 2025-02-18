@@ -18,7 +18,7 @@ public class ListingImage {
 
     @ManyToOne
     @JoinColumn(name = "listing_id", referencedColumnName = "id", nullable = false)  // Links to the Listing table
-    private Listing listing;  
+    private Listing listing;
 
     @Column(name = "seller_id", nullable = false)
     private Long sellerId;
@@ -53,5 +53,30 @@ public class ListingImage {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = new Date();
+    }
+
+    // Explicit Setters (if Lombok isn't working)
+    public void setListing(Listing listing) {
+        this.listing = listing;
+    }
+
+    public void setSellerId(Long sellerId) {
+        this.sellerId = sellerId;
+    }
+
+    public void setImageData(byte[] imageData) {
+        this.imageData = imageData;
+    }
+
+    public void setImageType(String imageType) {
+        this.imageType = imageType;
+    }
+
+    public void setImageSize(Long imageSize) {
+        this.imageSize = imageSize;
+    }
+
+    public void setIsPrimary(Boolean isPrimary) {
+        this.isPrimary = isPrimary;
     }
 }

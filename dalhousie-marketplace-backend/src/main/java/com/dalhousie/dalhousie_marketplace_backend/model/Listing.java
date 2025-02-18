@@ -3,6 +3,7 @@ package com.dalhousie.dalhousie_marketplace_backend.model;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import java.util.List;
 
 @Entity
 @Getter
@@ -37,7 +38,7 @@ public class Listing {
 
     @ManyToOne
     @JoinColumn(name = "seller_id", referencedColumnName = "user_id")
-    private User seller;   
+    private User seller;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -76,5 +77,16 @@ public class Listing {
     public void setSeller(User seller) {
         this.seller = seller;
     }
-    
+
+    // Add bidirectional relationship with ListingImage
+    @OneToMany(mappedBy = "listing", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<ListingImage> images; // Added mapping for listing images
+
+    public List<ListingImage> getImages() {
+        return images;
+    }
+
+    public void setImages(List<ListingImage> images) {
+        this.images = images;
+    }
 }
