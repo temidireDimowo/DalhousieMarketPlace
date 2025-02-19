@@ -62,6 +62,9 @@ public class User {
     @Column(name = "otp_expiry")
     private LocalDateTime otpExpiry;
 
+    @Column(name = "is_deleted", columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private boolean IsDeleted = false;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
@@ -72,7 +75,7 @@ public class User {
         this.updatedAt = LocalDateTime.now();
     }
 
-    // ✅ GETTERS
+    //GETTERS
     public Long getUserId() {
         return userId;
     }
@@ -109,7 +112,7 @@ public class User {
         return accountStatus;
     }
 
-    // ✅ SETTERS
+    //SETTERS
     public void setUserId(Long userId) {
         this.userId = userId;
     }
