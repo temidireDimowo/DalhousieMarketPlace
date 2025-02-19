@@ -17,8 +17,8 @@ const Signup = () => {
   const navigate = useNavigate();
 
   const handleSignup = async (e) => {
-    e.preventDefault();
-
+    e.preventDefault(); 
+    console.log(BASE_URL)
     if (!fullName.trim()) {
       setError("Full Name is required.");
       return;
@@ -53,7 +53,8 @@ const Signup = () => {
     };
 
     try {
-      const response = await axios.post( BASE_URL + "/api/auth/register",
+      const response = await axios.post(
+        BASE_URL+"/api/auth/register",
         signupData,
         {
           headers: {

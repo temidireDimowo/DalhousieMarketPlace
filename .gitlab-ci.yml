@@ -61,6 +61,7 @@ publish-backend:
     - docker push kritipatel013/dalhousie-marketplace-backend-api:$IMAGE_TAG
   only:
     - ISSUE22_CICD
+    - Developer
 
 
 publish-frontend:
@@ -88,6 +89,7 @@ publish-frontend:
    - docker push kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG
   only:
     - ISSUE22_CICD
+    - Developer
 
 deploy-backend:
   image: alpine:latest
@@ -121,6 +123,7 @@ deploy-backend:
     url: http://$SERVER_IP:$SERVER_PORT
   only:
     - ISSUE22_CICD
+    - Developer
 
 deploy-frontend:
   image: alpine:latest
@@ -152,3 +155,4 @@ deploy-frontend:
     url: http://$SERVER_IP:$SERVER_PORT
   only:
     - ISSUE22_CICD
+    - Developer
