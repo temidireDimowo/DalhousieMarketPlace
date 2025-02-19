@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import '../css/login.css';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
+import { BASE_URL } from "../constant_url";
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -14,7 +15,7 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
+    console.log(BASE_URL)
     if (!email.endsWith('@dal.ca')) {
       setError('Please use a valid Dalhousie NetID ending with @dal.ca.');
       return;
@@ -29,7 +30,7 @@ const Login = () => {
 
     try {
       const response = await axios.post(
-        'http://localhost:8080/api/auth/login',
+        BASE_URL +'/api/auth/login',
         {
           email: email,
           passwordHash: password,

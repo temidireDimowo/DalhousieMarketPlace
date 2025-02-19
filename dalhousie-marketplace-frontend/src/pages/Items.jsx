@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import "../css/Items.css";
-import { useNavigate } from "react-router-dom";
+import "../css/Items.css";  // Import CSS for styling
+import { useNavigate } from "react-router-dom"; // React Router for navigation
+import { BASE_URL } from "../constant_url";
 
 const Items = () => {
   const [formData, setFormData] = useState({
@@ -49,9 +50,13 @@ const Items = () => {
     formDataToSubmit.append("quantity", formData.quantity);
 
     try {
+<<<<<<< HEAD
       const token = localStorage.getItem("jwtToken");
 
       const response = await fetch("http://localhost:8080/api/listings/create", {
+=======
+      const response = await fetch(BASE_URL+"/api/items", {
+>>>>>>> origin/developer
         method: "POST",
         headers: {
           "Authorization": `Bearer ${token}`
