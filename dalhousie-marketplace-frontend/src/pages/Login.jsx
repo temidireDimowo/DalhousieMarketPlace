@@ -15,9 +15,9 @@ const Login = () => {
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    
+    e.preventDefault();    
     // Form validation
+    console.log(BASE_URL)
     if (!email.endsWith('@dal.ca')) {
       setError('Please use a valid Dalhousie NetID ending with @dal.ca.');
       return;
@@ -33,6 +33,7 @@ const Login = () => {
     try {
       const response = await axios.post(
         `${BASE_URL}/api/auth/login`,
+
         {
           email: email,
           passwordHash: password,

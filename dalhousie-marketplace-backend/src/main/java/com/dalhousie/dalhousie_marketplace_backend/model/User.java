@@ -1,5 +1,4 @@
 package com.dalhousie.dalhousie_marketplace_backend.model;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
@@ -19,7 +18,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class User {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "user_id")
@@ -71,7 +70,6 @@ public class User {
     @Column(name = "is_deleted", columnDefinition = "BOOLEAN DEFAULT FALSE")
     private boolean IsDeleted = false;
 
-
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
@@ -82,7 +80,7 @@ public class User {
         this.updatedAt = LocalDateTime.now();
     }
 
-    //GETTERS
+    // ✅ GETTERS
     public Long getUserId() {
         return userId;
     }
@@ -119,7 +117,7 @@ public class User {
         return accountStatus;
     }
 
-    //SETTERS
+    // ✅ SETTERS
     public void setUserId(Long userId) {
         this.userId = userId;
     }
