@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  LayoutGrid, FileText, Heart, Star, User, Settings, LogOut,
-  ShoppingCart, Bell, Moon, Sun, Search, ChevronDown, DollarSign,
+  LayoutGrid, FileText, Heart, Star, User, Settings, LogOut, Bell, Moon, Sun, Search, ChevronDown, DollarSign,
 } from "lucide-react";
 import "../css/BuyingPage.css";
 import DalLogo from "../assets/Dalhousie Logo.svg";
@@ -27,6 +26,8 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    let objectUrl = '';
+    
     const fetchListingImage = async () => {
       try {
         const token = localStorage.getItem('token');
@@ -56,7 +57,8 @@ const ProductCard = ({ product, onToggleWishlist }) => {
             });
             if (imageResponse.ok) {
               const blob = await imageResponse.blob();
-              setImageUrl(URL.createObjectURL(blob));
+              objectUrl = URL.createObjectURL(blob);
+              setImageUrl(objectUrl);
             }
           }
         }
@@ -73,12 +75,13 @@ const ProductCard = ({ product, onToggleWishlist }) => {
     }
 
     return () => {
-      if (imageUrl) {
-        URL.revokeObjectURL(imageUrl);
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
       }
     };
   }, [product.id, navigate]);
 
+  
   const handleWishlist = async (e) => {
     e.preventDefault();
     try {

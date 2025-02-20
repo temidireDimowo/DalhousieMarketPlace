@@ -38,7 +38,7 @@ const MarketplaceListing = () => {
   const { id } = useParams(); // Get listing ID from URL
   const [message, setMessage] = useState("");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [isLiked, setIsLiked] = useState(false);
+  // const [isLiked, setIsLiked] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [listing, setListing] = useState(null);
   const [images, setImages] = useState([]);
