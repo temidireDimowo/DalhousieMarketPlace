@@ -8,7 +8,6 @@ import {
   User,
   Settings,
   LogOut,
-  ShoppingCart,
   Bell,
   Moon,
   Sun,
