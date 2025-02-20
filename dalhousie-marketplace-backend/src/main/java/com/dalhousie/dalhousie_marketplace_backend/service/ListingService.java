@@ -1,4 +1,3 @@
-// ListingService.java
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
@@ -31,7 +30,7 @@ public class ListingService {
     @Autowired
     private ListingImageService listingImageService;
 
-    public Listing createListing(Listing listing, Long sellerId, MultipartFile image) throws IOException {
+    public Listing createListing(Listing listing, String sellerEmail, MultipartFile[] images) throws IOException {
         // Validate category
         if (listing.getCategoryId() == null || listing.getCategoryId() <= 0) {
             throw new IllegalArgumentException("Category ID is required and must be valid.");
@@ -40,20 +39,32 @@ public class ListingService {
         if (!category.isPresent()) {
             throw new RuntimeException("Category with ID " + listing.getCategoryId() + " does not exist.");
         }
-
-        // Fetch seller
-        User seller = userRepository.findById(sellerId)
-            .orElseThrow(() -> new RuntimeException("User with id " + sellerId + " not found"));
-
+    
+        // Fetch seller by email
+        User seller = userRepository.findByEmail(sellerEmail)
+                .orElseThrow(() -> new RuntimeException("User with email " + sellerEmail + " not found"));
+    
+        // Ensure only verified users can post items
+        if (!seller.getIsVerified()) {
+            throw new RuntimeException("User is not verified. Please verify your email before posting.");
+        }
+    
         // Associate seller with listing
         listing.setSeller(seller);
         Listing savedListing = listingRepository.save(listing);
-
-        // Delegate image saving to ListingImageService
-        if (image != null && !image.isEmpty()) {
-            listingImageService.saveImage(savedListing.getId(), image, sellerId, true);
+    
+        // Save multiple images
+        if (images != null && images.length > 0) {
+            boolean isFirstImage = true;
+            for (MultipartFile image : images) {
+                if (!image.isEmpty()) {
+                    listingImageService.saveImage(savedListing.getId(), image, seller.getUserId(), isFirstImage);
+                    isFirstImage = false;  // Set the first image as primary, rest as secondary
+                }
+            }
         }
-
+    
         return savedListing;
     }
-} 
+    
+}

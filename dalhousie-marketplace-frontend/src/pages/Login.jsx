@@ -1,69 +1,78 @@
-import React, { useState } from 'react';
-import '../css/login.css';
-import { Link } from 'react-router-dom';
-import axios from 'axios';
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
 import { BASE_URL } from "../constant_url";
+import "../css/login.css";
 
 const Login = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [showForgotPasswordPopup, setShowForgotPasswordPopup] = useState(false);
-  const [resetEmail, setResetEmail] = useState('');
-  const [resetMessage, setResetMessage] = useState('');
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
+
+  const navigate = useNavigate(); //  Redirect users after login
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log(BASE_URL)
-    if (!email.endsWith('@dal.ca')) {
-      setError('Please use a valid Dalhousie NetID ending with @dal.ca.');
+    console.log(BASE_URL);
+
+    if (!email.endsWith("@dal.ca")) {
+      setError("Please use a valid Dalhousie NetID ending with @dal.ca.");
       return;
     }
 
     if (password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+      setError("Password must be at least 8 characters long.");
       return;
     }
 
-    setError('');
+    setError("");
 
     try {
       const response = await axios.post(
-        BASE_URL +'/api/auth/login',
+        `${BASE_URL}/api/auth/login`,
         {
           email: email,
           passwordHash: password,
         },
         {
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
         }
       );
 
-      if (response.data.message) {
-        alert(response.data.message);
+      if (response.data.token) {
+        localStorage.setItem("token", response.data.token); //  Store JWT token
+        localStorage.setItem("isAuthenticated", "true"); //  Track user login
+
+        alert("Login successful!");
+        navigate("/sellItems"); //  Redirect user to the Sell Item page
+      } else {
+        setError("Login failed. Please try again.");
       }
     } catch (error) {
       if (error.response && error.response.data.message) {
         setError(error.response.data.message);
       } else {
-        setError('Network or server error. Please check your connection.');
+        setError("Network or server error. Please check your connection.");
       }
     }
   };
 
   const handleForgotPassword = async () => {
-    if (!resetEmail.endsWith('@dal.ca')) {
-      setResetMessage('Please enter a valid Dalhousie NetID.');
+    if (!resetEmail.endsWith("@dal.ca")) {
+      setResetMessage("Please enter a valid Dalhousie NetID.");
       return;
     }
 
     try {
-      setResetMessage('A reset link has been sent to your email.');
+      setResetMessage("A reset link has been sent to your email.");
     } catch (error) {
-      setResetMessage('Error sending reset link. Please try again.');
+      setResetMessage("Error sending reset link. Please try again.");
     }
   };
 
@@ -109,24 +118,26 @@ const Login = () => {
                 placeholder="Enter your NetID"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                required
               />
 
               <label htmlFor="password">Password: </label>
               <div className="password-container">
                 <input
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   id="password"
                   autoComplete="off"
                   placeholder="Enter your Password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  required
                 />
                 <button
                   type="button"
                   className="password-toggle-btn"
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword ? 'Hide' : 'Show'}
+                  {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
               <Link
