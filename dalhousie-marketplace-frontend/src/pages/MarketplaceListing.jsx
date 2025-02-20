@@ -166,7 +166,7 @@ const MarketplaceListing = () => {
         }
       });
     };
-  }, [id, navigate]);
+  }, [id, images, navigate]);
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % images.length);
