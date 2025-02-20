@@ -32,7 +32,7 @@ function App() {
         <Route path="/messages" element={<Messages />} />
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/notifications" element={<Notifications />} /> 
-        <Route path="/listing" element={<MarketplaceListing />} /> 
+        <Route path="/listing/:id" element={<MarketplaceListing />} />
         <Route path="/cart" element={<Cart />} /> 
       </Routes>
     </Router>

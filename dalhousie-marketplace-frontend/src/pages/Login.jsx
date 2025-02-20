@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import '../css/login.css';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import '../css/login.css';
+import { BASE_URL } from "../constant_url";
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -11,10 +12,12 @@ const Login = () => {
   const [showForgotPasswordPopup, setShowForgotPasswordPopup] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetMessage, setResetMessage] = useState('');
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
+    
+    // Form validation
     if (!email.endsWith('@dal.ca')) {
       setError('Please use a valid Dalhousie NetID ending with @dal.ca.');
       return;
@@ -29,7 +32,7 @@ const Login = () => {
 
     try {
       const response = await axios.post(
-        'http://localhost:8080/api/auth/login',
+        `${BASE_URL}/api/auth/login`,
         {
           email: email,
           passwordHash: password,
@@ -41,14 +44,38 @@ const Login = () => {
         }
       );
 
-      if (response.data.message) {
-        alert(response.data.message);
+      // Check for token in response
+      if (response.data && response.data.token) {
+        // Store auth data
+        localStorage.setItem('token', response.data.token);
+        localStorage.setItem('userEmail', email);
+        localStorage.setItem('isLoggedIn', 'true');
+        localStorage.setItem('userId', response.data.userId);
+        
+        // Navigate to BuyingPage
+        navigate('/buying');
+      } else {
+        setError('Login failed: Authentication error');
       }
     } catch (error) {
-      if (error.response && error.response.data.message) {
-        setError(error.response.data.message);
+      console.error('Login error:', error);
+      if (error.response) {
+        // Handle specific error responses
+        switch (error.response.status) {
+          case 401:
+            setError('Invalid email or password');
+            break;
+          case 404:
+            setError('User not found');
+            break;
+          case 500:
+            setError('Server error. Please try again later');
+            break;
+          default:
+            setError(error.response.data.message || 'Login failed. Please try again');
+        }
       } else {
-        setError('Network or server error. Please check your connection.');
+        setError('Network error. Please check your connection');
       }
     }
   };
@@ -60,14 +87,29 @@ const Login = () => {
     }
 
     try {
-      setResetMessage('A reset link has been sent to your email.');
+      const response = await axios.post(
+        `${BASE_URL}/api/auth/reset-password-request`,
+        { email: resetEmail },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (response.data && response.data.success) {
+        setResetMessage('Password reset link has been sent to your email.');
+      } else {
+        setResetMessage('Error sending reset link. Please try again.');
+      }
     } catch (error) {
-      setResetMessage('Error sending reset link. Please try again.');
+      setResetMessage('Failed to send reset link. Please try again later.');
     }
   };
 
   return (
     <div className="App">
+      {/* Forgot Password Popup */}
       {showForgotPasswordPopup && (
         <div className="forgot-password-popup">
           <div className="popup-content">
@@ -94,6 +136,7 @@ const Login = () => {
         </div>
       )}
 
+      {/* Main Login Form */}
       <div className="login-container">
         <h1 className="welcome-header">Welcome to Dalhousie Marketplace</h1>
         <div className="addUser">
@@ -128,6 +171,7 @@ const Login = () => {
                   {showPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
+              
               <Link
                 onClick={() => setShowForgotPasswordPopup(true)}
                 className="forgot-password-link"
