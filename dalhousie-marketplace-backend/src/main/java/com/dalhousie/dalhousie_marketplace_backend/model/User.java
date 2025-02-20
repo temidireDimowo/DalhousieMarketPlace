@@ -1,4 +1,6 @@
 package com.dalhousie.dalhousie_marketplace_backend.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
@@ -7,17 +9,19 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
 @Getter
-@Setter @NoArgsConstructor
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class User {
+    
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // ✅ Auto-increment primary key
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "user_id")
     private Long userId;
 
@@ -36,7 +40,8 @@ public class User {
 
     @NotBlank(message = "Password is required")
     @Column(name = "password_hash", nullable = false)
-    private String passwordHash; // ✅ Password will be stored as a hashed value
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String passwordHash;
 
     @Column(name = "account_status", length = 50, columnDefinition = "VARCHAR(50) DEFAULT 'active'")
     private String accountStatus;
@@ -57,10 +62,15 @@ public class User {
     private LocalDateTime updatedAt;
 
     @Column(name = "otp")
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String otp;
 
     @Column(name = "otp_expiry")
     private LocalDateTime otpExpiry;
+
+    @Column(name = "is_deleted", columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private boolean IsDeleted = false;
+
 
     @PrePersist
     protected void onCreate() {
@@ -72,7 +82,7 @@ public class User {
         this.updatedAt = LocalDateTime.now();
     }
 
-    // ✅ GETTERS
+    //GETTERS
     public Long getUserId() {
         return userId;
     }
@@ -109,7 +119,7 @@ public class User {
         return accountStatus;
     }
 
-    // ✅ SETTERS
+    //SETTERS
     public void setUserId(Long userId) {
         this.userId = userId;
     }
@@ -140,6 +150,10 @@ public class User {
 
     public void setLastLogin(LocalDateTime lastLogin) {
         this.lastLogin = lastLogin;
+    }
+
+    public static Listing.ListingStatus fromString(String value) {
+        return Listing.ListingStatus.valueOf(value.toUpperCase());
     }
 
     public void setAccountStatus(String accountStatus) {
