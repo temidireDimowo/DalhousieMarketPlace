@@ -9,7 +9,7 @@ stages:
 compile-backend:
   stage: compile
   tags:
-    - marketplace-runner
+    - Dal-marketplace-runner
   image: maven:latest
   script:
     - cd marketplace-backend
@@ -22,7 +22,7 @@ compile-backend:
 compile-frontend:
   stage: compile
   tags:
-    - marketplace-runner
+    - Dal-marketplace-runner
   image: node:18-alpine
   script:
     - cd marketplace-frontend
@@ -40,7 +40,7 @@ release-backend:
   image: docker:latest
   stage: release
   tags:
-    - marketplace-runner
+    - Dal-marketplace-runner
   variables:
     DOCKER_TLS_CERTDIR: ""
     DOCKER_HOST: "tcp://docker:2375"
@@ -60,7 +60,7 @@ release-frontend:
   image: docker:latest
   stage: release
   tags:
-    - marketplace-runner
+    - Dal-marketplace-runner
   variables:
     DOCKER_TLS_CERTDIR: ""
     DOCKER_HOST: "tcp://docker:2375"
@@ -80,7 +80,7 @@ rollout-backend:
   image: alpine:latest
   stage: rollout
   tags:
-    - marketplace-runner
+    - Dal-marketplace-runner
   before_script:
     - apk update && apk add openssh-client
     - eval $(ssh-agent -s)
@@ -129,7 +129,7 @@ rollout-frontend:
   image: alpine:latest
   stage: rollout
   tags:
-    - marketplace-runner
+    - Dal-marketplace-runner
   before_script:
     - apk update && apk add openssh-client
     - eval $(ssh-agent -s)
