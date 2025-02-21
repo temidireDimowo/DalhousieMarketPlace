@@ -53,8 +53,7 @@ release-backend:
     - docker build -t user/marketplace-backend:$IMAGE_VERSION . -f Dockerfile
     - docker push user/marketplace-backend:$IMAGE_VERSION
   only:
-    - CICD_FEATURE_BRANCH
-    - Developer
+    - ISSUE_CICD_CHECK
 
 # Frontend Docker image release job
 release-frontend:
@@ -74,8 +73,7 @@ release-frontend:
     - docker build --build-arg API_URL=$API_BASE_URL -t user/marketplace-frontend:$IMAGE_VERSION . -f Dockerfile
     - docker push user/marketplace-frontend:$IMAGE_VERSION
   only:
-    - CICD_FEATURE_BRANCH
-    - Developer
+    - ISSUE_CICD_CHECK
 
 # Backend deployment job
 rollout-backend:
@@ -124,8 +122,7 @@ rollout-backend:
     name: development
     url: http://$SERVER_IP:$PORT
   only:
-    - CICD_FEATURE_BRANCH
-    - Developer
+    - ISSUE_CICD_CHECK
 
 # Frontend deployment job
 rollout-frontend:
@@ -168,5 +165,4 @@ rollout-frontend:
     name: development
     url: http://$SERVER_IP:$PORT
   only:
-    - CICD_FEATURE_BRANCH
-    - Developer
+    - ISSUE_CICD_CHECK
