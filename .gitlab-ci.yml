@@ -1,158 +1,172 @@
-# List of stages for jobs, and their order of execution
+# Define the stages for the CI/CD pipeline
 stages:
-  - build
-  - test
-  - publish
-  - deploy
+  - compile
+  - verify
+  - release
+  - rollout
 
-build-backend:
-  stage: build
+# Backend compilation job
+compile-backend:
+  stage: compile
   tags:
-    - Dal-marketplace-runner
-    # - autoscale-runner.cs.dal.ca
+    - marketplace-runner
   image: maven:latest
   script:
-    - cd dalhousie-marketplace-backend
+    - cd marketplace-backend
     - mvn clean package
   artifacts:
     paths:
-      - dalhousie-marketplace-backend/target/*.jar
+      - marketplace-backend/target/*.jar
 
-
-build-frontend:
-  stage: build
+# Frontend compilation job
+compile-frontend:
+  stage: compile
   tags:
-    - Dal-marketplace-runner
-    # - autoscale-runner.cs.dal.ca
+    - marketplace-runner
   image: node:18-alpine
   script:
-    - cd dalhousie-marketplace-frontend
-    - npm i 
-    - echo $BASE_URL
-    - export BACKEND_BASE_URL=$BASE_URL
-    - echo $BACKEND_BASE_URL
+    - cd marketplace-frontend
+    - npm install
+    - echo $API_BASE_URL
+    - export API_URL=$API_BASE_URL
+    - echo $API_URL
     - npm run build
   artifacts:
     paths:
-      - dalhousie-marketplace-frontend/build
+      - marketplace-frontend/build
 
-publish-backend:
+# Backend Docker image release job
+release-backend:
   image: docker:latest
-  stage: publish
+  stage: release
   tags:
-    - Dal-marketplace-runner
-    # - autoscale-runner.cs.dal.ca
+    - marketplace-runner
   variables:
-    # these values may need to be different if using TLS, k8s, etc.
-    # You can alternatively set defaults in your runner config
     DOCKER_TLS_CERTDIR: ""
     DOCKER_HOST: "tcp://docker:2375"
   services:
     - docker:dind
   script:
-    - cd dalhousie-marketplace-backend
-    - pwd
-    - ls
-    - echo $SERVER_IP
-    - docker --version
-    - docker login -u $DOCKER_HUB_USER -p $DOCKER_HUB_PWD docker.io
-    - IMAGE_TAG="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
-    - docker build -t kritipatel013/dalhousie-marketplace-backend-api:$IMAGE_TAG . -f Dockerfile
-    - docker push kritipatel013/dalhousie-marketplace-backend-api:$IMAGE_TAG
+    - cd marketplace-backend
+    - docker login -u $DOCKER_USER -p $DOCKER_PASSWORD docker.io
+    - IMAGE_VERSION="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
+    - docker build -t user/marketplace-backend:$IMAGE_VERSION . -f Dockerfile
+    - docker push user/marketplace-backend:$IMAGE_VERSION
   only:
-    - ISSUE22_CICD
+    - CICD_FEATURE_BRANCH
     - Developer
 
-
-publish-frontend:
+# Frontend Docker image release job
+release-frontend:
   image: docker:latest
-  stage: publish
+  stage: release
   tags:
-   - Dal-marketplace-runner
-  # - autoscale-runner.cs.dal.ca
+    - marketplace-runner
   variables:
-   # these values may need to be different if using TLS, k8s, etc.
-   # You can alternatively set defaults in your runner config
-   DOCKER_TLS_CERTDIR: ""
-   DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_HOST: "tcp://docker:2375"
   services:
-   - docker:dind
+    - docker:dind
   script:
-   - cd dalhousie-marketplace-frontend
-   - pwd
-   - ls
-   - echo $SERVER_IP
-   - docker --version
-   - docker login -u $DOCKER_HUB_USER -p $DOCKER_HUB_PWD docker.io
-   - IMAGE_TAG="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
-   - docker build --build-arg BACKEND_BASE_URL=$BASE_URL -t kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG . -f Dockerfile
-   - docker push kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG
+    - cd marketplace-frontend
+    - docker login -u $DOCKER_USER -p $DOCKER_PASSWORD docker.io
+    - IMAGE_VERSION="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
+    - docker build --build-arg API_URL=$API_BASE_URL -t user/marketplace-frontend:$IMAGE_VERSION . -f Dockerfile
+    - docker push user/marketplace-frontend:$IMAGE_VERSION
   only:
-    - ISSUE22_CICD
+    - CICD_FEATURE_BRANCH
     - Developer
 
-deploy-backend:
+# Backend deployment job
+rollout-backend:
   image: alpine:latest
-  stage: deploy
+  stage: rollout
   tags:
-    - Dal-marketplace-runner
+    - marketplace-runner
   before_script:
     - apk update && apk add openssh-client
-    - eval $(ssh-agent -s)  # Start SSH agent
-    - mkdir -p ~/.ssh  # ✅ Ensure the .ssh directory exists
-    - chmod 700 ~/.ssh  # ✅ Secure the .ssh directory
-    - echo "$ID_RSA" | base64 -d > ~/.ssh/id_ed25519  # Decode & save SSH key
-    - chmod 600 ~/.ssh/id_ed25519  # Secure the SSH key (no access for others)
-    - ssh-add ~/.ssh/id_ed25519  # Add the private key to SSH agent
+    - eval $(ssh-agent -s)
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-add ~/.ssh/id_ed25519
   script:
-    - CONTAINER_NAME=""
-    - SERVER_PORT=""
-    - DB_URL=""
-    - DB_USER=""
-    - DB_PASSWORD=""
-    - IMAGE_TAG="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
-    - if [ "$CI_COMMIT_REF_NAME" == "develop" ]; then CONTAINER_NAME="dal-marketplace-dev-app"; SERVER_PORT=8080; DB_URL=$DEVINT_DB_URL; DB_USER=$DEVINT_DB_USER; DB_PASSWORD=$DEVINT_DB_PASSWORD; fi
-    - if [ "$CI_COMMIT_REF_NAME" == "main" ]; then CONTAINER_NAME="dal-marketplace-prod-app"; SERVER_PORT=8073; DB_URL=$PROD_DB_URL; DB_USER=$PROD_DB_USER; DB_PASSWORD=$PROD_DB_PASSWORD; fi
-    - if [ "$CI_COMMIT_REF_NAME" != "main" ] && [ "$CI_COMMIT_REF_NAME" != "develop" ]; then CONTAINER_NAME="dal-marketplace-test-app"; SERVER_PORT=8000; DB_URL=$TEST_DB_URL; DB_USER=$TEST_DB_USER; DB_PASSWORD=$TEST_DB_PASSWORD; fi
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker login -u $DOCKER_HUB_USER -p $DOCKER_HUB_PWD docker.io"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull kritipatel013/dalhousie-marketplace-backend-api:$IMAGE_TAG"
+    - IMAGE_VERSION="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
+    - case "$CI_COMMIT_REF_NAME" in
+        develop)
+          CONTAINER_NAME="marketplace-dev-backend"
+          PORT=8080
+          DATABASE_URL=$DEV_DB_URL
+          DATABASE_USER=$DEV_DB_USER
+          DATABASE_PASSWORD=$DEV_DB_PASSWORD
+          ;;
+        main)
+          CONTAINER_NAME="marketplace-prod-backend"
+          PORT=8073
+          DATABASE_URL=$PROD_DB_URL
+          DATABASE_USER=$PROD_DB_USER
+          DATABASE_PASSWORD=$PROD_DB_PASSWORD
+          ;;
+        *)
+          CONTAINER_NAME="marketplace-test-backend"
+          PORT=8000
+          DATABASE_URL=$TEST_DB_URL
+          DATABASE_USER=$TEST_DB_USER
+          DATABASE_PASSWORD=$TEST_DB_PASSWORD
+          ;;
+      esac
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker login -u $DOCKER_USER -p $DOCKER_PASSWORD docker.io"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull user/marketplace-backend:$IMAGE_VERSION"
     - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker stop $CONTAINER_NAME || true && docker container rm -f $CONTAINER_NAME || true"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $SERVER_PORT:$SERVER_PORT --name $CONTAINER_NAME --restart=always -e SERVER_PORT=$SERVER_PORT -e SPRING_DATASOURCE_URL=$DB_URL -e SPRING_DATASOURCE_USERNAME=$DB_USER -e SPRING_DATASOURCE_PASSWORD=$DB_PASSWORD -e EMAIL_HOST=$EMAIL_HOST -e EMAIL_PORT=$EMAIL_PORT -e EMAIL_USERNAME=$EMAIL_USERNAME -e EMAIL_PASSWORD=$EMAIL_PASSWORD -e FRONTEND_HOST=$FRONTEND_HOST -e FRONTEND_LOGIN_URL=$FRONTEND_LOGIN_URL -e FRONTEND_UPDATE_PASSWORD_URL=$FRONTEND_UPDATE_PASSWORD_URL kritipatel013/dalhousie-marketplace-backend-api:$IMAGE_TAG"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $PORT:$PORT --name $CONTAINER_NAME --restart=always -e SERVER_PORT=$PORT -e SPRING_DATASOURCE_URL=$DATABASE_URL -e SPRING_DATASOURCE_USERNAME=$DATABASE_USER -e SPRING_DATASOURCE_PASSWORD=$DATABASE_PASSWORD -e EMAIL_HOST=$EMAIL_HOST -e EMAIL_PORT=$EMAIL_PORT -e EMAIL_USERNAME=$EMAIL_USER -e EMAIL_PASSWORD=$EMAIL_PASSWORD -e FRONTEND_HOST=$FRONTEND_HOST -e FRONTEND_LOGIN_URL=$FRONTEND_LOGIN_URL -e FRONTEND_UPDATE_PASSWORD_URL=$FRONTEND_UPDATE_PASSWORD_URL user/marketplace-backend:$IMAGE_VERSION"
   environment:
     name: development
-    url: http://$SERVER_IP:$SERVER_PORT
+    url: http://$SERVER_IP:$PORT
   only:
-    - ISSUE22_CICD
+    - CICD_FEATURE_BRANCH
     - Developer
 
-deploy-frontend:
+# Frontend deployment job
+rollout-frontend:
   image: alpine:latest
-  stage: deploy
+  stage: rollout
   tags:
-   - Dal-marketplace-runner
-    # - autoscale-runner.cs.dal.ca
+    - marketplace-runner
   before_script:
     - apk update && apk add openssh-client
-    - eval $(ssh-agent -s)  # Start SSH agent
-    - mkdir -p ~/.ssh  # ✅ Ensure the .ssh directory exists
-    - chmod 700 ~/.ssh  # ✅ Secure the .ssh directory
-    - echo "$ID_RSA" | base64 -d > ~/.ssh/id_ed25519  # Decode & save SSH key
-    - chmod 600 ~/.ssh/id_ed25519  # Secure the SSH key (no access for others)
-    - ssh-add ~/.ssh/id_ed25519  # Add the private key to SSH agent
+    - eval $(ssh-agent -s)
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-add ~/.ssh/id_ed25519
   script:
-    - CONTAINER_NAME=""
-    - SERVER_PORT=""
-    - IMAGE_TAG="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
-    - if [ "$CI_COMMIT_REF_NAME" == "develop" ]; then CONTAINER_NAME="dal-marketplace-dev-app-frontend"; SERVER_PORT=3000; REACT_APP_BACKEND_BASE_URL=$DEV_BACKEND_BASE_URL;fi
-    - if [ "$CI_COMMIT_REF_NAME" == "main" ]; then CONTAINER_NAME="dal-marketplace-prod-app-frontend"; SERVER_PORT=3080; REACT_APP_BACKEND_BASE_URL=$PROD_BACKEND_BASE_URL;fi
-    - if [ "$CI_COMMIT_REF_NAME" != "main" ] && [ "$CI_COMMIT_REF_NAME" != "develop" ]; then CONTAINER_NAME="dal-marketplace-test-app-frontend"; SERVER_PORT=3030; REACT_APP_BACKEND_BASE_URL=$TEST_BACKEND_BASE_URL;fi
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker login -u $DOCKER_HUB_USER -p $DOCKER_HUB_PWD docker.io"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG"
+    - IMAGE_VERSION="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
+    - case "$CI_COMMIT_REF_NAME" in
+        develop)
+          CONTAINER_NAME="marketplace-dev-frontend"
+          PORT=3000
+          API_BASE_URL=$DEV_API_URL
+          ;;
+        main)
+          CONTAINER_NAME="marketplace-prod-frontend"
+          PORT=3080
+          API_BASE_URL=$PROD_API_URL
+          ;;
+        *)
+          CONTAINER_NAME="marketplace-test-frontend"
+          PORT=3030
+          API_BASE_URL=$TEST_API_URL
+          ;;
+      esac
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker login -u $DOCKER_USER -p $DOCKER_PASSWORD docker.io"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull user/marketplace-frontend:$IMAGE_VERSION"
     - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker container rm -f $CONTAINER_NAME || true"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $SERVER_PORT:$SERVER_PORT -e PORT=$SERVER_PORT -e REACT_APP_BACKEND_BASE_URL=$REACT_APP_BACKEND_BASE_URL --name $CONTAINER_NAME --restart=always kritipatel013/dalhousie-marketplace-frontend:$IMAGE_TAG"  
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $PORT:$PORT -e PORT=$PORT -e API_BASE_URL=$API_BASE_URL --name $CONTAINER_NAME --restart=always user/marketplace-frontend:$IMAGE_VERSION"
   environment:
     name: development
-    url: http://$SERVER_IP:$SERVER_PORT
+    url: http://$SERVER_IP:$PORT
   only:
-    - ISSUE22_CICD
+    - CICD_FEATURE_BRANCH
     - Developer
