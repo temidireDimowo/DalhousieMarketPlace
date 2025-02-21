@@ -12,11 +12,11 @@ compile-backend:
     - Dal-marketplace-runner
   image: maven:latest
   script:
-    - cd marketplace-backend
+    - cd dalhousie-marketplace-backend
     - mvn clean package
   artifacts:
     paths:
-      - marketplace-backend/target/*.jar
+      - dalhousie-marketplace-backend/target/*.jar
 
 # Frontend compilation job
 compile-frontend:
@@ -25,7 +25,7 @@ compile-frontend:
     - Dal-marketplace-runner
   image: node:18-alpine
   script:
-    - cd marketplace-frontend
+    - cd dalhousie-marketplace-frontend
     - npm install
     - echo $API_BASE_URL
     - export API_URL=$API_BASE_URL
@@ -33,7 +33,7 @@ compile-frontend:
     - npm run build
   artifacts:
     paths:
-      - marketplace-frontend/build
+      - dalhousie-marketplace-frontend/build
 
 # Backend Docker image release job
 release-backend:
@@ -47,11 +47,11 @@ release-backend:
   services:
     - docker:dind
   script:
-    - cd marketplace-backend
+    - cd dalhousie-marketplace-backend
     - docker login -u $DOCKER_USER -p $DOCKER_PASSWORD docker.io
     - IMAGE_VERSION="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
-    - docker build -t user/marketplace-backend:$IMAGE_VERSION . -f Dockerfile
-    - docker push user/marketplace-backend:$IMAGE_VERSION
+    - docker build -t user/dalhousie-marketplace-backend:$IMAGE_VERSION . -f Dockerfile
+    - docker push user/dalhousie-marketplace-backend:$IMAGE_VERSION
   only:
     - ISSUE_CICD_CHECK
 
@@ -67,11 +67,11 @@ release-frontend:
   services:
     - docker:dind
   script:
-    - cd marketplace-frontend
+    - cd dalhousie-marketplace-frontend
     - docker login -u $DOCKER_USER -p $DOCKER_PASSWORD docker.io
     - IMAGE_VERSION="$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
-    - docker build --build-arg API_URL=$API_BASE_URL -t user/marketplace-frontend:$IMAGE_VERSION . -f Dockerfile
-    - docker push user/marketplace-frontend:$IMAGE_VERSION
+    - docker build --build-arg API_URL=$API_BASE_URL -t user/dalhousie-marketplace-frontend:$IMAGE_VERSION . -f Dockerfile
+    - docker push user/dalhousie-marketplace-frontend:$IMAGE_VERSION
   only:
     - ISSUE_CICD_CHECK
 
@@ -115,9 +115,9 @@ rollout-backend:
           ;;
       esac
     - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker login -u $DOCKER_USER -p $DOCKER_PASSWORD docker.io"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull user/marketplace-backend:$IMAGE_VERSION"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull user/dalhousie-marketplace-backend:$IMAGE_VERSION"
     - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker stop $CONTAINER_NAME || true && docker container rm -f $CONTAINER_NAME || true"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $PORT:$PORT --name $CONTAINER_NAME --restart=always -e SERVER_PORT=$PORT -e SPRING_DATASOURCE_URL=$DATABASE_URL -e SPRING_DATASOURCE_USERNAME=$DATABASE_USER -e SPRING_DATASOURCE_PASSWORD=$DATABASE_PASSWORD -e EMAIL_HOST=$EMAIL_HOST -e EMAIL_PORT=$EMAIL_PORT -e EMAIL_USERNAME=$EMAIL_USER -e EMAIL_PASSWORD=$EMAIL_PASSWORD -e FRONTEND_HOST=$FRONTEND_HOST -e FRONTEND_LOGIN_URL=$FRONTEND_LOGIN_URL -e FRONTEND_UPDATE_PASSWORD_URL=$FRONTEND_UPDATE_PASSWORD_URL user/marketplace-backend:$IMAGE_VERSION"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $PORT:$PORT --name $CONTAINER_NAME --restart=always -e SERVER_PORT=$PORT -e SPRING_DATASOURCE_URL=$DATABASE_URL -e SPRING_DATASOURCE_USERNAME=$DATABASE_USER -e SPRING_DATASOURCE_PASSWORD=$DATABASE_PASSWORD -e EMAIL_HOST=$EMAIL_HOST -e EMAIL_PORT=$EMAIL_PORT -e EMAIL_USERNAME=$EMAIL_USER -e EMAIL_PASSWORD=$EMAIL_PASSWORD -e FRONTEND_HOST=$FRONTEND_HOST -e FRONTEND_LOGIN_URL=$FRONTEND_LOGIN_URL -e FRONTEND_UPDATE_PASSWORD_URL=$FRONTEND_UPDATE_PASSWORD_URL user/dalhousie-marketplace-backend:$IMAGE_VERSION"
   environment:
     name: development
     url: http://$SERVER_IP:$PORT
@@ -158,9 +158,9 @@ rollout-frontend:
           ;;
       esac
     - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker login -u $DOCKER_USER -p $DOCKER_PASSWORD docker.io"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull user/marketplace-frontend:$IMAGE_VERSION"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker pull user/dalhousie-marketplace-frontend:$IMAGE_VERSION"
     - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker container rm -f $CONTAINER_NAME || true"
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $PORT:$PORT -e PORT=$PORT -e API_BASE_URL=$API_BASE_URL --name $CONTAINER_NAME --restart=always user/marketplace-frontend:$IMAGE_VERSION"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "docker run -d -p $PORT:$PORT -e PORT=$PORT -e API_BASE_URL=$API_BASE_URL --name $CONTAINER_NAME --restart=always user/dalhousie-marketplace-frontend:$IMAGE_VERSION"
   environment:
     name: development
     url: http://$SERVER_IP:$PORT
