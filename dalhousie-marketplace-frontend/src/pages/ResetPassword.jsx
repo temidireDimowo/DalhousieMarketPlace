@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { FaEye, FaEyeSlash } from "react-icons/fa"; 
 import "../css/resetPassword.css";
+import { BASE_URL } from "../constant_url";
 
 const ResetPassword = () => {
   const [newPassword, setNewPassword] = useState("");
@@ -39,7 +40,7 @@ const ResetPassword = () => {
       const storedToken = localStorage.getItem("resetToken");
 
       const response = await axios.post(
-        "http://localhost:8080/api/auth/reset-password",
+        BASE_URL+"/api/auth/reset-password",
         {}, 
         {
           params: {
