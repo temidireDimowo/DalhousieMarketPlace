@@ -1,5 +1,6 @@
 package com.dalhousie.dalhousie_marketplace_backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -9,6 +10,7 @@ import java.util.List;
 @Getter
 @Setter
 @Table(name = "listings")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Listing {
 
     @Id
@@ -36,7 +38,7 @@ public class Listing {
     @Column(name = "category_id", nullable = false)
     private Long categoryId;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "seller_id", referencedColumnName = "user_id")
     private User seller;
 
@@ -49,25 +51,90 @@ public class Listing {
 
     @Column(nullable = false, updatable = false)
     @Temporal(TemporalType.TIMESTAMP)
-    private java.util.Date createdAt;
+    private Date createdAt;
 
     @Column(nullable = false)
     @Temporal(TemporalType.TIMESTAMP)
-    private java.util.Date updatedAt;
+    private Date updatedAt;
 
     @PrePersist
     protected void onCreate() {
-        createdAt = updatedAt = new java.util.Date();
+        createdAt = updatedAt = new Date();
     }
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = new java.util.Date();
+        updatedAt = new Date();
     }
 
-    // Enum to represent the status of the listing
     public enum ListingStatus {
         ACTIVE, INACTIVE, SOLD
+    }
+
+    // ✅ GETTERS AND SETTERS
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public Double getPrice() {
+        return price;
+    }
+
+    public void setPrice(Double price) {
+        this.price = price;
+    }
+
+    public Integer getQuantity() {
+        return quantity;
+    }
+
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity;
+    }
+
+    public Boolean getBiddingAllowed() {
+        return biddingAllowed;
+    }
+
+    public void setBiddingAllowed(Boolean biddingAllowed) {
+        this.biddingAllowed = biddingAllowed;
+    }
+
+    public Double getStartingBid() {
+        return startingBid;
+    }
+
+    public void setStartingBid(Double startingBid) {
+        this.startingBid = startingBid;
+    }
+
+    public Long getCategoryId() {
+        return categoryId;
+    }
+
+    public void setCategoryId(Long categoryId) {
+        this.categoryId = categoryId;
     }
 
     public User getSeller() {

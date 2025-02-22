@@ -3,6 +3,7 @@ import axios from "axios";
 import "../css/signup.css";
 import "../css/otp.css";
 import { Link, useNavigate } from "react-router-dom";
+import { BASE_URL } from "../constant_url";
 
 const Signup = () => {
   const [fullName, setFullName] = useState("");
@@ -16,8 +17,8 @@ const Signup = () => {
   const navigate = useNavigate();
 
   const handleSignup = async (e) => {
-    e.preventDefault();
-
+    e.preventDefault(); 
+    console.log(BASE_URL)
     if (!fullName.trim()) {
       setError("Full Name is required.");
       return;
@@ -53,7 +54,7 @@ const Signup = () => {
 
     try {
       const response = await axios.post(
-        "http://localhost:8080/api/auth/register",
+        BASE_URL+"/api/auth/register",
         signupData,
         {
           headers: {
@@ -88,7 +89,7 @@ const Signup = () => {
     }
 
     try {
-      const response = await axios.post("http://localhost:8080/api/auth/verify-otp", {
+      const response = await axios.post(BASE_URL+"/api/auth/verify-otp", {
         email,
         otp,
       });
