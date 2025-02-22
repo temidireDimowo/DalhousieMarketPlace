@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import '../css/login.css';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import '../css/login.css';
 import { FaEye, FaEyeSlash } from "react-icons/fa";  
 
 const Login = () => {
@@ -13,8 +13,12 @@ const Login = () => {
   const [showForgotPasswordPopup, setShowForgotPasswordPopup] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetMessage, setResetMessage] = useState('');
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
+    e.preventDefault();    
+    // Form validation
+    console.log(BASE_URL)
     e.preventDefault();
 
     setEmailError('');
@@ -32,7 +36,8 @@ const Login = () => {
 
     try {
       const response = await axios.post(
-        'http://localhost:8080/api/auth/login',
+        `${BASE_URL}/api/auth/login`,
+
         {
           email: email,
           passwordHash: password,
@@ -52,10 +57,24 @@ const Login = () => {
         window.location.href = '/dashboard'; 
       }
     } catch (error) {
-      if (error.response && error.response.data.message) {
-        setPasswordError(error.response.data.message);
+      console.error('Login error:', error);
+      if (error.response) {
+        // Handle specific error responses
+        switch (error.response.status) {
+          case 401:
+            setError('Invalid email or password');
+            break;
+          case 404:
+            setError('User not found');
+            break;
+          case 500:
+            setError('Server error. Please try again later');
+            break;
+          default:
+            setPasswordError(error.response.data.message || 'Login failed. Please try again');
+        }
       } else {
-        setPasswordError('Network or server error. Please check your connection.');
+        setPasswordError('Network error. Please check your connection');
       }
     }
   };
@@ -72,17 +91,32 @@ const Login = () => {
       );
 
       if (response.status === 200) {
-        setResetMessage('A reset link has been sent to your email.');
+        const response = await axios.post(
+        `${BASE_URL}/api/auth/reset-password-request`,
+        { email: resetEmail },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (response.data && response.data.success) {
+        setResetMessage('Password reset link has been sent to your email.');
+      } else {
+        setResetMessage('Error sending reset link. Please try again.');
+      }
       } else {
         setResetMessage('Error sending reset link. Please try again.');
       }
     } catch (error) {
-      setResetMessage('Error sending reset link. Please try again.');
+      setResetMessage('Failed to send reset link. Please try again later.');
     }
   };
 
   return (
     <div className="App">
+      {/* Forgot Password Popup */}
       {showForgotPasswordPopup && (
         <div className="forgot-password-popup">
           <div className="popup-content">
@@ -109,6 +143,7 @@ const Login = () => {
         </div>
       )}
 
+      {/* Main Login Form */}
       <div className="login-container">
         <h1 className="welcome-header">Welcome to Dalhousie Marketplace</h1>
         <div className="addUser">
@@ -150,6 +185,7 @@ const Login = () => {
               </div>
               {passwordError && <div className="error-message">{passwordError}</div>} 
 
+              
               <Link
                 onClick={() => setShowForgotPasswordPopup(true)}
                 className="forgot-password-link"

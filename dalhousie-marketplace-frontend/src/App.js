@@ -12,6 +12,8 @@ import ProfilePage from "./pages/ProfilePage";
 import Messages from "./pages/Messages";
 import Wishlist from "./pages/Wishlist";
 import Notifications from "./pages/Notifications";
+import MarketplaceListing from "./pages/MarketplaceListing";
+import Cart from "./pages/Cart";
 
 
 function App() {
@@ -30,6 +32,8 @@ function App() {
         <Route path="/messages" element={<Messages />} />
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/notifications" element={<Notifications />} /> 
+        <Route path="/listing/:id" element={<MarketplaceListing />} />
+        <Route path="/cart" element={<Cart />} /> 
       </Routes>
     </Router>
   );

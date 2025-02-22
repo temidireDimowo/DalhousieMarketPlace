@@ -2,10 +2,14 @@ package com.dalhousie.dalhousie_marketplace_backend.util;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import java.nio.charset.StandardCharsets;
+import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
+import com.dalhousie.dalhousie_marketplace_backend.model.User;
+import org.springframework.beans.factory.annotation.Autowired;
 
 
 import java.security.Key;
@@ -13,6 +17,8 @@ import java.util.Date;
 
 @Component
 public class JwtUtil {
+    @Autowired
+    private UserRepository userRepository;
 
     private String secretKey = "CBBAFF36D1B6EAD227C9E573495B12FBFAEF93F7C4FD825BCD3A7B4FBCC58680";
 
@@ -78,5 +84,11 @@ public class JwtUtil {
 
     private Key getSigningKey() {
         return Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public Long getUserIdFromUsername(String username) {
+        return userRepository.findByEmail(username)
+                .map(User::getUserId)  // Get the ID from the user if found
+                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + username));
     }
 }
