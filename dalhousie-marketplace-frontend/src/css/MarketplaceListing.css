@@ -425,3 +425,35 @@
   z-index: 1000;
   flex-shrink: 0;
 }
+.multi-line-description-1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1; 
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.multi-line-description-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; 
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.login-prompt {
+  color: #666;
+  font-size: 14px;
+  text-align: center;
+  padding: 12px;
+  background-color: #f8f9fa;
+  border-radius: 6px;
+  margin-top: 12px;
+}
+
+.dark .login-prompt {
+  background-color: #374151;
+  color: #9ca3af;
+}
+
+

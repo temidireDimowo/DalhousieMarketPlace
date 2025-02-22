@@ -227,8 +227,8 @@ const ProductCard = ({ product, onToggleWishlist }) => {
       </div>
 
       <div className="product-info">
-        <h3 className="product-title">{product.title}</h3>
-        <p className="product-description">{product.description}</p>
+        <h3 className="product-title multi-line-description-1">{product.title}</h3>
+        <p className="product-description multi-line-description-2">{product.description}</p>
         <div className="product-price-row">
           <span className="product-price">${product.price}</span>
           <button 

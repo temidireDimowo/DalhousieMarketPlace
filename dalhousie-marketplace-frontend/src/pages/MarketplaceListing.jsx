@@ -327,7 +327,7 @@ const MarketplaceListing = () => {
 
               <div className="product-info">
                 <div className="product-header">
-                  <div className="product-title">
+                  <div className="product-title multi-line-description-1">
                     <h2>
                       <b>{listing.title}</b>
                     </h2>
@@ -371,7 +371,7 @@ const MarketplaceListing = () => {
                       {listing.condition || "Not specified"}
                     </span>
                   </p>
-                  <div className="description">
+                  <div className="description .multi-line-description-2">
                     <h2>Description</h2>
                     <p>{listing.description}</p>
                   </div>
