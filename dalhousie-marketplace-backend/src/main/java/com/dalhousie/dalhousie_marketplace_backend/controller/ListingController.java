@@ -3,10 +3,8 @@ package com.dalhousie.dalhousie_marketplace_backend.controller;
 import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
 import com.dalhousie.dalhousie_marketplace_backend.model.ListingImage;
 import com.dalhousie.dalhousie_marketplace_backend.service.ListingService;
+import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingImageRepository;
-
-import java.io.IOException;
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -16,12 +14,18 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/listings")
 public class ListingController {
 
     @Autowired
     private ListingService listingService;
+
+    @Autowired
+    private JwtUtil jwtUtil;
 
     @Autowired
     private ListingImageRepository listingImageRepository;
@@ -44,11 +48,25 @@ public class ListingController {
 
     @PostMapping("/create")
     public ResponseEntity<String> createListing(
-            @RequestParam("image") MultipartFile image,
+            @RequestParam("images") MultipartFile[] images,
             @ModelAttribute Listing listing,
             @RequestHeader(value = "Authorization", required = false) String token) throws IOException {
-        Long sellerId = 1L; // Temporarily hardcoded seller ID
-        Listing createdListing = listingService.createListing(listing, sellerId, image);
+
+        // Check if token is present
+        if (token == null || !token.startsWith("Bearer ")) {
+            return ResponseEntity.status(401).body("Unauthorized: Missing or invalid token.");
+        }
+
+        // Extract user email from token
+        String jwtToken = token.substring(7);
+        String userEmail = jwtUtil.extractUsername(jwtToken);
+
+        if (userEmail == null || userEmail.isEmpty()) {
+            return ResponseEntity.status(401).body("Unauthorized: Invalid token.");
+        }
+
+        // Create listing
+        Listing createdListing = listingService.createListing(listing, userEmail, images);
         return ResponseEntity.ok("Listing created successfully with ID: " + createdListing.getId());
     }
 
