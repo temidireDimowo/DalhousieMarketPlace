@@ -2,35 +2,37 @@ import React, { useState } from 'react';
 import '../css/login.css';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
-import { BASE_URL } from "../constant_url";
+import { FaEye, FaEyeSlash } from "react-icons/fa";  
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   const [showForgotPasswordPopup, setShowForgotPasswordPopup] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetMessage, setResetMessage] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log(BASE_URL)
+
+    setEmailError('');
+    setPasswordError('');
+
     if (!email.endsWith('@dal.ca')) {
-      setError('Please use a valid Dalhousie NetID ending with @dal.ca.');
+      setEmailError('NetId is required');
       return;
     }
 
     if (password.length < 8) {
-      setError('Invalid Credentials');
+      setPasswordError('Invalid Credentials');
       return;
     }
 
-    setError('');
-
     try {
       const response = await axios.post(
-        BASE_URL +'/api/auth/login',
+        'http://localhost:8080/api/auth/login',
         {
           email: email,
           passwordHash: password,
@@ -45,11 +47,15 @@ const Login = () => {
       if (response.data.message) {
         alert(response.data.message);
       }
+      if (response.data.token) {
+        localStorage.setItem('token', response.data.token); 
+        window.location.href = '/dashboard'; 
+      }
     } catch (error) {
       if (error.response && error.response.data.message) {
-        setError(error.response.data.message);
+        setPasswordError(error.response.data.message);
       } else {
-        setError('Network or server error. Please check your connection.');
+        setPasswordError('Network or server error. Please check your connection.');
       }
     }
   };
@@ -61,7 +67,15 @@ const Login = () => {
     }
 
     try {
-      setResetMessage('A reset link has been sent to your email.');
+      const response = await axios.post(
+        `http://localhost:8080/api/auth/forgot-password?email=${resetEmail}`
+      );
+
+      if (response.status === 200) {
+        setResetMessage('A reset link has been sent to your email.');
+      } else {
+        setResetMessage('Error sending reset link. Please try again.');
+      }
     } catch (error) {
       setResetMessage('Error sending reset link. Please try again.');
     }
@@ -110,9 +124,10 @@ const Login = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
+              {emailError && <div className="error-message">{emailError}</div>}
 
               <label htmlFor="password">Password: </label>
-              <div className="password-container">
+              <div className={`login-password-container ${showPassword ? 'expanded' : ''}`}>
                 <input
                   type={showPassword ? 'text' : 'password'}
                   id="password"
@@ -121,22 +136,26 @@ const Login = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-                <button
-                  type="button"
-                  className="password-toggle-btn"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
+                
+                <FaEye
+                    className={`login-password-icon ${showPassword ? "hide" : ""}`}
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  />
+                  <FaEyeSlash
+                    className={`login-password-icon ${!showPassword ? "hide" : ""}`}
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  />
               </div>
+              {passwordError && <div className="error-message">{passwordError}</div>} 
+
               <Link
                 onClick={() => setShowForgotPasswordPopup(true)}
                 className="forgot-password-link"
               >
                 Forgot Password?
               </Link>
-
-              {error && <div className="error-message">{error}</div>}
 
               <button type="submit" className="btn btn-warning">Log In</button>
             </div>
