@@ -74,7 +74,7 @@ const WishlistCard = ({ item, onRemove, onAddToCart }) => {
         URL.revokeObjectURL(imageUrl);
       }
     };
-  }, [item.listing.id]);
+  },[item.listing.id, imageUrl]);
 
   const handleCardClick = (e) => {
     if (e.target.closest('.wishlist-button') || e.target.closest('.cart-button')) {
