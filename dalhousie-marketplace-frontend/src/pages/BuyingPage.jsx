@@ -28,14 +28,15 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   useEffect(() => {
     let objectUrl = '';
     
-    const fetchListingImage = async () => {
+    const fetchData = async () => {
       try {
         const token = localStorage.getItem('token');
         if (!token) {
           navigate('/login');
           return;
         }
-
+  
+        // Fetch listing image
         const metadataResponse = await fetch(
           `${BASE_URL}/api/listings/${product.id}/images`,
           {
@@ -44,7 +45,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
             }
           }
         );
-
+  
         if (metadataResponse.ok) {
           const imageMetadata = await metadataResponse.json();
           const primaryImage = imageMetadata.find(img => img.isPrimary) || imageMetadata[0];
@@ -62,18 +63,21 @@ const ProductCard = ({ product, onToggleWishlist }) => {
             }
           }
         }
+  
+        // Check wishlist status
+        const isInWishlist = await checkWishlistStatus(product.id);
+        setIsWishlisted(isInWishlist);
+  
       } catch (error) {
-        console.error('Error fetching listing image:', error);
+        console.error('Error fetching data:', error);
         if (error.response?.status === 401) {
           navigate('/login');
         }
       }
     };
-
-    if (product.id) {
-      fetchListingImage();
-    }
-
+  
+    fetchData();
+  
     return () => {
       if (objectUrl) {
         URL.revokeObjectURL(objectUrl);
@@ -86,28 +90,67 @@ const ProductCard = ({ product, onToggleWishlist }) => {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      if (!token) {
+      const userId = localStorage.getItem('userId');
+  
+      if (!token || !userId) {
         navigate('/login');
         return;
       }
-
-      const response = await fetch(`${BASE_URL}/api/wishlist/${product.id}`, {
+  
+      const endpoint = isWishlisted 
+        ? `${BASE_URL}/api/wishlist/${userId}/items/${product.id}`  // Endpoint for removing item
+        : `${BASE_URL}/api/wishlist/${userId}/add/${product.id}`;   // Endpoint for adding item
+      
+      const response = await fetch(endpoint, {
         method: isWishlisted ? 'DELETE' : 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
-
+  
       if (response.ok) {
         setIsWishlisted(!isWishlisted);
         onToggleWishlist(product.id);
+      } else if (response.status === 401) {
+        navigate('/login');
+      } else {
+        throw new Error(`Failed to ${isWishlisted ? 'remove from' : 'add to'} wishlist`);
       }
     } catch (error) {
       console.error('Error updating wishlist:', error);
       if (error.response?.status === 401) {
         navigate('/login');
+      } else {
+        alert('Failed to update wishlist. Please try again.');
       }
+    }
+  };
+
+  const checkWishlistStatus = async (productId) => {
+    try {
+      const token = localStorage.getItem('token');
+      const userId = localStorage.getItem('userId');
+  
+      if (!token || !userId) {
+        return false;
+      }
+  
+      const response = await fetch(`${BASE_URL}/api/wishlist/${userId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+  
+      if (response.ok) {
+        const wishlistData = await response.json();
+        // Check if the product exists in the wishlist by matching listing.id
+        return wishlistData.wishlistItems?.some(item => item.listing.id === productId) || false;
+      }
+      return false;
+    } catch (error) {
+      console.error('Error checking wishlist status:', error);
+      return false;
     }
   };
 
