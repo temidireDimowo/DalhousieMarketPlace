@@ -17,8 +17,8 @@ public class ListingImage {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "listing_id", referencedColumnName = "id", nullable = false)  // Links to the Listing table
-    private Listing listing;  
+    @JoinColumn(name = "listing_id", referencedColumnName = "id", nullable = false)
+    private Listing listing;
 
     @Column(name = "seller_id", nullable = false)
     private Long sellerId;
@@ -55,8 +55,15 @@ public class ListingImage {
         this.updatedAt = new Date();
     }
 
+
+    // ✅ GETTERS AND SETTERS
+
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public Listing getListing() {
