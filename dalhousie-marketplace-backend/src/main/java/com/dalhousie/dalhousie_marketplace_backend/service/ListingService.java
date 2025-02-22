@@ -1,3 +1,4 @@
+
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
@@ -7,12 +8,15 @@ import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
 import com.dalhousie.dalhousie_marketplace_backend.model.ListingImage;
 import com.dalhousie.dalhousie_marketplace_backend.repository.CategoryRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
+import com.dalhousie.dalhousie_marketplace_backend.repository.ListingImageRepository;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -29,6 +33,14 @@ public class ListingService {
 
     @Autowired
     private ListingImageService listingImageService;
+
+    @Autowired
+    private ListingImageRepository listingImageRepository;
+
+    @Transactional(readOnly = true)
+    public List<Listing> getAllListings() {
+        return listingRepository.findAll();
+    }
 
     public Listing createListing(Listing listing, String sellerEmail, MultipartFile[] images) throws IOException {
         // Validate category
@@ -66,5 +78,16 @@ public class ListingService {
     
         return savedListing;
     }
-    
+
+    @Transactional(readOnly = true)
+    public Listing getListingById(Long id) {
+        Listing listing = listingRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Listing not found with id: " + id));
+
+        // Increment view count
+        listing.setViews(listing.getViews() + 1);
+        listingRepository.save(listing);
+
+        return listing;
+    }
 }

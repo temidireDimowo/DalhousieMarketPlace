@@ -71,8 +71,10 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.OK).body(response);
         }
         String token = jwtUtil.generateToken(loggedInUser.getEmail());
+        Long userID =  loggedInUser.getUserId();
         response.put("message", "Login successful");
         response.put("token", token);
+        response.put("userId", String.valueOf(userID));
         return ResponseEntity.ok(response);
     }
 
