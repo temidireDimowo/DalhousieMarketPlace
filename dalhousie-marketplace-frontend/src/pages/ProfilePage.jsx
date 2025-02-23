@@ -1,13 +1,10 @@
 import React, { useState, useEffect } from "react";
+import axios from "axios";
 import "../css/Profile.css";
+import { BASE_URL } from "../constant_url";
 
-const UserProfile = () => {
-    const [user, setUser] = useState({
-        fullName: "John Doe",
-        netId: "jdoe@example.com",
-        bannerId: "B123456",
-    });
-
+const ProfilePage = () => {
+    const [user, setUser] = useState(null);
     const [showDeletePopup, setShowDeletePopup] = useState(false);
     const [showPasswordPopup, setShowPasswordPopup] = useState(false);
     const [passwords, setPasswords] = useState({
@@ -17,42 +14,115 @@ const UserProfile = () => {
     });
 
     useEffect(() => {
-        setTimeout(() => {
-            setUser({
-                fullName: "Jane Smith",
-                netId: "janesmith@example.com",
-                bannerId: "B987654",
-            });
-        }, 1000);
+        const fetchUserProfile = async () => {
+            const token = localStorage.getItem("token");
+            const userId = localStorage.getItem("userId");
+
+            if (!token || !userId) {
+                alert("User not authenticated. Please log in.");
+                localStorage.clear();
+                window.location.href = "/login";
+                return;
+            }
+
+            try {
+                const response = await axios.get(`${BASE_URL}/api/auth/user/${userId}`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+
+                if (response.data) {
+                    localStorage.setItem("user", JSON.stringify(response.data));
+                    setUser(response.data);
+                } else {
+                    alert("Failed to load user data. Please log in again.");
+                    localStorage.clear();
+                    window.location.href = "/login";
+                }
+            } catch (error) {
+                alert("Error fetching user details.");
+                localStorage.clear();
+                window.location.href = "/login";
+            }
+        };
+
+        fetchUserProfile();
     }, []);
 
     const handleChangePassword = async () => {
+        if (!passwords.oldPassword || !passwords.newPassword || !passwords.confirmPassword) {
+            alert("Please fill all fields.");
+            return;
+        }
+
+        if (passwords.newPassword.length < 8) {
+            alert("New password must be at least 8 characters.");
+            return;
+        }
+
         if (passwords.newPassword !== passwords.confirmPassword) {
             alert("New passwords do not match.");
             return;
         }
+        const token = localStorage.getItem("token");
 
-        setTimeout(() => {
-            alert("Password changed successfully!");
-            setShowPasswordPopup(false);
-            setPasswords({ oldPassword: "", newPassword: "", confirmPassword: "" });
-        }, 1000);
+        if (!token) {
+            alert("Session expired. Please log in again.");
+            localStorage.clear();
+            window.location.href = "/login";
+            return;
+        }
+        try {
+            await axios.put(
+                `${BASE_URL}/api/auth/change-password`,
+                {
+                    oldPassword: passwords.oldPassword,
+                    newPassword: passwords.newPassword,
+                },
+                {
+                    headers: { Authorization: `Bearer ${token}` },
+                }
+            );
+
+            alert("Password changed successfully! Please log in again with your new password.");
+            localStorage.clear();
+            window.location.href = "/login";
+        } catch (error) {
+            console.error("Change Password Error:", error);
+            alert(error.response?.data || "Failed to change password. Please try again.");
+        }
     };
 
     const handleDelete = async () => {
-        setTimeout(() => {
-            alert("Account deleted successfully.");
-            setShowDeletePopup(false);
-        }, 1000);
+        const token = localStorage.getItem("token");
+        if (!token) {
+            alert("Session expired. Please log in again.");
+            localStorage.clear();
+            window.location.href = "/login";
+            return;
+        }
+        
+        try {
+            await axios.delete(`${BASE_URL}/api/auth/delete-account`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+
+            alert("Your account has been permanently deleted.");
+            localStorage.clear();
+            window.location.href = "/login";
+        } catch (error) {
+            alert("Error: " + (error.response?.data?.message || "Something went wrong!"));
+        }
     };
+
+    if (!user) return <p>Loading user details...</p>;
 
     return (
         <div className="user-profile-container">
             <h2>User Profile</h2>
             <form className="user-profile-form">
-                <input type="text" name="fullName" value={user.fullName} placeholder="Full Name" readOnly />
-                <input type="email" name="netId" value={user.netId} placeholder="NetID" readOnly />
-                <input type="text" name="bannerId" value={user.bannerId} placeholder="Banner ID" readOnly />
+                <input type="text" name="fullName" value={user.fullName || ""} placeholder="Full Name" readOnly />
+                <input type="email" name="email" value={user.email || ""} placeholder="Email" readOnly />
+                <input type="text" name="bannerId" value={user.bannerId || ""} placeholder="Banner ID" readOnly />
             </form>
 
             <div className="user-buttons">
@@ -81,7 +151,7 @@ const UserProfile = () => {
                 <div className="user-popup">
                     <div className="user-popup-content">
                         <h3>Are you sure you want to delete your account?</h3>
-                        <p>This action cannot be undone.</p>
+                        <p>Your account will be permanently deleted, and you will no longer have access.</p>
                         <div className="user-popup-buttons">
                             <button onClick={handleDelete} className="user-delete-confirm">Yes, Delete</button>
                             <button onClick={() => setShowDeletePopup(false)} className="user-delete-cancel">Cancel</button>
@@ -93,4 +163,4 @@ const UserProfile = () => {
     );
 };
 
-export default UserProfile;
+export default ProfilePage;
