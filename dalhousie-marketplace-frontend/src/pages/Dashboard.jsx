@@ -11,7 +11,6 @@ const Dashboard = () => {
   const handleLogout = () => {
     localStorage.removeItem("userToken"); 
     localStorage.removeItem("userData"); 
-
     navigate("/");
   };
 
