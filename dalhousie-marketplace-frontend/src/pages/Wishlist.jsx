@@ -101,8 +101,8 @@ const WishlistCard = ({ item, onRemove, onAddToCart }) => {
       </div>
 
       <div className="product-info">
-        <h3 className="product-title">{item.listing.title}</h3>
-        <p className="product-description">{item.listing.description}</p>
+        <h3 className="product-title multi-line-description-1">{item.listing.title}</h3>
+        <p className="product-description multi-line-description-2">{item.listing.description}</p>
         <div className="product-price-row">
           <span className="product-price">${item.listing.price}</span>
           <button 
@@ -112,7 +112,7 @@ const WishlistCard = ({ item, onRemove, onAddToCart }) => {
             }}
             className="cart-button"
           >
-            <ShoppingCart className="w-4 h-4" />
+            <ShoppingCart className="w-4 h-4" /> 
             Add to Cart
           </button>
         </div>
@@ -135,7 +135,7 @@ const WishlistPage = () => {
         
         if (!token || !userId) {
           window.location.href = '/login';
-          return;
+
         }
 
         const response = await fetch(`${BASE_URL}/api/wishlist/${userId}`, {
