@@ -52,12 +52,12 @@ public class ListingController {
             @ModelAttribute Listing listing,
             @RequestHeader(value = "Authorization", required = false) String token) throws IOException {
 
-        // Check if token is present
+        
         if (token == null || !token.startsWith("Bearer ")) {
             return ResponseEntity.status(401).body("Unauthorized: Missing or invalid token.");
         }
 
-        // Extract user email from token
+
         String jwtToken = token.substring(7);
         String userEmail = jwtUtil.extractUsername(jwtToken);
 
@@ -65,7 +65,7 @@ public class ListingController {
             return ResponseEntity.status(401).body("Unauthorized: Invalid token.");
         }
 
-        // Create listing
+        
         Listing createdListing = listingService.createListing(listing, userEmail, images);
         return ResponseEntity.ok("Listing created successfully with ID: " + createdListing.getId());
     }
@@ -76,7 +76,7 @@ public class ListingController {
             ListingImage image = listingImageRepository.findById(imageId)
                     .orElseThrow(() -> new RuntimeException("Image not found"));
 
-            // Verify the image belongs to the correct listing
+
             if (!image.getListing().getId().equals(listingId)) {
                 return ResponseEntity.notFound().build();
             }
@@ -99,7 +99,7 @@ public class ListingController {
                 return ResponseEntity.notFound().build();
             }
 
-            // Create a list of image metadata without the binary data
+            
             List<ImageMetadata> imageMetadata = images.stream()
                     .map(img -> new ImageMetadata(
                             img.getId(),
@@ -122,7 +122,7 @@ public class ListingController {
     return ResponseEntity.ok(listings);
     }
 
-    // Inner class for image metadata
+    
     private static class ImageMetadata {
         private Long id;
         private String contentType;

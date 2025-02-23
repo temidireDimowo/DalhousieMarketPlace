@@ -38,7 +38,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
           return;
         }
   
-        // Fetch listing image
+        
         const metadataResponse = await fetch(
           `${BASE_URL}/api/listings/${product.id}/images`,
           {
@@ -66,7 +66,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
           }
         }
   
-        // Check wishlist status
+        
         const isInWishlist = await checkWishlistStatus(product.id);
         setIsWishlisted(isInWishlist);
   
@@ -100,8 +100,8 @@ const ProductCard = ({ product, onToggleWishlist }) => {
       }
   
       const endpoint = isWishlisted 
-        ? `${BASE_URL}/api/wishlist/${userId}/items/${product.id}`  // Endpoint for removing item
-        : `${BASE_URL}/api/wishlist/${userId}/add/${product.id}`;   // Endpoint for adding item
+        ? `${BASE_URL}/api/wishlist/${userId}/items/${product.id}`  
+        : `${BASE_URL}/api/wishlist/${userId}/add/${product.id}`;  
       
       const response = await fetch(endpoint, {
         method: isWishlisted ? 'DELETE' : 'POST',
@@ -147,7 +147,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   
       if (response.ok) {
         const wishlistData = await response.json();
-        // Check if the product exists in the wishlist by matching listing.id
+        
         return wishlistData.wishlistItems?.some(item => item.listing.id === productId) || false;
       }
       return false;
@@ -158,7 +158,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   };
 
   const handleCardClick = (e) => {
-    // Don't navigate if clicking cart or wishlist buttons
+    
     if (
       e.target.closest('.cart-button') ||
       e.target.closest('.wishlist-button')
@@ -197,9 +197,9 @@ const ProductCard = ({ product, onToggleWishlist }) => {
       });
   
       if (response.ok) {
-        // Trigger multiple update mechanisms
+        
         window.dispatchEvent(new Event('cartUpdate'));
-        // Also trigger a storage event for cross-tab communication
+        
         localStorage.setItem('cartLastUpdated', Date.now().toString());
         alert('Added to cart successfully!');
       } else if (response.status === 401) {
@@ -290,7 +290,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => (
   </div>
 );
 
-const ProductGrid = ({ isDarkMode, searchQuery }) => { // ✅ Accept searchQuery
+const ProductGrid = ({ isDarkMode, searchQuery }) => { 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [products, setProducts] = useState([]);
@@ -308,7 +308,7 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => { // ✅ Accept searchQuery
         }
 
         const searchParam = searchQuery ? `?keyword=${encodeURIComponent(searchQuery)}` : "";
-        const response = await fetch(`${BASE_URL}/api/listings${searchParam}`, { // ✅ Pass keyword in API call
+        const response = await fetch(`${BASE_URL}/api/listings${searchParam}`, { 
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
@@ -336,7 +336,7 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => { // ✅ Accept searchQuery
     };
 
     fetchProducts();
-  }, [navigate, searchQuery]); // ✅ Re-fetch when searchQuery changes
+  }, [navigate, searchQuery]);
 
   const categories = [
     "All",
@@ -352,7 +352,7 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => { // ✅ Accept searchQuery
     "Others",
   ];
 
-  // ✅ Updated filtering to include searchQuery
+  
   const filteredProducts = products.filter((product) => {
     const categoryMatch =
       selectedCategory === "All" || product.categoryId === categories.indexOf(selectedCategory);
@@ -360,7 +360,7 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => { // ✅ Accept searchQuery
       !searchQuery || product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.description.toLowerCase().includes(searchQuery.toLowerCase());
 
-    return categoryMatch && searchMatch; // ✅ Must match both category & search
+    return categoryMatch && searchMatch; 
   });
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
@@ -397,7 +397,7 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => { // ✅ Accept searchQuery
             <ProductCard key={product.id} product={product} onToggleWishlist={handleToggleWishlist} />
           ))
         ) : (
-          <p>No products found</p> // ✅ Show message if no products match search
+          <p>No products found</p> 
         )}
       </div>
 
@@ -410,7 +410,7 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => { // ✅ Accept searchQuery
 
 const BuyingPage = () => {
   const navigate = useNavigate();
-  const location = useLocation(); // ✅ To get search query from URL
+  const location = useLocation(); 
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState(new URLSearchParams(location.search).get("keyword") || ""); // ✅ Get search term from URL
 
@@ -440,14 +440,14 @@ const BuyingPage = () => {
     navigate('/login');
   };
 
-  // ✅ NEW: Handle search input and reload page
+  
   const handleSearchChange = (e) => {
     setSearchQuery(e.target.value);
   };
 
   const handleSearchSubmit = (e) => {
     if (e.key === "Enter") {
-      navigate(`/buying?keyword=${encodeURIComponent(searchQuery)}`); // ✅ Reloads with search query
+      navigate(`/buying?keyword=${encodeURIComponent(searchQuery)}`); 
     }
   };
 
@@ -469,14 +469,14 @@ const BuyingPage = () => {
       <div className="main-content">
         <div className="top-bar">
           <div className="search-container-mpListing">
-            {/* ✅ Now uses searchQuery state */}
+            {}
             <input
               type="text"
               placeholder="Search Here"
               className="search-input"
               value={searchQuery}
               onChange={handleSearchChange}
-              onKeyDown={handleSearchSubmit} // ✅ NEW: Reloads page on "Enter"
+              onKeyDown={handleSearchSubmit}
             />
             <Search className="search-icon" />
           </div>
@@ -493,7 +493,7 @@ const BuyingPage = () => {
         </div>
 
         <div className="content-wrapper">
-          {/* ✅ Now passes searchQuery to ProductGrid */}
+          {}
           <ProductGrid isDarkMode={isDarkMode} searchQuery={searchQuery} />
         </div>
       </div>

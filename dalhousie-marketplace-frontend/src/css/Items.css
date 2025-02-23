@@ -59,7 +59,7 @@
   cursor: pointer;
 }
 
-/* ✅ Styling for Bidding Section */
+
 .bidding-options {
   display: flex;
   gap: 20px;
@@ -79,10 +79,9 @@
 .radio-option input {
   width: 18px;
   height: 18px;
-  accent-color: #ffcc00; /* ✅ Matching the theme */
+  accent-color: #ffcc00; 
 }
 
-/* ✅ Styling for Starting Bid Price */
 .starting-bid-container {
   display: flex;
   flex-direction: column;
@@ -141,5 +140,7 @@
   margin-top: 5px;
   text-align: left;
 }
+
+
 
 

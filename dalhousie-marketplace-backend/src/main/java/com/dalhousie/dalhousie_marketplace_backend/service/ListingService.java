@@ -45,13 +45,13 @@ public class ListingService {
     @Transactional(readOnly = true)
     public List<Listing> searchListings(String keyword) {
     if (keyword == null || keyword.trim().isEmpty()) {
-        return listingRepository.findAll(); // Return all listings if no keyword is provided
+        return listingRepository.findAll(); 
     }
-    return listingRepository.searchByKeyword(keyword.trim()); // Call repository method to filter listings
+    return listingRepository.searchByKeyword(keyword.trim()); 
 }
 
     public Listing createListing(Listing listing, String sellerEmail, MultipartFile[] images) throws IOException {
-        // Validate category
+       
         if (listing.getCategoryId() == null || listing.getCategoryId() <= 0) {
             throw new IllegalArgumentException("Category ID is required and must be valid.");
         }
@@ -60,11 +60,11 @@ public class ListingService {
             throw new RuntimeException("Category with ID " + listing.getCategoryId() + " does not exist.");
         }
     
-        // Fetch seller by email
+
         User seller = userRepository.findByEmail(sellerEmail)
                 .orElseThrow(() -> new RuntimeException("User with email " + sellerEmail + " not found"));
     
-        // Ensure only verified users can post items
+        
         if (!seller.getIsVerified()) {
             throw new RuntimeException("User is not verified. Please verify your email before posting.");
         }
@@ -79,7 +79,7 @@ public class ListingService {
             for (MultipartFile image : images) {
                 if (!image.isEmpty()) {
                     listingImageService.saveImage(savedListing.getId(), image, seller.getUserId(), isFirstImage);
-                    isFirstImage = false;  // Set the first image as primary, rest as secondary
+                    isFirstImage = false;  
                 }
             }
         }
