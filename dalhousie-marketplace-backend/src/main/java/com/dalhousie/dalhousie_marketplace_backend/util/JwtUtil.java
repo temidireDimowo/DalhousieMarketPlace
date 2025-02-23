@@ -91,4 +91,16 @@ public class JwtUtil {
                 .map(User::getUserId)  // Get the ID from the user if found
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + username));
     }
+
+    public String getEmailFromToken(String token) {
+        try {
+            Claims claims = Jwts.parser()
+                    .setSigningKey(secretKey)
+                    .parseClaimsJws(token)
+                    .getBody();
+            return claims.getSubject();  // The email is stored in the 'sub' claim
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new RuntimeException("Unable to extract email from the token", e);
+        }
+    }
 }

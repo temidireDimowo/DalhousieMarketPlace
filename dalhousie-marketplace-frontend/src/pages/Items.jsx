@@ -1,79 +1,117 @@
-import React, { useState } from "react";
-import "../css/Items.css";  // Import CSS for styling
-import { useNavigate } from "react-router-dom"; // React Router for navigation
+import React, { useState, useEffect } from "react";
+import "../css/Items.css"; 
+import { useNavigate } from "react-router-dom"; 
 import { BASE_URL } from "../constant_url";
 
 const Items = () => {
+  const navigate = useNavigate();
+
+  // ✅ Redirect unauthorized users to Login Page
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      alert("You must log in first!");
+      navigate("/login");
+    }
+  }, [navigate]);
+
   const [formData, setFormData] = useState({
     title: "",
     description: "",
     price: "",
-    category: "",
-    image: null,        
+    categoryId: "",
+    images: [],         
     purchaseDate: "",   
-    stock: "",         
+    quantity: "",         
   });
 
   const [error, setError] = useState("");
-  const navigate = useNavigate();
+  const [successMessage, setSuccessMessage] = useState("");
 
+  // Handle text inputs
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  // Handle multiple file selection
   const handleFileChange = (e) => {
-    setFormData({ ...formData, image: e.target.files[0] });
+    setFormData({ ...formData, images: Array.from(e.target.files) });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setSuccessMessage("");
 
-    if (formData.price <= 0 || formData.stock <= 0) {
-      setError("Price and Stock quantity must be greater than zero.");
-      return;
-    }
-
-    if (!formData.title || !formData.description || !formData.price || !formData.category || !formData.image || !formData.purchaseDate || !formData.stock) {
+    // Validate input fields
+    if (!formData.title || !formData.description || !formData.price || !formData.categoryId || !formData.purchaseDate || !formData.quantity) {
       setError("All fields are required.");
       return;
     }
 
-    setError("");
+    if (formData.price <= 0 || formData.quantity <= 0) {
+      setError("Price and Quantity must be greater than zero.");
+      return;
+    }
+
+    if (formData.images.length === 0) {
+      setError("Please select at least one image.");
+      return;
+    }
+
+    const token = localStorage.getItem("token");  
+
+    if (!token) {
+      setError("Unauthorized: Please log in first.");
+      navigate("/login");
+      return;
+    }
 
     const formDataToSubmit = new FormData();
-    formDataToSubmit.append("name", formData.title);         
+    formDataToSubmit.append("title", formData.title);         
     formDataToSubmit.append("description", formData.description);
     formDataToSubmit.append("price", formData.price);
-    formDataToSubmit.append("category", formData.category);
-    formDataToSubmit.append("image", formData.image);        
+    formDataToSubmit.append("categoryId", formData.categoryId);  
     formDataToSubmit.append("purchaseDate", formData.purchaseDate);
-    formDataToSubmit.append("stock", formData.stock);
-    formDataToSubmit.append("seller_id", localStorage.getItem("userEmail"));  
+    formDataToSubmit.append("quantity", formData.quantity);
+
+    // ✅ Append multiple images
+    formData.images.forEach((image) => {
+      formDataToSubmit.append("images", image);
+    });
 
     try {
-      const response = await fetch(BASE_URL+"/api/items", {
+      const response = await fetch(BASE_URL + "/api/listings/create", { 
         method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`, 
+        },
         body: formDataToSubmit,
       });
 
+      const responseData = await response.text();
+
       if (!response.ok) {
-        throw new Error("Failed to post Product.");
+        throw new Error(responseData || "Failed to post product.");
       }
 
-      alert("Product posted successfully!");
+      setSuccessMessage("Product posted successfully!");
       setFormData({
         title: "",
         description: "",
         price: "",
-        category: "",
-        image: null,
+        categoryId: "",
+        images: [],
         purchaseDate: "",
-        stock: "",
+        quantity: "",
       });
-      navigate("/"); 
+
+      setTimeout(() => {
+        navigate("/");
+      }, 2000); // ✅ Redirect after 2 seconds
     } catch (error) {
       console.error("Error:", error);
-      setError("Failed to post Product.");
+      setError(error.message || "Failed to post product.");
     }
   };
 
@@ -81,7 +119,9 @@ const Items = () => {
     <div className="items-container">
       <h2>Sell Your Product</h2>
       {error && <p className="error">{error}</p>}
+      {successMessage && <p className="success">{successMessage}</p>}
       <form onSubmit={handleSubmit} className="items-form" encType="multipart/form-data">
+        
         <label>Title:</label>
         <input 
           type="text" 
@@ -110,25 +150,31 @@ const Items = () => {
 
         <label>Category:</label>
         <select 
-          name="category" 
-          value={formData.category} 
+          name="categoryId" 
+          value={formData.categoryId} 
           onChange={handleChange} 
           required
         >
           <option value="">Select a Category</option>
-          <option value="Electronics">Electronics</option>
-          <option value="Furniture">Furniture</option>
-          <option value="Clothing">Clothing</option>
-          <option value="Books">Books</option>
-          <option value="Others">Others</option>
+          <option value="1">Electronics</option>
+          <option value="2">Furniture</option>
+          <option value="3">Clothing</option>
+          <option value="4">Books</option>
+          <option value="5">Sports</option>
+          <option value="6">Toys</option>
+          <option value="7">Health & Beauty</option>
+          <option value="8">Automotive</option>
+          <option value="9">Real Estate</option>
+          <option value="10">Others</option>
         </select>
 
-        <label>Product Image:</label>
+        <label>Product Images:</label>
         <input 
           type="file" 
-          name="image" 
+          name="images" 
           onChange={handleFileChange} 
           accept="image/*" 
+          multiple  
           required 
         />
 
@@ -144,8 +190,8 @@ const Items = () => {
         <label>Stock Quantity:</label>
         <input 
           type="number" 
-          name="stock" 
-          value={formData.stock} 
+          name="quantity" 
+          value={formData.quantity} 
           onChange={handleChange} 
           required 
         />

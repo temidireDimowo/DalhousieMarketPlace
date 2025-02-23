@@ -5,10 +5,12 @@ import axios from 'axios';
 import { FaEye, FaEyeSlash } from "react-icons/fa";  
 import { BASE_URL } from "../constant_url";
 
+
 const Login = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [showForgotPasswordPopup, setShowForgotPasswordPopup] = useState(false);
@@ -31,6 +33,8 @@ const Login = () => {
       return;
     }
 
+    setError('');
+
     try {
       const response = await axios.post(
         BASE_URL+"/api/auth/login",
@@ -40,7 +44,7 @@ const Login = () => {
         },
         {
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
         }
       );
@@ -57,14 +61,14 @@ const Login = () => {
       if (error.response && error.response.data.message) {
         setPasswordError(error.response.data.message);
       } else {
-        setPasswordError('Network or server error. Please check your connection.');
+        setPasswordError("Network or server or server error. Please check your connection..");
       }
     }
   };
 
   const handleForgotPassword = async () => {
-    if (!resetEmail.endsWith('@dal.ca')) {
-      setResetMessage('Please enter a valid Dalhousie NetID.');
+    if (!resetEmail.endsWith("@dal.ca")) {
+      setResetMessage("Please enter a valid Dalhousie NetID.");
       return;
     }
 
@@ -125,18 +129,20 @@ const Login = () => {
                 placeholder="Enter your NetID"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                required
               />
               {emailError && <div className="error-message">{emailError}</div>}
 
               <label htmlFor="password">Password: </label>
               <div className={`login-password-container ${showPassword ? 'expanded' : ''}`}>
                 <input
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   id="password"
                   autoComplete="off"
                   placeholder="Enter your Password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  required
                 />
                 
                 <FaEye
