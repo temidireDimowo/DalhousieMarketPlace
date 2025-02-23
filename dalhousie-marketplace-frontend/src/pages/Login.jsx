@@ -1,30 +1,39 @@
 import React, { useState } from 'react';
 import '../css/login.css';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { FaEye, FaEyeSlash } from "react-icons/fa";  
 import { BASE_URL } from "../constant_url";
 
+axios.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [showForgotPasswordPopup, setShowForgotPasswordPopup] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetMessage, setResetMessage] = useState('');
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setEmailError('');
     setPasswordError('');
 
     if (!email.endsWith('@dal.ca')) {
-      setEmailError('NetId is required');
+      setEmailError('NetID is required');
       return;
     }
 
@@ -33,49 +42,59 @@ const Login = () => {
       return;
     }
 
-    setError('');
-
     try {
+      localStorage.clear();
+
       const response = await axios.post(
-        BASE_URL+"/api/auth/login",
-        {
-          email: email,
-          passwordHash: password,
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
+        `${BASE_URL}/api/auth/login`,
+        { email, passwordHash: password },
+        { headers: { "Content-Type": "application/json" } }
       );
 
-      if (response.data.message) {
-        alert(response.data.message);
-      }
+      alert(response.data.message);
+
       if (response.data.token && response.data.userId) {
-        localStorage.setItem('token', response.data.token);
-        localStorage.setItem('userId', response.data.userId); 
-        window.location.href = '/dashboard'; 
+        localStorage.setItem("token", response.data.token);
+        localStorage.setItem("userId", response.data.userId);
+
+        const userResponse = await axios.get(`${BASE_URL}/api/auth/user/${response.data.userId}`, {
+          headers: { Authorization: `Bearer ${response.data.token}` },
+        });
+
+        const userData = userResponse.data;
+
+        if (!userData || userData.deleted) {
+          alert("Your account does not exist or has been deleted. Please sign up again.");
+          localStorage.clear();
+          navigate("/signup");
+          return;
+        }
+
+        localStorage.setItem("user", JSON.stringify(userData));
+
+        navigate("/dashboard");
+      } else {
+        setPasswordError("Login failed. Please try again.");
       }
     } catch (error) {
-      if (error.response && error.response.data.message) {
-        setPasswordError(error.response.data.message);
+      if (error.response?.status === 401) {
+        alert("Please Signup First");
+        localStorage.clear();
+        navigate("/login");
       } else {
-        setPasswordError("Network or server or server error. Please check your connection..");
+        setPasswordError(error.response?.data?.message || "Login failed. Please try again.");
       }
     }
   };
 
   const handleForgotPassword = async () => {
-    if (!resetEmail.endsWith("@dal.ca")) {
-      setResetMessage("Please enter a valid Dalhousie NetID.");
+    if (!resetEmail.endsWith('@dal.ca')) {
+      setResetMessage('Please enter a valid Dalhousie NetID.');
       return;
     }
 
     try {
-      const response = await axios.post(
-        BASE_URL+`/api/auth/forgot-password?email=${resetEmail}`
-      );
+      const response = await axios.post(`${BASE_URL}/api/auth/forgot-password?email=${resetEmail}`);
 
       if (response.status === 200) {
         setResetMessage('A reset link has been sent to your email.');
@@ -134,7 +153,7 @@ const Login = () => {
               {emailError && <div className="error-message">{emailError}</div>}
 
               <label htmlFor="password">Password: </label>
-              <div className={`login-password-container ${showPassword ? 'expanded' : ''}`}>
+              <div className="login-password-container">
                 <input
                   type={showPassword ? "text" : "password"}
                   id="password"
@@ -144,17 +163,11 @@ const Login = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
-                
-                <FaEye
-                    className={`login-password-icon ${showPassword ? "hide" : ""}`}
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  />
-                  <FaEyeSlash
-                    className={`login-password-icon ${!showPassword ? "hide" : ""}`}
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  />
+                {showPassword ? (
+                  <FaEyeSlash className="login-password-icon" onClick={() => setShowPassword(false)} />
+                ) : (
+                  <FaEye className="login-password-icon" onClick={() => setShowPassword(true)} />
+                )}
               </div>
               {passwordError && <div className="error-message">{passwordError}</div>} 
 
