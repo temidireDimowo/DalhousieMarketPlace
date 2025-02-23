@@ -116,6 +116,9 @@ public class User {
     public String getAccountStatus() {
         return accountStatus;
     }
+public boolean getIsDeleted(){
+        return IsDeleted;
+}
 
     // ✅ SETTERS
     public void setUserId(Long userId) {
@@ -175,6 +178,8 @@ public class User {
     public void setIsDeleted(boolean isDeleted) {
         this.IsDeleted = isDeleted;
     }
+
+
 
 }
 

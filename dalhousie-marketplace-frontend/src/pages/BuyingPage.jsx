@@ -454,8 +454,8 @@ const BuyingPage = () => {
   return (
     <div className="app-container">
       <div className="sidebar">
-        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate('/buying')} />
-        <div className="sidebar-icons">
+      <img src={DalLogo} alt="Logo" className="buying-logo" onClick={() => navigate('/buying')} />
+      <div className="sidebar-icons">
           <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
           <IconButton Icon={FileText} onClick={() => console.log("Files clicked")} />
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />

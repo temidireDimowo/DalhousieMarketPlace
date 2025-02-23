@@ -48,13 +48,13 @@
     cursor: pointer;
   }
   
-  .otp-box .btn-success {
+  .otp-box .btn.btn-success {
     background-color: #28a745;
     color: #fff;
     margin-bottom: 10px;
   }
   
-  .otp-box .btn-secondary {
+  .otp-box .btn.btn-secondary {
     background-color: #6c757d;
     color: #fff;
   }

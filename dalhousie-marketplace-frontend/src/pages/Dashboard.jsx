@@ -1,11 +1,19 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import TrendingItems from "./TrendingItems";
 import "../css/Dashboard.css";
-import logo from "../assets/DalMarketPlace logo.png"; 
-import { FaHome, FaOpencart, FaPlus, FaComments, FaUser, FaSearch, FaBell, FaHeart, FaSignOutAlt } from "react-icons/fa"; 
+import logo from "../assets/DalMarketPlace logo.png";
+import { FaHome, FaOpencart, FaPlus, FaComments, FaUser, FaSearch, FaBell, FaHeart, FaSignOutAlt } from "react-icons/fa";
 
 const Dashboard = () => {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem("userToken"); 
+    localStorage.removeItem("userData"); 
+    navigate("/");
+  };
+
   return (
     <div className="dashboard-container">
       <nav className="sidebar">
@@ -19,13 +27,12 @@ const Dashboard = () => {
           <li><Link to="/messages"><FaComments className="nav-icon" /></Link></li>
         </ul>
         <div className="signout-container">
-          <Link to="/logout">
+          <button onClick={handleLogout} className="logout-btn">
             <FaSignOutAlt className="signout-icon" />
-          </Link>
+          </button>
         </div>
       </nav>
 
-      {/* Top Navbar */}
       <div className="top-navbar">
         <div className="search-container">
           <FaSearch className="search-icon" />
@@ -40,14 +47,12 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Main Content */}
       <div className="dashboard-content">
         <header className="dashboard-header">
           <h1>Welcome to Dalhousie Marketplace 🎉</h1>
           <p>Find great deals or sell your items easily!</p>
         </header>
 
-        {/* Announcements Section */}
         <section className="announcements-section">
           <h2>📢 Announcements</h2>
           <div className="announcement-card">
@@ -55,7 +60,6 @@ const Dashboard = () => {
           </div>
         </section>
 
-        {/* Trending Items Section */}
         <section className="trending-section">
           <TrendingItems />
         </section>
