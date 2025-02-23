@@ -116,6 +116,12 @@ public class ListingController {
         }
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<List<Listing>> searchListings(@RequestParam(value = "keyword", required = false) String keyword) {
+    List<Listing> listings = listingService.searchListings(keyword);
+    return ResponseEntity.ok(listings);
+    }
+
     // Inner class for image metadata
     private static class ImageMetadata {
         private Long id;

@@ -42,6 +42,14 @@ public class ListingService {
         return listingRepository.findAll();
     }
 
+    @Transactional(readOnly = true)
+    public List<Listing> searchListings(String keyword) {
+    if (keyword == null || keyword.trim().isEmpty()) {
+        return listingRepository.findAll(); // Return all listings if no keyword is provided
+    }
+    return listingRepository.searchByKeyword(keyword.trim()); // Call repository method to filter listings
+}
+
     public Listing createListing(Listing listing, String sellerEmail, MultipartFile[] images) throws IOException {
         // Validate category
         if (listing.getCategoryId() == null || listing.getCategoryId() <= 0) {
@@ -90,4 +98,5 @@ public class ListingService {
 
         return listing;
     }
+
 }
