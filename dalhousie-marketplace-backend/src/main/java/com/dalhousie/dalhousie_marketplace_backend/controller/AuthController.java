@@ -1,7 +1,9 @@
 package com.dalhousie.dalhousie_marketplace_backend.controller;
+import com.dalhousie.dalhousie_marketplace_backend.DTO.ChangePasswordRequest;
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import com.dalhousie.dalhousie_marketplace_backend.service.AuthService;
+import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,6 +43,8 @@ public class AuthController {
                             .body("User registered successfully. Please verify your email using the OTP sent to your email.");
                 case "Email is already in use":
                     return ResponseEntity.status(HttpStatus.CONFLICT).body("Email is already in use");
+                case "Banner ID is already in use":
+                    return ResponseEntity.status(HttpStatus.CONFLICT).body("Banner ID is already in use");
                 default:
                     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("An error occurred during registration: " + response);
             }
@@ -122,6 +126,57 @@ public class AuthController {
     public ResponseEntity<String> resetPassword(@RequestParam String token, @RequestParam String newPassword) {
         userService.resetPassword(token, newPassword);
         return ResponseEntity.ok("Password reset successful.");
+    }
+
+    @PutMapping("/delete-account")
+    public ResponseEntity<String> softDeleteUser(@RequestHeader("Authorization") String authorizationHeader) {
+        try {
+            if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body("Missing or invalid authorization token.");
+            }
+
+            String jwtToken = authorizationHeader.substring(7);
+            String loggedInEmail = jwtUtil.extractUsername(jwtToken);
+            if (!jwtUtil.validateToken(jwtToken, loggedInEmail)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body("Invalid or expired token.");
+            }
+            Optional<User> userOptional = userRepository.findByEmail(loggedInEmail);
+            if (userOptional.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("User with email " + loggedInEmail + " not found.");
+            }
+
+            User user = userOptional.get();
+            user.setIsDeleted(true);
+            userRepository.save(user);
+
+
+            return ResponseEntity.ok("User deleted.");
+
+        } catch (JwtException | IllegalArgumentException e) {
+            // Handling JWT parsing or validation exceptions
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body("Error processing JWT token: " + e.getMessage());
+        } catch (Exception e) {
+            // Catch any other exceptions
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("An unexpected error occurred: " + e.getMessage());
+        }
+    }
+    @PutMapping("/change-password")
+    public ResponseEntity<String> changePassword(@RequestBody ChangePasswordRequest request) {
+        try {
+            boolean isUpdated = userService.changePassword(request.getUserId(), request.getOldPassword(), request.getNewPassword());
+            if (isUpdated) {
+                return ResponseEntity.ok("Password updated successfully");
+            } else {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Old password is incorrect");
+            }
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error occurred while changing password");
+        }
     }
 }
 
