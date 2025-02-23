@@ -17,6 +17,10 @@ import {
   ArrowLeft,
   ArrowRight,
   X,
+  Twitter,
+  Send,
+  Link,
+  Share,
 } from "lucide-react";
 import "../css/MarketplaceListing.css";
 import DalLogo from "../assets/Dalhousie Logo.svg";
@@ -33,62 +37,382 @@ const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
   </button>
 );
 
-const MarketplaceListing = () => {
+const checkWishlistStatus = async (productId) => {
+  try {
+    const token = localStorage.getItem('token');
+    const userId = localStorage.getItem('userId');
+
+    if (!token || !userId) {
+      return false;
+    }
+
+    const response = await fetch(`${BASE_URL}/api/wishlist/${userId}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    if (response.ok) {
+      const wishlistData = await response.json();
+      return wishlistData.wishlistItems?.some(item => item.listing.id === productId) || false;
+    }
+    return false;
+  } catch (error) {
+    console.error('Error checking wishlist status:', error);
+    return false;
+  }
+};
+
+const SharePopup = ({ onShare, listing }) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const [nativeShareAvailable, setNativeShareAvailable] = useState(false);
+
+  useEffect(() => {
+    setNativeShareAvailable(!!navigator.share);
+  }, []);
+
+  const handleShare = async (platform) => {
+    const shareUrl = window.location.href;
+    const shareTitle = listing
+      ? `Check out ${listing.title} on Dalhousie Marketplace`
+      : "";
+    const shareDescription = listing ? listing.description : "";
+
+    try {
+      switch (platform) {
+        case "instagram":
+          // Deep link to Instagram Stories
+          const instagramUrl = `instagram://story-camera`;
+          window.location.href = instagramUrl;
+          // Fallback to Instagram website if app isn't installed
+          setTimeout(() => {
+            window.location.href = "https://instagram.com";
+          }, 500);
+          break;
+
+        case "snapchat":
+          // Deep link to Snapchat sharing
+          const snapchatUrl = `snapchat://share?text=${encodeURIComponent(
+            shareTitle
+          )}&url=${encodeURIComponent(shareUrl)}`;
+          window.location.href = snapchatUrl;
+          // Fallback to Snapchat website if app isn't installed
+          setTimeout(() => {
+            window.location.href = "https://snapchat.com";
+          }, 500);
+          break;
+
+        case "twitter":
+          window.open(
+            `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+              shareTitle
+            )}&url=${encodeURIComponent(shareUrl)}`,
+            "_blank",
+            "width=550,height=420"
+          );
+          break;
+        case "whatsapp":
+          const whatsappMessage = `${shareTitle}\n\n${shareDescription}\n\n${shareUrl}`;
+          window.open(
+            `https://wa.me/?text=${encodeURIComponent(whatsappMessage)}`,
+            "_blank"
+          );
+          break;
+        case "copy":
+          await navigator.clipboard.writeText(shareUrl);
+          alert("Link copied to clipboard!");
+          break;
+        default:
+          if (navigator.share) {
+            await navigator.share({
+              title: shareTitle,
+              text: shareDescription,
+              url: shareUrl,
+            });
+          }
+      }
+      setIsOpen(false);
+    } catch (error) {
+      console.error("Error sharing:", error);
+      alert("Failed to share. Please try again.");
+    }
+  };
+
+  return (
+    <div className="share-container">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="share-button"
+        aria-label="Share"
+      >
+        <Share2 className="w-5 h-5" />
+      </button>
+
+      {isOpen && (
+        <div className="share-popup">
+          <div className="share-popup-content">
+            <button className="close-popup" onClick={() => setIsOpen(false)}>
+              <X className="w-4 h-4" />
+            </button>
+            <h3>Share this listing</h3>
+            <div className="share-options">
+              {nativeShareAvailable && (
+                <button
+                  onClick={() => handleShare("native")}
+                  className="share-option native"
+                  aria-label="Share using device options"
+                >
+                  <Share className="w-5 h-5" />
+                  <span>Share to...</span>
+                </button>
+              )}
+              <button
+                onClick={() => handleShare("twitter")}
+                className="share-option twitter"
+                aria-label="Share on Twitter"
+              >
+                <Twitter className="w-5 h-5" />
+                <span>Twitter</span>
+              </button>
+              <button
+                onClick={() => handleShare("whatsapp")}
+                className="share-option whatsapp"
+                aria-label="Share on WhatsApp"
+              >
+                <Send className="w-5 h-5" />
+                <span>WhatsApp</span>
+              </button>
+              <button
+                onClick={() => handleShare("copy")}
+                className="share-option copy"
+                aria-label="Copy link"
+              >
+                <Link className="w-5 h-5" />
+                <span>Copy Link</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Add this meta information in your HTML head
+const MetaTags = ({ listing }) => {
+  if (!listing) return null;
+
+  return (
+    <>
+      <meta property="og:url" content={window.location.href} />
+      <meta property="og:type" content="website" />
+      <meta
+        property="og:title"
+        content={`${listing.title} - Dalhousie Marketplace`}
+      />
+      <meta property="og:description" content={listing.description} />
+      <meta
+        property="og:image"
+        content={listing.images?.[0]?.url || "/api/placeholder/400/320"}
+      />
+    </>
+  );
+};
+
+// Export the MetaTags component to be used in your main app
+export { MetaTags };
+
+// -------------------------------------------------------------//
+const MarketplaceListing = ({product, onToggleWishlist}) => {
   const navigate = useNavigate();
-  const { id } = useParams(); // Get listing ID from URL
+  const { id } = useParams();
   const [message, setMessage] = useState("");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  // const [isLiked, setIsLiked] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [listing, setListing] = useState(null);
   const [images, setImages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isWishlisted, setIsWishlisted] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
   useEffect(() => {
+    const token = localStorage.getItem("token");
+    setIsAuthenticated(!!token);
     const prefersDark = window.matchMedia(
       "(prefers-color-scheme: dark)"
     ).matches;
     setIsDarkMode(prefersDark);
   }, []);
 
-  // useEffect(() => {
-  //   const appContainer = document.querySelector('.app-container');
-  //   if (isDarkMode) {
-  //     appContainer.classList.add('dark');
-  //   } else {
-  //     appContainer.classList.remove('dark');
-  //   }
-  // }, [isDarkMode]);
+  
+  useEffect(() => {
+    const checkInitialWishlistStatus = async () => {
+      if (listing) {
+        const isInWishlist = await checkWishlistStatus(listing.id);
+        setIsWishlisted(isInWishlist);
+      }
+    };
+  
+    checkInitialWishlistStatus();
+  }, [listing]);
+  
+  
+
+  const handleShare = async (platform) => {
+    const shareUrl = window.location.href;
+    const shareTitle = listing
+      ? `Check out ${listing.title} on Dalhousie Marketplace`
+      : "";
+    const shareDescription = listing ? listing.description : "";
+
+    try {
+      switch (platform) {
+        case "native":
+          await navigator.share({
+            title: shareTitle,
+            text: shareDescription,
+            url: shareUrl,
+          });
+          break;
+
+        case "facebook":
+          const fbShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+            shareUrl
+          )}&quote=${encodeURIComponent(shareTitle)}`;
+          window.open(
+            fbShareUrl,
+            "facebook-share-dialog",
+            "width=626,height=436"
+          );
+          break;
+        case "twitter":
+          window.open(
+            `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+              shareTitle
+            )}&url=${encodeURIComponent(shareUrl)}`,
+            "_blank",
+            "width=550,height=420"
+          );
+          break;
+        case "whatsapp":
+          const whatsappMessage = `${shareTitle}\n\n${shareDescription}\n\n${shareUrl}`;
+          window.open(
+            `https://wa.me/?text=${encodeURIComponent(whatsappMessage)}`,
+            "_blank"
+          );
+          break;
+        case "copy":
+          await navigator.clipboard.writeText(shareUrl);
+          alert("Link copied to clipboard!");
+          break;
+        default:
+          if (navigator.share) {
+            await navigator.share({
+              title: shareTitle,
+              text: shareDescription,
+              url: shareUrl,
+            });
+          } else {
+            await navigator.clipboard.writeText(shareUrl);
+            alert("Link copied to clipboard!");
+          }
+      }
+    } catch (error) {
+      console.error("Error sharing:", error);
+    }
+  };
+
+  const handleLoginPrompt = () => {
+    if (!isAuthenticated) {
+      setShowLoginPrompt(true);
+      setTimeout(() => {
+        navigate("/login");
+      }, 1500);
+    }
+  };
 
   const handleWishlist = async () => {
+    if (!isAuthenticated) {
+      handleLoginPrompt();
+      return;
+    }
+  
     try {
       const token = localStorage.getItem('token');
-      if (!token) {
+      const userId = localStorage.getItem('userId');
+  
+      if (!token || !userId) {
         navigate('/login');
         return;
       }
   
-      // const response = await fetch(`${BASE_URL}/api/wishlist/${id}`, {
-      //   method: isWishlisted ? 'DELETE' : 'POST',
-      //   headers: {
-      //     'Authorization': `Bearer ${token}`,
-      //     'Content-Type': 'application/json'
-      //   }
-      // });
-  
-      // if (True) {
-        setIsWishlisted(!isWishlisted);
-        // Add visual feedback
-        const heartIcon = document.querySelector('.heart-icon');
-        if (heartIcon) {
-          heartIcon.classList.toggle('liked');
+      const endpoint = isWishlisted 
+        ? `${BASE_URL}/api/wishlist/${userId}/items/${listing.id}`  // Endpoint for removing item
+        : `${BASE_URL}/api/wishlist/${userId}/add/${listing.id}`;   // Endpoint for adding item
+      
+      const response = await fetch(endpoint, {
+        method: isWishlisted ? 'DELETE' : 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
         }
-      // }
+      });
+  
+      if (response.ok) {
+        setIsWishlisted(!isWishlisted);
+        if (onToggleWishlist) {
+          onToggleWishlist(listing.id);
+        }
+      } else if (response.status === 401) {
+        navigate('/login');
+      } else {
+        throw new Error(`Failed to ${isWishlisted ? 'remove from' : 'add to'} wishlist`);
+      }
     } catch (error) {
       console.error('Error updating wishlist:', error);
-      alert('Failed to update wishlist. Please try again.');
+      if (error.response?.status === 401) {
+        navigate('/login');
+      } else {
+        alert('Failed to update wishlist. Please try again.');
+      }
+    }
+  };
+
+  const handleSendMessage = async () => {
+    if (!isAuthenticated) {
+      handleLoginPrompt();
+      return;
+    }
+
+    if (!message.trim()) {
+      alert("Please enter a message");
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch(`${BASE_URL}/api/messages/send`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          listingId: id,
+          message: message.trim(),
+        }),
+      });
+
+      if (response.ok) {
+        alert("Message sent successfully!");
+        setMessage("");
+      }
+    } catch (error) {
+      console.error("Error sending message:", error);
+      alert("Failed to send message. Please try again.");
     }
   };
 
@@ -101,7 +425,6 @@ const MarketplaceListing = () => {
           return;
         }
 
-        // Fetch listing details
         const listingResponse = await fetch(`${BASE_URL}/api/listings/${id}`, {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -115,7 +438,6 @@ const MarketplaceListing = () => {
         const listingData = await listingResponse.json();
         setListing(listingData);
 
-        // Fetch listing images
         const imagesResponse = await fetch(
           `${BASE_URL}/api/listings/${id}/images`,
           {
@@ -130,7 +452,6 @@ const MarketplaceListing = () => {
         }
 
         const imagesData = await imagesResponse.json();
-        // For each image, fetch the actual image data
         const imagePromises = imagesData.map(async (imageMetadata) => {
           const imageResponse = await fetch(imageMetadata.url, {
             headers: {
@@ -158,7 +479,6 @@ const MarketplaceListing = () => {
       fetchListingDetails();
     }
 
-    // Cleanup function to revoke object URLs
     return () => {
       images.forEach((image) => {
         if (image.url.startsWith("blob:")) {
@@ -166,43 +486,17 @@ const MarketplaceListing = () => {
         }
       });
     };
-  }, [id, images, navigate]);
-
-  const nextImage = () => {
-    setCurrentImageIndex((prev) => (prev + 1) % images.length);
-  };
-
-  const previousImage = () => {
-    setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
-  };
-
-  const handleShare = async () => {
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: listing.title,
-          text: `Check out ${listing.title} on Dalhousie Marketplace`,
-          url: window.location.href,
-        });
-      } else {
-        await navigator.clipboard.writeText(window.location.href);
-        alert("Link copied to clipboard!");
-      }
-    } catch (error) {
-      console.error("Error sharing:", error);
-    }
-  };
+  }, [id, navigate, images]);
 
   const handleAddToCart = async () => {
+    if (!isAuthenticated) {
+      handleLoginPrompt();
+      return;
+    }
+
     try {
       const token = localStorage.getItem("token");
       const userId = localStorage.getItem("userId");
-
-      if (!token || !userId) {
-        navigate("/login");
-        return;
-      }
-
       const response = await fetch(
         `${BASE_URL}/api/cart/${userId}/add/${id}?quantity=1`,
         {
@@ -217,8 +511,6 @@ const MarketplaceListing = () => {
       if (response.ok) {
         alert("Added to cart successfully!");
         navigate("/cart");
-      } else {
-        throw new Error("Failed to add to cart");
       }
     } catch (error) {
       console.error("Error adding to cart:", error);
@@ -226,23 +518,24 @@ const MarketplaceListing = () => {
     }
   };
 
+  const nextImage = () => {
+    setCurrentImageIndex((prev) => (prev + 1) % images.length);
+  };
+
+  const previousImage = () => {
+    setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
+  };
+
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("userId");
+    setIsAuthenticated(false);
     navigate("/login");
   };
 
-  if (loading) {
-    return <div className="loading">Loading...</div>;
-  }
-
-  if (error) {
-    return <div className="error">Error: {error}</div>;
-  }
-
-  if (!listing) {
-    return <div className="error">Listing not found</div>;
-  }
+  if (loading) return <div className="loading">Loading...</div>;
+  if (error) return <div className="error">Error: {error}</div>;
+  if (!listing) return <div className="error">Listing not found</div>;
 
   return (
     <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
@@ -285,7 +578,7 @@ const MarketplaceListing = () => {
             />
             <IconButton
               Icon={Bell}
-              onClick={() => console.log("Notifications clicked")}
+              onClick={() => navigate("/notifications")}
             />
             <IconButton
               Icon={isDarkMode ? Sun : Moon}
@@ -304,6 +597,7 @@ const MarketplaceListing = () => {
             >
               <X className="w-5 h-5" />
             </button>
+
             <div className="relative">
               <div className="image-container">
                 {images.length > 0 && (
@@ -327,7 +621,7 @@ const MarketplaceListing = () => {
 
               <div className="product-info">
                 <div className="product-header">
-                  <div className="product-title multi-line-description-1">
+                  <div className="product-title">
                     <h2>
                       <b>{listing.title}</b>
                     </h2>
@@ -337,10 +631,9 @@ const MarketplaceListing = () => {
                       {new Date(listing.createdAt).toLocaleDateString()}
                     </p>
                   </div>
+
                   <div className="action-buttons">
-                    <button onClick={handleShare} className="action-button">
-                      <Share2 className="w-5 h-5" />
-                    </button>
+                    <SharePopup onShare={handleShare} listing={listing} />
                     <button
                       onClick={handleWishlist}
                       className="action-button"
@@ -371,7 +664,7 @@ const MarketplaceListing = () => {
                       {listing.condition || "Not specified"}
                     </span>
                   </p>
-                  <div className="description .multi-line-description-2">
+                  <div className="description">
                     <h2>Description</h2>
                     <p>{listing.description}</p>
                   </div>
@@ -406,12 +699,26 @@ const MarketplaceListing = () => {
 
                   <div className="message-section">
                     <span>Send seller a message</span>
-                    <textarea
-                      placeholder="Hi, is this available?"
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                    />
-                    <button className="send-button">Send</button>
+                    {isAuthenticated ? (
+                      <>
+                        <textarea
+                          placeholder="Hi, is this available?"
+                          value={message}
+                          onChange={(e) => setMessage(e.target.value)}
+                        />
+                        <button
+                          className="send-button"
+                          onClick={handleSendMessage}
+                          disabled={!message.trim()}
+                        >
+                          Send
+                        </button>
+                      </>
+                    ) : (
+                      <div className="login-prompt">
+                        Please log in to send messages to the seller
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -419,6 +726,14 @@ const MarketplaceListing = () => {
           </div>
         </div>
       </div>
+
+      {showLoginPrompt && (
+        <div className="login-prompt-overlay">
+          <div className="login-prompt-modal">
+            Please log in to interact with this listing
+          </div>
+        </div>
+      )}
     </div>
   );
 };
