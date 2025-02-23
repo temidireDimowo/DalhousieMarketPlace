@@ -59,6 +59,35 @@
   cursor: pointer;
 }
 
+
+.bidding-options {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: 5px;
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  color: #333;
+}
+
+.radio-option input {
+  width: 18px;
+  height: 18px;
+  accent-color: #ffcc00; 
+}
+
+.starting-bid-container {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
 .items-form button {
   padding: 12px;
   font-size: 18px;
@@ -94,4 +123,24 @@
   .items-form button {
       font-size: 16px;
   }
+
+  .bidding-options {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
+
+.validation-error {
+  color: #d9534f;
+  font-size: 14px;
+  background: rgba(217, 83, 79, 0.15);
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #d9534f;
+  margin-top: 5px;
+  text-align: left;
+}
+
+
+
+
