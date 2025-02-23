@@ -10,4 +10,6 @@ import java.util.List;
 public interface ListingImageRepository extends JpaRepository<ListingImage, Long> {
     List<ListingImage> findByListingId(Long listingId);
     List<ListingImage> findBySellerId(Long sellerId);
+
+    
 }
