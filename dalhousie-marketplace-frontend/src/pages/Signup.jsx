@@ -79,7 +79,7 @@ const Signup = () => {
         if (error.response.status === 409) {
           setError("Email is already in use.");
         } else {
-          setError(error.response.data.message || "An error occurred during signup.");
+          setError(error.response.data.message || "BannerID or Email is already in use.");
         }
       } else {
         setError("Connection error. Please try again later.");
