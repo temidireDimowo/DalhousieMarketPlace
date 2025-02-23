@@ -35,12 +35,18 @@ public class AuthService {
 
     // Register a new user
     public String registerUser(User user) {
-        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
-            return "Email is already in use";
+        // Check if email already exists
+        Optional<User> existingUser = userRepository.findByEmail(user.getEmail());
+
+        if (existingUser.isPresent()) {
+            return "Email is already in use. Please use a different email or log in.";
         }
-        if (userRepository.findByBannerId(user.getbannerId()).isPresent()) {
-            return "Banner ID is already in use";
+
+        Optional<User> existingBannerId = userRepository.findByBannerId(user.getbannerId());
+        if (existingBannerId.isPresent()) {
+            return "Banner ID is already in use.";
         }
+
         user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
         user.setIsVerified(false);
         user.setVerificationStatus("Pending");
@@ -84,7 +90,7 @@ public class AuthService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         String token = jwtUtil.generateResetToken(email);
-        String resetLink = "http://localhost:3003/reset-password?token=" + token;
+        String resetLink = "http://localhost:3004/reset-password?token=" + token;
 
         sendEmail(user.getEmail(), "Reset Your Password",
                 "Click the link to reset your password: " + resetLink);
