@@ -9,6 +9,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.stereotype.Service;
 import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import java.time.LocalDateTime;
@@ -89,8 +90,11 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
         String token = jwtUtil.generateResetToken(email);
-        String resetLink = "http://localhost:3004/reset-password?token=" + token;
+        //String resetLink = baseUrl + "/reset-password?token=" + token;
+        //String resetLink = "http://localhost:3001/reset-password?token=" + token;
+        String resetLink = "http://172.17.1.57:3000/reset-password?token=" + token;
 
         sendEmail(user.getEmail(), "Reset Your Password",
                 "Click the link to reset your password: " + resetLink);

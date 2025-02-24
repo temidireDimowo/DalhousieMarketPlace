@@ -4,7 +4,7 @@ import {
   LayoutGrid,
   FileText,
   Heart,
-  Star,
+  ShoppingBag,
   User,
   Settings,
   LogOut,
@@ -171,7 +171,7 @@ const Items = () => {
           onClick={() => navigate("/buying")} 
         />
         <div className="items-sidebar-icons">
-          <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
+          {/* <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
           <IconButton Icon={FileText} onClick={() => console.log("Files clicked")} />
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
           <IconButton Icon={Star} onClick={() => console.log("Star clicked")} />
@@ -181,7 +181,20 @@ const Items = () => {
             className="items-logout-icon" 
             Icon={LogOut} 
             onClick={handleLogout} 
-          />
+          /> */}
+
+
+          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
+                          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
+                          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
+                          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
+                          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
+                          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
+                          <IconButton 
+                            className="dashboard-logout-icon" 
+                            Icon={LogOut} 
+                            onClick={handleLogout} 
+                          />
         </div>
       </div>
 
