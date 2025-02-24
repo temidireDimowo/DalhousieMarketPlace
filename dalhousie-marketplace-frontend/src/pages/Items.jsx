@@ -4,7 +4,6 @@ import {
   LayoutGrid,
   FileText,
   Heart,
-  Star,
   ShoppingBag,
   User,
   Settings,
