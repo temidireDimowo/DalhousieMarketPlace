@@ -275,7 +275,7 @@ const Cart = () => {
         <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/buying")} />
         <div className="sidebar-icons">
           <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
-          <IconButton Icon={FileText} onClick={() => navigate("/listings")} />
+          <IconButton Icon={FileText} onClick={() => navigate("/buying")} />
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
           <IconButton Icon={Star} onClick={() => navigate("/favorites")} />
           <IconButton Icon={User} onClick={() => navigate("/profile")} />
