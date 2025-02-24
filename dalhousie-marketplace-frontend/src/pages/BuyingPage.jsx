@@ -8,6 +8,8 @@ import DalLogo from "../assets/Dalhousie Logo.svg";
 import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
 import CartCounter from "../component/CartCounter";
+import PriceFilter from '../component/PriceFilter';
+
 
 const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
   <button
@@ -291,6 +293,7 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [priceRange, setPriceRange] = useState({ min: 0, max: Infinity });
   const navigate = useNavigate();
   const itemsPerPage = 10;
 
@@ -352,11 +355,20 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
     const categoryMatch =
       selectedCategory === "All" || product.categoryId === categories.indexOf(selectedCategory);
     const searchMatch =
-      !searchQuery || product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      !searchQuery || 
+      product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const priceMatch =
+      product.price >= priceRange.min && 
+      (priceRange.max === Infinity || product.price <= priceRange.max);
 
-    return categoryMatch && searchMatch; 
+    return categoryMatch && searchMatch && priceMatch;
   });
+
+  const handlePriceChange = (newPriceRange) => {
+    setPriceRange(newPriceRange);
+    setCurrentPage(1); // Reset to first page when filter changes
+  };
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const currentProducts = filteredProducts.slice(
@@ -374,12 +386,16 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
 
   return (
     <div className="products-section">
-      <div className="products-header">
-        <CategoryDropdown
-          categories={categories}
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-        />
+      <div className="products-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 20px' }}>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <CategoryDropdown
+            categories={categories}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+          />
+          <div style={{ width: '12px' }}></div>
+          <PriceFilter onPriceChange={handlePriceChange} />
+        </div>
         <div className="best-deals">
           <DollarSign className="dollar-icon" />
           <span>Best Deals</span>
@@ -387,17 +403,27 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
       </div>
 
       <div className="product-grid">
-        {currentProducts.length > 0 ? (
+        {filteredProducts.length > 0 ? (
           currentProducts.map((product) => (
-            <ProductCard key={product.id} product={product} onToggleWishlist={handleToggleWishlist} />
+            <ProductCard 
+              key={product.id} 
+              product={product} 
+              onToggleWishlist={handleToggleWishlist} 
+            />
           ))
         ) : (
-          <p>No products found</p> 
+          <div className="no-products-message">
+            <p>No products found matching your criteria</p>
+          </div>
         )}
       </div>
 
       {totalPages > 1 && (
-        <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
+        <Pagination 
+          currentPage={currentPage} 
+          totalPages={totalPages} 
+          onPageChange={setCurrentPage} 
+        />
       )}
     </div>
   );
