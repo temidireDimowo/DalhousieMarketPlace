@@ -31,44 +31,109 @@ const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
   </button>
 );
 
-const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => (
-  <div className={`cart-item ${isDarkMode ? "dark" : ""}`}>
-    <img
-      src={item.listing.imageUrl || "/api/placeholder/400/320"}
-      alt={item.listing.title}
-      className="cart-item-image"
-    />
-    <div className="cart-item-details">
-      <h3>{item.listing.title}</h3>
-      <p className="seller">
-        Seller: {item.listing.seller.username || "Anonymous"}
-      </p>
-      <p className="condition">Condition: {item.listing.status || "N/A"}</p>
-    </div>
-    <div className="cart-item-actions">
-      <div className="quantity-controls">
+const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
+  const [imageUrl, setImageUrl] = useState(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchImage = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          navigate('/login');
+          return;
+        }
+
+        // First, fetch the image metadata
+        const imagesResponse = await fetch(
+          `${BASE_URL}/api/listings/${item.listing.id}/images`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          }
+        );
+
+        if (imagesResponse.ok) {
+          const imagesData = await imagesResponse.json();
+          // Find the primary image or use the first image
+          const primaryImage = imagesData.find(img => img.isPrimary) || imagesData[0];
+          
+          if (primaryImage) {
+            // Fetch the actual image using the URL from the metadata
+            const imageResponse = await fetch(
+              `${BASE_URL}${primaryImage.url}`,
+              {
+                headers: {
+                  'Authorization': `Bearer ${token}`
+                }
+              }
+            );
+
+            if (imageResponse.ok) {
+              const blob = await imageResponse.blob();
+              const objectUrl = URL.createObjectURL(blob);
+              setImageUrl(objectUrl);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching image:', error);
+        if (error.response?.status === 401) {
+          navigate('/login');
+        }
+      }
+    };
+
+    fetchImage();
+
+    // Cleanup function
+    return () => {
+      if (imageUrl) {
+        URL.revokeObjectURL(imageUrl);
+      }
+    };
+  }, [item.listing.id, navigate, imageUrl]);
+
+  return (
+    <div className={`cart-item ${isDarkMode ? "dark" : ""}`}>
+      <img
+        src={imageUrl || "/api/placeholder/400/320"}
+        alt={item.listing.title}
+        className="cart-item-image"
+      />
+      <div className="cart-item-details">
+        <h3>{item.listing.title}</h3>
+        <p className="seller">
+          Seller: {item.listing.seller?.username || "Anonymous"}
+        </p>
+        <p className="condition">Condition: {item.listing.status || "N/A"}</p>
+      </div>
+      <div className="cart-item-actions">
+        <div className="quantity-controls">
+          <button
+            onClick={() => onUpdateQuantity(item.listing.id, item.quantity - 1)}
+          >
+            <Minus className="w-4 h-4" />
+          </button>
+          <span>{item.quantity}</span>
+          <button
+            onClick={() => onUpdateQuantity(item.listing.id, item.quantity + 1)}
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+        </div>
+        <p className="price">${(item.price * item.quantity).toFixed(2)}</p>
         <button
-          onClick={() => onUpdateQuantity(item.listing.id, item.quantity - 1)}
+          className="remove-button"
+          onClick={() => onRemove(item.listing.id)}
         >
-          <Minus className="w-4 h-4" />
-        </button>
-        <span>{item.quantity}</span>
-        <button
-          onClick={() => onUpdateQuantity(item.listing.id, item.quantity + 1)}
-        >
-          <Plus className="w-4 h-4" />
+          <Trash2 className="w-5 h-5" />
         </button>
       </div>
-      <p className="price">${(item.price * item.quantity).toFixed(2)}</p>
-      <button
-        className="remove-button"
-        onClick={() => onRemove(item.listing.id)}
-      >
-        <Trash2 className="w-5 h-5" />
-      </button>
     </div>
-  </div>
-);
+  );
+};
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -162,7 +227,6 @@ const Cart = () => {
       const userId = localStorage.getItem("userId");
 
       const response = await fetch(
-        // item.listing.id
         `${BASE_URL}/api/cart/${userId}/items/${itemListingId}`,
         {
           method: "DELETE",
@@ -187,9 +251,11 @@ const Cart = () => {
     }
   };
 
-  const subtotal = cartData.totalPrice || 0;
-  const tax = subtotal * 0.15;
-  const total = subtotal + tax;
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("userId");
+    navigate("/login");
+  };
 
   if (loading) {
     return <div>Loading cart...</div>;
@@ -199,32 +265,22 @@ const Cart = () => {
     return <div className="error-message">{error}</div>;
   }
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userId");
-    navigate("/login");
-  };
+  const subtotal = cartData.totalPrice || 0;
+  const tax = subtotal * 0.15;
+  const total = subtotal + tax;
 
   return (
     <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
       <div className="sidebar">
         <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/buying")} />
-
         <div className="sidebar-icons">
           <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
-          <IconButton
-            Icon={FileText}
-            onClick={() => console.log("Files clicked")}
-          />
+          <IconButton Icon={FileText} onClick={() => navigate("/listings")} />
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={Star} onClick={() => console.log("Star clicked")} />
+          <IconButton Icon={Star} onClick={() => navigate("/favorites")} />
           <IconButton Icon={User} onClick={() => navigate("/profile")} />
           <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton
-            className="LogOut-Icon"
-            Icon={LogOut}
-            onClick={handleLogout}
-          />
+          <IconButton className="LogOut-Icon" Icon={LogOut} onClick={handleLogout} />
         </div>
       </div>
 
@@ -239,14 +295,8 @@ const Cart = () => {
             <Search className="search-icon" />
           </div>
           <div className="top-bar-icons">
-            <CartCounter
-              onClick={() => navigate("/cart")}
-              onCartUpdate={(count) => console.log("Cart updated:", count)}
-            />
-            <IconButton
-              Icon={Bell}
-              onClick={() => console.log("Notifications clicked")}
-            />
+            <CartCounter onClick={() => navigate("/cart")} />
+            <IconButton Icon={Bell} onClick={() => navigate("/notifications")} />
             <IconButton
               Icon={isDarkMode ? Sun : Moon}
               onClick={() => setIsDarkMode(!isDarkMode)}
