@@ -9,8 +9,6 @@ import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
 import CartCounter from "../component/CartCounter";
 
-
-
 const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
   <button
     onClick={onClick}
@@ -20,7 +18,6 @@ const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
   </button>
 );
 
-
 const ProductCard = ({ product, onToggleWishlist }) => {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [imageUrl, setImageUrl] = useState(null);
@@ -28,18 +25,16 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    let objectUrl = '';
-    
-    const fetchData = async () => {
+    const fetchImage = async () => {
       try {
         const token = localStorage.getItem('token');
         if (!token) {
           navigate('/login');
           return;
         }
-  
-        
-        const metadataResponse = await fetch(
+
+        // First, fetch the image metadata
+        const imagesResponse = await fetch(
           `${BASE_URL}/api/listings/${product.id}/images`,
           {
             headers: {
@@ -47,47 +42,79 @@ const ProductCard = ({ product, onToggleWishlist }) => {
             }
           }
         );
-  
-        if (metadataResponse.ok) {
-          const imageMetadata = await metadataResponse.json();
-          const primaryImage = imageMetadata.find(img => img.isPrimary) || imageMetadata[0];
+
+        if (imagesResponse.ok) {
+          const imagesData = await imagesResponse.json();
+          // Find the primary image or use the first image
+          const primaryImage = imagesData.find(img => img.isPrimary) || imagesData[0];
           
           if (primaryImage) {
-            const imageResponse = await fetch(primaryImage.url, {
-              headers: {
-                'Authorization': `Bearer ${token}`
+            // Fetch the actual image using the URL from the metadata
+            const imageResponse = await fetch(
+              `${BASE_URL}${primaryImage.url}`,
+              {
+                headers: {
+                  'Authorization': `Bearer ${token}`
+                }
               }
-            });
+            );
+
             if (imageResponse.ok) {
               const blob = await imageResponse.blob();
-              objectUrl = URL.createObjectURL(blob);
+              const objectUrl = URL.createObjectURL(blob);
               setImageUrl(objectUrl);
             }
           }
         }
-  
-        
+
+        // Check wishlist status
         const isInWishlist = await checkWishlistStatus(product.id);
         setIsWishlisted(isInWishlist);
-  
+
       } catch (error) {
-        console.error('Error fetching data:', error);
+        console.error('Error fetching image:', error);
         if (error.response?.status === 401) {
           navigate('/login');
         }
       }
     };
-  
-    fetchData();
-  
+
+    fetchImage();
+
+    // Cleanup function
     return () => {
-      if (objectUrl) {
-        URL.revokeObjectURL(objectUrl);
+      if (imageUrl) {
+        URL.revokeObjectURL(imageUrl);
       }
     };
   }, [product.id, navigate]);
 
-  
+  const checkWishlistStatus = async (productId) => {
+    try {
+      const token = localStorage.getItem('token');
+      const userId = localStorage.getItem('userId');
+
+      if (!token || !userId) {
+        return false;
+      }
+
+      const response = await fetch(`${BASE_URL}/api/wishlist/${userId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        const wishlistData = await response.json();
+        return wishlistData.wishlistItems?.some(item => item.listing.id === productId) || false;
+      }
+      return false;
+    } catch (error) {
+      console.error('Error checking wishlist status:', error);
+      return false;
+    }
+  };
+
   const handleWishlist = async (e) => {
     e.preventDefault();
     try {
@@ -100,8 +127,8 @@ const ProductCard = ({ product, onToggleWishlist }) => {
       }
   
       const endpoint = isWishlisted 
-        ? `${BASE_URL}/api/wishlist/${userId}/items/${product.id}`  
-        : `${BASE_URL}/api/wishlist/${userId}/add/${product.id}`;  
+        ? `${BASE_URL}/api/wishlist/${userId}/items/${product.id}`
+        : `${BASE_URL}/api/wishlist/${userId}/add/${product.id}`;
       
       const response = await fetch(endpoint, {
         method: isWishlisted ? 'DELETE' : 'POST',
@@ -128,37 +155,8 @@ const ProductCard = ({ product, onToggleWishlist }) => {
       }
     }
   };
-  
-
-  const checkWishlistStatus = async (productId) => {
-    try {
-      const token = localStorage.getItem('token');
-      const userId = localStorage.getItem('userId');
-  
-      if (!token || !userId) {
-        return false;
-      }
-  
-      const response = await fetch(`${BASE_URL}/api/wishlist/${userId}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-  
-      if (response.ok) {
-        const wishlistData = await response.json();
-        
-        return wishlistData.wishlistItems?.some(item => item.listing.id === productId) || false;
-      }
-      return false;
-    } catch (error) {
-      console.error('Error checking wishlist status:', error);
-      return false;
-    }
-  };
 
   const handleCardClick = (e) => {
-    
     if (
       e.target.closest('.cart-button') ||
       e.target.closest('.wishlist-button')
@@ -197,9 +195,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
       });
   
       if (response.ok) {
-        
         window.dispatchEvent(new Event('cartUpdate'));
-        
         localStorage.setItem('cartLastUpdated', Date.now().toString());
         alert('Added to cart successfully!');
       } else if (response.status === 401) {
@@ -214,7 +210,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
       setIsAddingToCart(false);
     }
   };
-  
+
   return (
     <div className="product-card" onClick={handleCardClick}>
       <button onClick={handleWishlist} className="wishlist-button">
@@ -352,7 +348,6 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
     "Others",
   ];
 
-  
   const filteredProducts = products.filter((product) => {
     const categoryMatch =
       selectedCategory === "All" || product.categoryId === categories.indexOf(selectedCategory);
@@ -412,7 +407,7 @@ const BuyingPage = () => {
   const navigate = useNavigate();
   const location = useLocation(); 
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [searchQuery, setSearchQuery] = useState(new URLSearchParams(location.search).get("keyword") || ""); // ✅ Get search term from URL
+  const [searchQuery, setSearchQuery] = useState(new URLSearchParams(location.search).get("keyword") || "");
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -440,7 +435,6 @@ const BuyingPage = () => {
     navigate('/login');
   };
 
-  
   const handleSearchChange = (e) => {
     setSearchQuery(e.target.value);
   };
@@ -454,8 +448,8 @@ const BuyingPage = () => {
   return (
     <div className="app-container">
       <div className="sidebar">
-      <img src={DalLogo} alt="Logo" className="buying-logo" onClick={() => navigate('/buying')} />
-      <div className="sidebar-icons">
+        <img src={DalLogo} alt="Logo" className="buying-logo" onClick={() => navigate('/buying')} />
+        <div className="sidebar-icons">
           <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
           <IconButton Icon={FileText} onClick={() => console.log("Files clicked")} />
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
@@ -469,7 +463,6 @@ const BuyingPage = () => {
       <div className="main-content">
         <div className="top-bar">
           <div className="search-container-mpListing">
-            {}
             <input
               type="text"
               placeholder="Search Here"
@@ -493,7 +486,6 @@ const BuyingPage = () => {
         </div>
 
         <div className="content-wrapper">
-          {}
           <ProductGrid isDarkMode={isDarkMode} searchQuery={searchQuery} />
         </div>
       </div>

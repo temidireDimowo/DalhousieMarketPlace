@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   LayoutGrid,
   FileText,
@@ -30,14 +31,19 @@ const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
 
 const WishlistCard = ({ item, onRemove, onAddToCart }) => {
   const [imageUrl, setImageUrl] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchListingImage = async () => {
+    const fetchImage = async () => {
       try {
         const token = localStorage.getItem('token');
-        if (!token) return;
+        if (!token) {
+          navigate('/login');
+          return;
+        }
 
-        const metadataResponse = await fetch(
+        // First, fetch the image metadata
+        const imagesResponse = await fetch(
           `${BASE_URL}/api/listings/${item.listing.id}/images`,
           {
             headers: {
@@ -46,49 +52,63 @@ const WishlistCard = ({ item, onRemove, onAddToCart }) => {
           }
         );
 
-        if (metadataResponse.ok) {
-          const imageMetadata = await metadataResponse.json();
-          const primaryImage = imageMetadata.find(img => img.isPrimary) || imageMetadata[0];
+        if (imagesResponse.ok) {
+          const imagesData = await imagesResponse.json();
+          // Find the primary image or use the first image
+          const primaryImage = imagesData.find(img => img.isPrimary) || imagesData[0];
           
           if (primaryImage) {
-            const imageResponse = await fetch(primaryImage.url, {
-              headers: {
-                'Authorization': `Bearer ${token}`
+            // Fetch the actual image using the URL from the metadata
+            const imageResponse = await fetch(
+              `${BASE_URL}${primaryImage.url}`,
+              {
+                headers: {
+                  'Authorization': `Bearer ${token}`
+                }
               }
-            });
+            );
+
             if (imageResponse.ok) {
               const blob = await imageResponse.blob();
-              setImageUrl(URL.createObjectURL(blob));
+              const objectUrl = URL.createObjectURL(blob);
+              setImageUrl(objectUrl);
             }
           }
         }
       } catch (error) {
-        console.error('Error fetching listing image:', error);
+        console.error('Error fetching image:', error);
+        if (error.response?.status === 401) {
+          navigate('/login');
+        }
       }
     };
 
-    fetchListingImage();
+    fetchImage();
 
+    // Cleanup function
     return () => {
       if (imageUrl) {
         URL.revokeObjectURL(imageUrl);
       }
     };
-  },[item.listing.id, imageUrl]);
+  }, [item.listing.id, navigate]);
 
   const handleCardClick = (e) => {
     if (e.target.closest('.wishlist-button') || e.target.closest('.cart-button')) {
       return;
     }
-    window.location.href = `/listing/${item.listing.id}`;
+    navigate(`/listing/${item.listing.id}`);
   };
 
   return (
     <div className="product-card" onClick={handleCardClick}>
-      <button onClick={(e) => {
-        e.preventDefault();
-        onRemove(item.listing.id);
-      }} className="wishlist-button">
+      <button 
+        onClick={(e) => {
+          e.preventDefault();
+          onRemove(item.listing.id);
+        }} 
+        className="wishlist-button"
+      >
         <Heart className="heart-icon wishlist-active" />
       </button>
 
@@ -121,11 +141,11 @@ const WishlistCard = ({ item, onRemove, onAddToCart }) => {
   );
 };
 
-
 const WishlistPage = () => {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [wishlistItems, setWishlistItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchWishlist = async () => {
@@ -134,8 +154,8 @@ const WishlistPage = () => {
         const userId = localStorage.getItem('userId');
         
         if (!token || !userId) {
-          window.location.href = '/login';
-
+          navigate('/login');
+          return;
         }
 
         const response = await fetch(`${BASE_URL}/api/wishlist/${userId}`, {
@@ -156,7 +176,7 @@ const WishlistPage = () => {
     };
 
     fetchWishlist();
-  }, []);
+  }, [navigate]);
 
   const handleRemoveFromWishlist = async (listingId) => {
     try {
@@ -205,7 +225,7 @@ const WishlistPage = () => {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('userId');
-    window.location.href = '/login';
+    navigate('/login');
   };
 
   if (loading) {
@@ -219,14 +239,14 @@ const WishlistPage = () => {
   return (
     <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
       <div className="sidebar">
-        <img src={DalLogo} alt="Logo" className="logo" onClick={() => window.location.href = '/buying'} />
+        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate('/buying')} />
         <div className="sidebar-icons">
-          <IconButton Icon={LayoutGrid} onClick={() => window.location.href = '/'} />
-          <IconButton Icon={FileText} onClick={() => window.location.href = '/listings'} />
-          <IconButton Icon={Heart} onClick={() => window.location.href = '/wishlist'} />
-          <IconButton Icon={Star} onClick={() => window.location.href = '/favorites'} />
-          <IconButton Icon={User} onClick={() => window.location.href = '/profile'} />
-          <IconButton Icon={Settings} onClick={() => window.location.href = '/settings'} />
+          <IconButton Icon={LayoutGrid} onClick={() => navigate('/')} />
+          <IconButton Icon={FileText} onClick={() => navigate('/listings')} />
+          <IconButton Icon={Heart} onClick={() => navigate('/wishlist')} />
+          <IconButton Icon={Star} onClick={() => navigate('/favorites')} />
+          <IconButton Icon={User} onClick={() => navigate('/profile')} />
+          <IconButton Icon={Settings} onClick={() => navigate('/settings')} />
           <IconButton className="LogOut-Icon" Icon={LogOut} onClick={handleLogout} />
         </div>
       </div>
@@ -243,10 +263,10 @@ const WishlistPage = () => {
           </div>
           <div className="top-bar-icons">
             <CartCounter 
-              onClick={() => window.location.href = '/cart'}
+              onClick={() => navigate('/cart')}
               onCartUpdate={(count) => console.log('Cart updated:', count)}
             />
-            <IconButton Icon={Bell} onClick={() => window.location.href = '/notifications'} />
+            <IconButton Icon={Bell} onClick={() => navigate('/notifications')} />
             <IconButton
               Icon={isDarkMode ? Sun : Moon}
               onClick={() => setIsDarkMode(!isDarkMode)}
@@ -266,7 +286,7 @@ const WishlistPage = () => {
                 <h2 className="empty-state-title">Your wishlist is empty</h2>
                 <p className="empty-state-description">Start adding items you love!</p>
                 <button
-                  onClick={() => window.location.href = '/buying'}
+                  onClick={() => navigate('/buying')}
                   className="browse-button"
                 >
                   Browse Products
