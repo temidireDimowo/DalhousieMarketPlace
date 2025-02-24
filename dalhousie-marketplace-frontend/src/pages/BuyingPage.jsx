@@ -87,7 +87,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
         URL.revokeObjectURL(imageUrl);
       }
     };
-  }, [product.id, navigate]);
+  }, [product.id, navigate, imageUrl]);
 
   const checkWishlistStatus = async (productId) => {
     try {

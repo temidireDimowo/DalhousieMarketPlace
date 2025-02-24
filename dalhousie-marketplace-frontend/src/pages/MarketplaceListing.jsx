@@ -257,7 +257,7 @@ const MarketplaceListing = () => {
         }
       });
     };
-  }, [id, navigate]);
+  }, [id, navigate, images]);
 
   const handleLoginPrompt = () => {
     if (!isAuthenticated) {

@@ -93,7 +93,7 @@ const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
         URL.revokeObjectURL(imageUrl);
       }
     };
-  }, [item.listing.id, navigate]);
+  }, [item.listing.id, navigate, imageUrl]);
 
   return (
     <div className={`cart-item ${isDarkMode ? "dark" : ""}`}>
