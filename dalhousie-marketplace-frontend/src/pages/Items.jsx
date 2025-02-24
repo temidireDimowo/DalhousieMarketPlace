@@ -1,22 +1,36 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom"; 
-import "../css/Items.css"; 
+import { useNavigate } from "react-router-dom";
+import {
+  LayoutGrid,
+  FileText,
+  Heart,
+  Star,
+  User,
+  Settings,
+  LogOut,
+  Bell,
+  Moon,
+  Sun,
+  Search,
+} from "lucide-react";
+import DalLogo from "../assets/Dalhousie Logo.svg";
+import smillingWoman from "../assets/smillingWoman.jpg";
+import CartCounter from "../component/CartCounter";
 import { BASE_URL } from "../constant_url";
+import "../css/Items.css"
+
+const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
+  <button
+    onClick={onClick}
+    className={`items-icon-button ${darkModeIcon ? "items-dark-mode-icon" : ""}`}
+  >
+    <Icon className="items-icon" />
+  </button>
+);
 
 const Items = () => {
   const navigate = useNavigate();
-  const [token, setToken] = useState(localStorage.getItem("token"));
-
-  useEffect(() => {
-    const storedToken = localStorage.getItem("token");
-    if (!storedToken) {
-      alert("You must log in first!");
-      navigate("/login");
-    } else {
-      setToken(storedToken);
-    }
-  }, [navigate]);
-
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -28,9 +42,34 @@ const Items = () => {
     biddingAllowed: "no",
     startingBid: "",
   });
-
   const [errors, setErrors] = useState({});
-  const [successMessage, setSuccessMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    setIsDarkMode(prefersDark);
+  }, [navigate]);
+
+  useEffect(() => {
+    const appContainer = document.querySelector(".items-app-container");
+    if (isDarkMode) {
+      appContainer?.classList.add("dark");
+    } else {
+      appContainer?.classList.remove("dark");
+    }
+  }, [isDarkMode]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("userId");
+    navigate("/login");
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -40,7 +79,7 @@ const Items = () => {
         setFormData((prevData) => ({ ...prevData, [name]: value }));
       }
     } else if (name === "quantity") {
-      if (value === "" || /^[1-9]\d*$/.test(value)) { 
+      if (value === "" || /^[1-9]\d*$/.test(value)) {
         setFormData((prevData) => ({ ...prevData, [name]: value }));
       }
     } else if (name === "biddingAllowed" && value === "no") {
@@ -65,10 +104,8 @@ const Items = () => {
     if (!formData.quantity || parseInt(formData.quantity) <= 0) newErrors.quantity = "Quantity must be greater than zero.";
     if (formData.images.length === 0) newErrors.images = "Please select at least one image.";
 
-    if (formData.biddingAllowed === "yes") {
-      if (!formData.startingBid || parseFloat(formData.startingBid) <= 0) {
-        newErrors.startingBid = "Starting bid must be greater than zero.";
-      }
+    if (formData.biddingAllowed === "yes" && (!formData.startingBid || parseFloat(formData.startingBid) <= 0)) {
+      newErrors.startingBid = "Starting bid must be greater than zero.";
     }
 
     setErrors(newErrors);
@@ -78,35 +115,30 @@ const Items = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrors({});
-    setSuccessMessage("");
+    setLoading(true);
 
-    if (!validateForm()) return;
-
-    if (!token) {
-      setErrors({ general: "Unauthorized: Please log in first." });
-      navigate("/login");
+    if (!validateForm()) {
+      setLoading(false);
       return;
     }
 
-    const formDataToSubmit = new FormData();
-    formDataToSubmit.append("title", formData.title);
-    formDataToSubmit.append("description", formData.description);
-    formDataToSubmit.append("price", formData.price);
-    formDataToSubmit.append("categoryId", formData.categoryId);
-    formDataToSubmit.append("purchaseDate", formData.purchaseDate);
-    formDataToSubmit.append("quantity", formData.quantity);
-    formDataToSubmit.append("biddingAllowed", formData.biddingAllowed === "yes");
-
-    if (formData.biddingAllowed === "yes") {
-      formDataToSubmit.append("startingBid", formData.startingBid);
-    }
-
-    formData.images.forEach((image) => {
-      formDataToSubmit.append("images", image);
-    });
-
     try {
-      const response = await fetch(BASE_URL + "/api/listings/create", { 
+      const token = localStorage.getItem("token");
+      const formDataToSubmit = new FormData();
+      
+      Object.keys(formData).forEach(key => {
+        if (key === 'images') {
+          formData.images.forEach(image => {
+            formDataToSubmit.append("images", image);
+          });
+        } else if (key === 'biddingAllowed') {
+          formDataToSubmit.append(key, formData[key] === 'yes');
+        } else {
+          formDataToSubmit.append(key, formData[key]);
+        }
+      });
+
+      const response = await fetch(`${BASE_URL}/api/listings/create`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -114,103 +146,211 @@ const Items = () => {
         body: formDataToSubmit,
       });
 
-      const responseData = await response.text();
-
       if (!response.ok) {
-        throw new Error(responseData || "Failed to post product.");
+        throw new Error(await response.text() || "Failed to post product.");
       }
 
-      setSuccessMessage("Product posted successfully!");
-      setFormData({
-        title: "",
-        description: "",
-        price: "",
-        categoryId: "",
-        images: [],
-        purchaseDate: "",
-        quantity: "",
-        biddingAllowed: "no",
-        startingBid: "",
-      });
-
-      setTimeout(() => {
-        navigate("/");
-      }, 2000);
+      alert("Product posted successfully!");
+      navigate("/buying");
+      
     } catch (error) {
       console.error("Error:", error);
       setErrors({ general: error.message || "Failed to post product." });
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="items-container">
-      <h2>Sell Your Product</h2>
-      {errors.general && <p className="validation-error">{errors.general}</p>}
-      {successMessage && <p className="success">{successMessage}</p>}
-      <form onSubmit={handleSubmit} className="items-form" encType="multipart/form-data">
-        
-        <label>Title:</label>
-        <input type="text" name="title" value={formData.title} onChange={handleChange} />
-        {errors.title && <p className="validation-error">{errors.title}</p>}
-
-        <label>Description:</label>
-        <textarea name="description" value={formData.description} onChange={handleChange} />
-        {errors.description && <p className="validation-error">{errors.description}</p>}
-
-        <label>Price ($):</label>
-        <input type="number" name="price" value={formData.price} onChange={handleChange} />
-        {errors.price && <p className="validation-error">{errors.price}</p>}
-
-        <label>Category:</label>
-        <select name="categoryId" value={formData.categoryId} onChange={handleChange}>
-          <option value="">Select a Category</option>
-          <option value="1">Electronics</option>
-          <option value="2">Furniture</option>
-          <option value="3">Clothing</option>
-          <option value="4">Books</option>
-          <option value="5">Sports</option>
-          <option value="6">Toys</option>
-          <option value="7">Health & Beauty</option>
-          <option value="8">Automotive</option>
-          <option value="9">Real Estate</option>
-          <option value="10">Others</option>
-        </select>
-        {errors.categoryId && <p className="validation-error">{errors.categoryId}</p>}
-
-        <label>Product Images:</label>
-        <input type="file" name="images" onChange={handleFileChange} accept="image/*" multiple />
-        {errors.images && <p className="validation-error">{errors.images}</p>}
-
-        <label>Purchase Date:</label>
-        <input type="date" name="purchaseDate" value={formData.purchaseDate} onChange={handleChange} />
-        {errors.purchaseDate && <p className="validation-error">{errors.purchaseDate}</p>}
-
-        <label>Stock Quantity:</label>
-        <input type="number" name="quantity" value={formData.quantity} onChange={handleChange} />
-        {errors.quantity && <p className="validation-error">{errors.quantity}</p>}
-
-        <label>Bidding Allowed:</label>
-        <div className="bidding-options">
-          <label className="radio-option">
-            <input type="radio" name="biddingAllowed" value="yes" checked={formData.biddingAllowed === "yes"} onChange={handleChange} />
-            Yes
-          </label>
-          <label className="radio-option">
-            <input type="radio" name="biddingAllowed" value="no" checked={formData.biddingAllowed === "no"} onChange={handleChange} />
-            No
-          </label>
+    <div className="items-app-container">
+      <div className="items-sidebar">
+        <img 
+          src={DalLogo} 
+          alt="Logo" 
+          className="items-logo" 
+          onClick={() => navigate("/buying")} 
+        />
+        <div className="items-sidebar-icons">
+          <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
+          <IconButton Icon={FileText} onClick={() => console.log("Files clicked")} />
+          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
+          <IconButton Icon={Star} onClick={() => console.log("Star clicked")} />
+          <IconButton Icon={User} onClick={() => navigate("/profile")} />
+          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
+          <IconButton 
+            className="items-logout-icon" 
+            Icon={LogOut} 
+            onClick={handleLogout} 
+          />
         </div>
-        {errors.biddingAllowed && <p className="validation-error">{errors.biddingAllowed}</p>}
+      </div>
 
-        {formData.biddingAllowed === "yes" && (
-          <>
-            <label>Starting Bid Price ($):</label>
-            <input type="number" name="startingBid" value={formData.startingBid} onChange={handleChange} />
-            {errors.startingBid && <p className="validation-error">{errors.startingBid}</p>}
-          </>
-        )}
-        <button type="submit">Post Product</button>
-      </form>
+      <div className="items-main-content">
+        <div className="items-top-bar">
+          <div className="items-search-container">
+            <input
+              type="text"
+              placeholder="Search Items"
+              className="items-search-input"
+            />
+            <Search className="items-search-icon" />
+          </div>
+          <div className="items-top-bar-icons">
+            <CartCounter onClick={() => navigate("/cart")} />
+            <IconButton Icon={Bell} onClick={() => navigate("/notifications")} />
+            <IconButton
+              Icon={isDarkMode ? Sun : Moon}
+              onClick={() => setIsDarkMode(!isDarkMode)}
+              darkModeIcon={true}
+            />
+            <img src={smillingWoman} alt="Profile" className="items-profile-image" />
+          </div>
+        </div>
+
+        <div className="items-content-wrapper">
+          <div className="items-form-container">
+            <h2 className="items-form-title">Sell Your Product</h2>
+            {errors.general && <p className="items-error-message">{errors.general}</p>}
+            
+            <form onSubmit={handleSubmit} className="items-form">
+              <div className="items-form-group">
+                <label>Title</label>
+                <input 
+                  type="text" 
+                  name="title" 
+                  value={formData.title} 
+                  onChange={handleChange} 
+                />
+                {errors.title && <p className="items-validation-error">{errors.title}</p>}
+              </div>
+
+              <div className="items-form-group">
+                <label>Description</label>
+                <textarea 
+                  name="description" 
+                  value={formData.description} 
+                  onChange={handleChange}
+                />
+                {errors.description && <p className="items-validation-error">{errors.description}</p>}
+              </div>
+
+              <div className="items-form-group">
+                <label>Price ($)</label>
+                <input 
+                  type="number" 
+                  name="price" 
+                  value={formData.price} 
+                  onChange={handleChange}
+                />
+                {errors.price && <p className="items-validation-error">{errors.price}</p>}
+              </div>
+
+              <div className="items-form-group">
+                <label>Category</label>
+                <select 
+                  name="categoryId" 
+                  value={formData.categoryId} 
+                  onChange={handleChange}
+                >
+                  <option value="">Select a Category</option>
+                  <option value="1">Electronics</option>
+                  <option value="2">Furniture</option>
+                  <option value="3">Clothing</option>
+                  <option value="4">Books</option>
+                  <option value="5">Sports</option>
+                  <option value="6">Toys</option>
+                  <option value="7">Health & Beauty</option>
+                  <option value="8">Automotive</option>
+                  <option value="9">Real Estate</option>
+                  <option value="10">Others</option>
+                </select>
+                {errors.categoryId && <p className="items-validation-error">{errors.categoryId}</p>}
+              </div>
+
+              <div className="items-form-group">
+                <label>Product Images</label>
+                <input 
+                  type="file" 
+                  name="images" 
+                  onChange={handleFileChange} 
+                  accept="image/*" 
+                  multiple 
+                />
+                {errors.images && <p className="items-validation-error">{errors.images}</p>}
+              </div>
+
+              <div className="items-form-group">
+                <label>Purchase Date</label>
+                <input 
+                  type="date" 
+                  name="purchaseDate" 
+                  value={formData.purchaseDate} 
+                  onChange={handleChange} 
+                />
+                {errors.purchaseDate && <p className="items-validation-error">{errors.purchaseDate}</p>}
+              </div>
+
+              <div className="items-form-group">
+                <label>Stock Quantity</label>
+                <input 
+                  type="number" 
+                  name="quantity" 
+                  value={formData.quantity} 
+                  onChange={handleChange} 
+                />
+                {errors.quantity && <p className="items-validation-error">{errors.quantity}</p>}
+              </div>
+
+              <div className="items-form-group">
+                <label>Bidding Allowed</label>
+                <div className="items-bidding-options">
+                  <label className="items-radio-option">
+                    <input 
+                      type="radio" 
+                      name="biddingAllowed" 
+                      value="yes" 
+                      checked={formData.biddingAllowed === "yes"} 
+                      onChange={handleChange} 
+                    />
+                    Yes
+                  </label>
+                  <label className="items-radio-option">
+                    <input 
+                      type="radio" 
+                      name="biddingAllowed" 
+                      value="no" 
+                      checked={formData.biddingAllowed === "no"} 
+                      onChange={handleChange} 
+                    />
+                    No
+                  </label>
+                </div>
+              </div>
+
+              {formData.biddingAllowed === "yes" && (
+                <div className="items-form-group">
+                  <label>Starting Bid Price ($)</label>
+                  <input 
+                    type="number" 
+                    name="startingBid" 
+                    value={formData.startingBid} 
+                    onChange={handleChange} 
+                  />
+                  {errors.startingBid && <p className="items-validation-error">{errors.startingBid}</p>}
+                </div>
+              )}
+
+              <button 
+                type="submit" 
+                className="items-submit-button" 
+                disabled={loading}
+              >
+                {loading ? "Posting..." : "Post Product"}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

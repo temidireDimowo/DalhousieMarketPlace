@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import "../css/announcements.css";
+import { useState, useEffect, useCallback } from "react";
+import "../css/Announcements.css";
 
 const Announcements = () => {
   const messages = [
@@ -11,13 +11,14 @@ const Announcements = () => {
   const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
   const [showFullMessage, setShowFullMessage] = useState(false);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentMessageIndex((prevIndex) => (prevIndex + 1) % messages.length);
-    }, 3000);
+  const rotateMessage = useCallback(() => {
+    setCurrentMessageIndex((prevIndex) => (prevIndex + 1) % messages.length);
+  }, [messages.length]);
 
+  useEffect(() => {
+    const interval = setInterval(rotateMessage, 3000);
     return () => clearInterval(interval);
-  }, []);
+  }, [rotateMessage]);
 
   return (
     <div className="announcements">

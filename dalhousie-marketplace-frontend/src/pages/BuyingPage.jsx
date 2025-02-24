@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  LayoutGrid, FileText, Heart, Star, User, Settings, LogOut, Bell, Moon, Sun, Search, ChevronDown, DollarSign,
+  LayoutGrid, FileText, Heart, User, Settings, LogOut, Bell,ShoppingBag , Moon, Sun, Search, ChevronDown, DollarSign,
 } from "lucide-react";
 import "../css/BuyingPage.css";
 import DalLogo from "../assets/Dalhousie Logo.svg";
@@ -448,13 +448,13 @@ const BuyingPage = () => {
   return (
     <div className="app-container">
       <div className="sidebar">
-        <img src={DalLogo} alt="Logo" className="buying-logo" onClick={() => navigate('/buying')} />
+        <img src={DalLogo} alt="Logo" className="buying-logo" onClick={() => navigate('/dashboard')} />
         <div className="sidebar-icons">
-          <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
-          <IconButton Icon={FileText} onClick={() => console.log("Files clicked")} />
+          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
+          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
+          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={Star} onClick={() => console.log("Star clicked")} />
-          <IconButton Icon={User} onClick={() => navigate("/profile")} />
+          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
           <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
           <IconButton className="LogOut-Icon" Icon={LogOut} onClick={handleLogout} />
         </div>

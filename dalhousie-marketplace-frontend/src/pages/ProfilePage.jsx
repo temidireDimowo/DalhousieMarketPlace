@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import "../css/Profile.css";
+import "../css/ProfilePage.css";
 import { BASE_URL } from "../constant_url";
 
 const ProfilePage = () => {

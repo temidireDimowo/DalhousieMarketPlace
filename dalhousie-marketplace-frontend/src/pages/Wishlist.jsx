@@ -4,7 +4,7 @@ import {
   LayoutGrid,
   FileText,
   Heart,
-  Star,
+  ShoppingBag,
   User,
   Settings,
   LogOut,
@@ -142,7 +142,7 @@ const WishlistCard = ({ item, onRemove, onAddToCart }) => {
 };
 
 const WishlistPage = () => {
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(true);
   const [wishlistItems, setWishlistItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -239,14 +239,14 @@ const WishlistPage = () => {
   return (
     <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
       <div className="sidebar">
-        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate('/buying')} />
+        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate('/dashboard')} />
         <div className="sidebar-icons">
-          <IconButton Icon={LayoutGrid} onClick={() => navigate('/')} />
-          <IconButton Icon={FileText} onClick={() => navigate('/listings')} />
-          <IconButton Icon={Heart} onClick={() => navigate('/wishlist')} />
-          <IconButton Icon={Star} onClick={() => navigate('/favorites')} />
-          <IconButton Icon={User} onClick={() => navigate('/profile')} />
-          <IconButton Icon={Settings} onClick={() => navigate('/settings')} />
+        <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
+          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
+          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
+          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
+          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
+          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
           <IconButton className="LogOut-Icon" Icon={LogOut} onClick={handleLogout} />
         </div>
       </div>
