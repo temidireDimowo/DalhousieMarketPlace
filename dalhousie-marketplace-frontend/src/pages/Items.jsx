@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from "react";
-import "../css/Items.css"; 
 import { useNavigate } from "react-router-dom"; 
+import "../css/Items.css"; 
 import { BASE_URL } from "../constant_url";
 
 const Items = () => {
   const navigate = useNavigate();
+  const [token, setToken] = useState(localStorage.getItem("token"));
 
-  // ✅ Redirect unauthorized users to Login Page
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
+    const storedToken = localStorage.getItem("token");
+    if (!storedToken) {
       alert("You must log in first!");
       navigate("/login");
+    } else {
+      setToken(storedToken);
     }
   }, [navigate]);
 
@@ -20,62 +22,85 @@ const Items = () => {
     description: "",
     price: "",
     categoryId: "",
-    images: [],         
-    purchaseDate: "",   
-    quantity: "",         
+    images: [],
+    purchaseDate: "",
+    quantity: "",
+    biddingAllowed: "no",
+    startingBid: "",
   });
 
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Handle text inputs
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+  
+    if (["price", "startingBid"].includes(name)) {
+      if (value === "" || /^(\d*\.?\d*)$/.test(value)) {
+        setFormData((prevData) => ({ ...prevData, [name]: value }));
+      }
+    } else if (name === "quantity") {
+      if (value === "" || /^[1-9]\d*$/.test(value)) { 
+        setFormData((prevData) => ({ ...prevData, [name]: value }));
+      }
+    } else if (name === "biddingAllowed" && value === "no") {
+      setFormData((prevData) => ({ ...prevData, [name]: value, startingBid: "" }));
+    } else {
+      setFormData((prevData) => ({ ...prevData, [name]: value }));
+    }
   };
 
-  // Handle multiple file selection
   const handleFileChange = (e) => {
     setFormData({ ...formData, images: Array.from(e.target.files) });
   };
 
+  const validateForm = () => {
+    let newErrors = {};
+
+    if (!formData.title.trim()) newErrors.title = "Title is required.";
+    if (!formData.description.trim()) newErrors.description = "Description is required.";
+    if (!formData.price || parseFloat(formData.price) <= 0) newErrors.price = "Price must be greater than zero.";
+    if (!formData.categoryId) newErrors.categoryId = "Please select a category.";
+    if (!formData.purchaseDate) newErrors.purchaseDate = "Purchase date is required.";
+    if (!formData.quantity || parseInt(formData.quantity) <= 0) newErrors.quantity = "Quantity must be greater than zero.";
+    if (formData.images.length === 0) newErrors.images = "Please select at least one image.";
+
+    if (formData.biddingAllowed === "yes") {
+      if (!formData.startingBid || parseFloat(formData.startingBid) <= 0) {
+        newErrors.startingBid = "Starting bid must be greater than zero.";
+      }
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    setErrors({});
     setSuccessMessage("");
 
-    // Validate input fields
-    if (!formData.title || !formData.description || !formData.price || !formData.categoryId || !formData.purchaseDate || !formData.quantity) {
-      setError("All fields are required.");
-      return;
-    }
-
-    if (formData.price <= 0 || formData.quantity <= 0) {
-      setError("Price and Quantity must be greater than zero.");
-      return;
-    }
-
-    if (formData.images.length === 0) {
-      setError("Please select at least one image.");
-      return;
-    }
-
-    const token = localStorage.getItem("token");  
+    if (!validateForm()) return;
 
     if (!token) {
-      setError("Unauthorized: Please log in first.");
+      setErrors({ general: "Unauthorized: Please log in first." });
       navigate("/login");
       return;
     }
 
     const formDataToSubmit = new FormData();
-    formDataToSubmit.append("title", formData.title);         
+    formDataToSubmit.append("title", formData.title);
     formDataToSubmit.append("description", formData.description);
     formDataToSubmit.append("price", formData.price);
-    formDataToSubmit.append("categoryId", formData.categoryId);  
+    formDataToSubmit.append("categoryId", formData.categoryId);
     formDataToSubmit.append("purchaseDate", formData.purchaseDate);
     formDataToSubmit.append("quantity", formData.quantity);
+    formDataToSubmit.append("biddingAllowed", formData.biddingAllowed === "yes");
 
-    // ✅ Append multiple images
+    if (formData.biddingAllowed === "yes") {
+      formDataToSubmit.append("startingBid", formData.startingBid);
+    }
+
     formData.images.forEach((image) => {
       formDataToSubmit.append("images", image);
     });
@@ -84,7 +109,7 @@ const Items = () => {
       const response = await fetch(BASE_URL + "/api/listings/create", { 
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${token}`, 
+          "Authorization": `Bearer ${token}`,
         },
         body: formDataToSubmit,
       });
@@ -104,57 +129,40 @@ const Items = () => {
         images: [],
         purchaseDate: "",
         quantity: "",
+        biddingAllowed: "no",
+        startingBid: "",
       });
 
       setTimeout(() => {
         navigate("/");
-      }, 2000); // ✅ Redirect after 2 seconds
+      }, 2000);
     } catch (error) {
       console.error("Error:", error);
-      setError(error.message || "Failed to post product.");
+      setErrors({ general: error.message || "Failed to post product." });
     }
   };
 
   return (
     <div className="items-container">
       <h2>Sell Your Product</h2>
-      {error && <p className="error">{error}</p>}
+      {errors.general && <p className="validation-error">{errors.general}</p>}
       {successMessage && <p className="success">{successMessage}</p>}
       <form onSubmit={handleSubmit} className="items-form" encType="multipart/form-data">
         
         <label>Title:</label>
-        <input 
-          type="text" 
-          name="title" 
-          value={formData.title} 
-          onChange={handleChange} 
-          required 
-        />
+        <input type="text" name="title" value={formData.title} onChange={handleChange} />
+        {errors.title && <p className="validation-error">{errors.title}</p>}
 
         <label>Description:</label>
-        <textarea 
-          name="description" 
-          value={formData.description} 
-          onChange={handleChange} 
-          required 
-        />
+        <textarea name="description" value={formData.description} onChange={handleChange} />
+        {errors.description && <p className="validation-error">{errors.description}</p>}
 
         <label>Price ($):</label>
-        <input 
-          type="number" 
-          name="price" 
-          value={formData.price} 
-          onChange={handleChange} 
-          required 
-        />
+        <input type="number" name="price" value={formData.price} onChange={handleChange} />
+        {errors.price && <p className="validation-error">{errors.price}</p>}
 
         <label>Category:</label>
-        <select 
-          name="categoryId" 
-          value={formData.categoryId} 
-          onChange={handleChange} 
-          required
-        >
+        <select name="categoryId" value={formData.categoryId} onChange={handleChange}>
           <option value="">Select a Category</option>
           <option value="1">Electronics</option>
           <option value="2">Furniture</option>
@@ -167,35 +175,40 @@ const Items = () => {
           <option value="9">Real Estate</option>
           <option value="10">Others</option>
         </select>
+        {errors.categoryId && <p className="validation-error">{errors.categoryId}</p>}
 
         <label>Product Images:</label>
-        <input 
-          type="file" 
-          name="images" 
-          onChange={handleFileChange} 
-          accept="image/*" 
-          multiple  
-          required 
-        />
+        <input type="file" name="images" onChange={handleFileChange} accept="image/*" multiple />
+        {errors.images && <p className="validation-error">{errors.images}</p>}
 
         <label>Purchase Date:</label>
-        <input 
-          type="date" 
-          name="purchaseDate" 
-          value={formData.purchaseDate} 
-          onChange={handleChange} 
-          required 
-        />
+        <input type="date" name="purchaseDate" value={formData.purchaseDate} onChange={handleChange} />
+        {errors.purchaseDate && <p className="validation-error">{errors.purchaseDate}</p>}
 
         <label>Stock Quantity:</label>
-        <input 
-          type="number" 
-          name="quantity" 
-          value={formData.quantity} 
-          onChange={handleChange} 
-          required 
-        />
+        <input type="number" name="quantity" value={formData.quantity} onChange={handleChange} />
+        {errors.quantity && <p className="validation-error">{errors.quantity}</p>}
 
+        <label>Bidding Allowed:</label>
+        <div className="bidding-options">
+          <label className="radio-option">
+            <input type="radio" name="biddingAllowed" value="yes" checked={formData.biddingAllowed === "yes"} onChange={handleChange} />
+            Yes
+          </label>
+          <label className="radio-option">
+            <input type="radio" name="biddingAllowed" value="no" checked={formData.biddingAllowed === "no"} onChange={handleChange} />
+            No
+          </label>
+        </div>
+        {errors.biddingAllowed && <p className="validation-error">{errors.biddingAllowed}</p>}
+
+        {formData.biddingAllowed === "yes" && (
+          <>
+            <label>Starting Bid Price ($):</label>
+            <input type="number" name="startingBid" value={formData.startingBid} onChange={handleChange} />
+            {errors.startingBid && <p className="validation-error">{errors.startingBid}</p>}
+          </>
+        )}
         <button type="submit">Post Product</button>
       </form>
     </div>
