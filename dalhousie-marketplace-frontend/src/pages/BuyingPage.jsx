@@ -35,7 +35,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
           return;
         }
 
-        // First, fetch the image metadata
+        //fetch the image metadata
         const imagesResponse = await fetch(
           `${BASE_URL}/api/listings/${product.id}/images`,
           {

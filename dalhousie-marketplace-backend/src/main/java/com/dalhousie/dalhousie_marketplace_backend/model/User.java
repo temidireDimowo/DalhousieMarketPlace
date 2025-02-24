@@ -80,7 +80,7 @@ public class User {
         this.updatedAt = LocalDateTime.now();
     }
 
-    // ✅ GETTERS
+    // GETTERS
     public Long getUserId() {
         return userId;
     }
@@ -123,7 +123,7 @@ public boolean getIsDeleted(){
         return IsDeleted;
 }
 
-    // ✅ SETTERS
+    // SETTERS
     public void setUserId(Long userId) {
         this.userId = userId;
     }

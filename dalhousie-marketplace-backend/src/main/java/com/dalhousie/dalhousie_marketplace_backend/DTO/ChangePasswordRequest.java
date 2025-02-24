@@ -5,7 +5,6 @@ public class ChangePasswordRequest {
     private String oldPassword;
     private String newPassword;
 
-    // Getters and Setters
     public Long getUserId() {
         return userId;
     }

@@ -25,7 +25,7 @@ public class OrderController {
         }
     }
 
-    // ✅ Convert cart to order (User purchases items from the cart)
+
     @PostMapping("/cart/{userId}")
     public ResponseEntity<Order> convertCartToOrder(@PathVariable Long userId) {
         return ResponseEntity.ok(orderService.createOrderFromCart(userId));

@@ -44,7 +44,7 @@ const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
           return;
         }
 
-        // First, fetch the image metadata
+        
         const imagesResponse = await fetch(
           `${BASE_URL}/api/listings/${item.listing.id}/images`,
           {
@@ -56,11 +56,10 @@ const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
 
         if (imagesResponse.ok) {
           const imagesData = await imagesResponse.json();
-          // Find the primary image or use the first image
+          
           const primaryImage = imagesData.find(img => img.isPrimary) || imagesData[0];
           
           if (primaryImage) {
-            // Fetch the actual image using the URL from the metadata
             const imageResponse = await fetch(
               `${BASE_URL}${primaryImage.url}`,
               {
@@ -87,7 +86,6 @@ const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
 
     fetchImage();
 
-    // Cleanup function
     return () => {
       if (imageUrl) {
         URL.revokeObjectURL(imageUrl);
