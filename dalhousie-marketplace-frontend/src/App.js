@@ -23,10 +23,10 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/sellItems" element={<Items />} />
+        <Route path="/selling" element={<Items />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/selling" element={<SellingPage />} />
+        {/* <Route path="/selling" element={<SellingPage />} /> */}
         <Route path="/buying" element={<BuyingPage />} />
         <Route path="/profilepage" element={<ProfilePage />} />
         <Route path="/messages" element={<Messages />} />

@@ -214,7 +214,7 @@ const Items = () => {
             
             <form onSubmit={handleSubmit} className="items-form">
               <div className="items-form-group">
-                <label>Title</label>
+                <label>Title:</label>
                 <input 
                   type="text" 
                   name="title" 
@@ -225,7 +225,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Description</label>
+                <label>Description:</label>
                 <textarea 
                   name="description" 
                   value={formData.description} 
@@ -235,7 +235,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Price ($)</label>
+                <label>Price ($):</label>
                 <input 
                   type="number" 
                   name="price" 
@@ -246,7 +246,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Category</label>
+                <label>Category:</label>
                 <select 
                   name="categoryId" 
                   value={formData.categoryId} 
@@ -268,7 +268,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Product Images</label>
+                <label>Product Images:</label>
                 <input 
                   type="file" 
                   name="images" 
@@ -280,7 +280,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Purchase Date</label>
+                <label>Purchase Date:</label>
                 <input 
                   type="date" 
                   name="purchaseDate" 
@@ -291,7 +291,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Stock Quantity</label>
+                <label>Stock Quantity:</label>
                 <input 
                   type="number" 
                   name="quantity" 
@@ -302,8 +302,9 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Bidding Allowed</label>
-                <div className="items-bidding-options">
+              <div className="items-bidding-options">
+                <label>Bidding Allowed:</label>
+               
                   <label className="items-radio-option">
                     <input 
                       type="radio" 

@@ -56,7 +56,7 @@ public class ListingImage {
     }
 
 
-    // ✅ GETTERS AND SETTERS
+
 
     public Long getId() {
         return id;

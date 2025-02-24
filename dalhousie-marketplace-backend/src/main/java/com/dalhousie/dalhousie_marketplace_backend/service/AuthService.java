@@ -109,22 +109,21 @@ public class AuthService {
         userRepository.save(user);
     }
     public boolean changePassword(Long userId, String oldPassword, String newPassword) {
-        // Fetch the user by userId
+
         Optional<User> userOpt = userRepository.findById(userId);
         if (!userOpt.isPresent()) {
-            return false; // User not found
+            return false;
         }
 
         User user = userOpt.get();
 
-        // Check if the old password matches the stored password
         if (passwordEncoder.matches(oldPassword, user.getPasswordHash())) {
-            // Encrypt the new password and update the user
+
             user.setPasswordHash(passwordEncoder.encode(newPassword));
             userRepository.save(user);
-            return true; // Password updated
+            return true;
         } else {
-            return false; // Old password does not match
+            return false;
         }
     }
 }

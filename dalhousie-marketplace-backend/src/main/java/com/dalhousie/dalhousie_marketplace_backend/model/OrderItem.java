@@ -13,12 +13,12 @@ public class OrderItem {
     private Long orderItemId;
 
     @ManyToOne
-    @JsonIgnore  // 🔥 Fixes infinite recursion
+    @JsonIgnore
     @JoinColumn(name = "order_id")
     private Order order;
 
     @ManyToOne
-    @JoinColumn(name = "listing_id", nullable = false) // 🔥 Change from product_id to listing_id
+    @JoinColumn(name = "listing_id", nullable = false)
     private Listing listing;
 
     private int quantity;

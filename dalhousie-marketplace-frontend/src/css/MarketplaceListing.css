@@ -22,7 +22,7 @@
   color: white;
 }
 
-/* Image Container */
+
 .image-container {
   position: relative;
   width: 100%;
@@ -40,7 +40,7 @@
   object-fit: contain;
 }
 
-/* Product Info Section */
+
 .product-info {
   padding: 24px;
   width: 100%;
@@ -75,7 +75,7 @@
   color: white;
 }
 
-/* Action Buttons */
+
 .action-buttons {
   display: flex;
   gap: 8px;
@@ -142,7 +142,6 @@
   transform: translateY(-2px);
 }
 
-/* Message Section */
 .message-form {
   margin-top: 24px;
   border: 1px solid #e5e7eb;
@@ -204,7 +203,7 @@
   transform: translateY(-2px);
 }
 
-/* Navigation Buttons */
+
 .nav-button {
   position: absolute;
   top: 50%;
@@ -245,7 +244,7 @@
   right: 16px;
 }
 
-/* Image Counter */
+
 .image-counter {
   position: absolute;
   bottom: 16px;
@@ -257,7 +256,7 @@
   font-size: 14px;
 }
 
-/* Close Button */
+
 .close-button {
   position: absolute;
   top: 16px;
@@ -285,7 +284,7 @@
   transform: scale(1.1);
 }
 
-/* Loading and Error States */
+
 .loading-container,
 .error-container {
   display: flex;
@@ -310,7 +309,7 @@
   100% { transform: rotate(360deg); }
 }
 
-/* Responsive Design */
+
 @media (max-width: 1024px) {
   .product-card {
     max-width: 100%;
