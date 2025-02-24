@@ -18,21 +18,21 @@ build-backend:
       - dalhousie-marketplace-backend/target/*.jar  # Store built JAR file as an artifact
 
 
-build-frontend:
-  stage: build
-  tags:
-    - Dal-marketplace-runner
-  image: node:18-alpine  # Use Node.js to build the frontend
-  script:
-    - cd dalhousie-marketplace-frontend
-    - npm i 
-    - echo $BASE_URL # Print backend URL
-    - export BACKEND_BASE_URL=$BASE_URL  # Set backend URL for frontend
-    - echo $BACKEND_BASE_URL
-    - npm run build
-  artifacts:
-    paths:
-      - dalhousie-marketplace-frontend/build
+# build-frontend:
+#   stage: build
+#   tags:
+#     - Dal-marketplace-runner
+#   image: node:18-alpine  # Use Node.js to build the frontend
+#   script:
+#     - cd dalhousie-marketplace-frontend
+#     - npm i 
+#     - echo $BASE_URL # Print backend URL
+#     - export BACKEND_BASE_URL=$BASE_URL  # Set backend URL for frontend
+#     - echo $BACKEND_BASE_URL
+#     - npm run build
+#   artifacts:
+#     paths:
+#       - dalhousie-marketplace-frontend/build
 
 publish-backend:
   image: docker:latest
