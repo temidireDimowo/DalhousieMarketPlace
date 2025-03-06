@@ -11,7 +11,10 @@ import java.time.LocalDateTime;
 public class Payment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+//    private Long id;
+    @Column(name = "payment_id")
     private Long id;
+
 
     @Column(name = "order_id", nullable = false)
     private Long orderId;
@@ -61,7 +64,7 @@ public class Payment {
     }
 
     public enum PaymentStatus {
-        PENDING, PROCESSING, COMPLETED, FAILED, REFUNDED
+        PENDING, COMPLETED, FAILED, REFUNDED
     }
 
     // Getters
