@@ -1,4 +1,3 @@
-
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
@@ -44,14 +43,14 @@ public class ListingService {
 
     @Transactional(readOnly = true)
     public List<Listing> searchListings(String keyword) {
-    if (keyword == null || keyword.trim().isEmpty()) {
-        return listingRepository.findAll(); 
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return listingRepository.findAll();
+        }
+        return listingRepository.searchByKeyword(keyword.trim());
     }
-    return listingRepository.searchByKeyword(keyword.trim()); 
-}
 
     public Listing createListing(Listing listing, String sellerEmail, MultipartFile[] images) throws IOException {
-       
+
         if (listing.getCategoryId() == null || listing.getCategoryId() <= 0) {
             throw new IllegalArgumentException("Category ID is required and must be valid.");
         }
@@ -59,31 +58,31 @@ public class ListingService {
         if (!category.isPresent()) {
             throw new RuntimeException("Category with ID " + listing.getCategoryId() + " does not exist.");
         }
-    
+
 
         User seller = userRepository.findByEmail(sellerEmail)
                 .orElseThrow(() -> new RuntimeException("User with email " + sellerEmail + " not found"));
-    
-        
+
+
         if (!seller.getIsVerified()) {
             throw new RuntimeException("User is not verified. Please verify your email before posting.");
         }
-    
+
         // Associate seller with listing
         listing.setSeller(seller);
         Listing savedListing = listingRepository.save(listing);
-    
+
         // Save multiple images
         if (images != null && images.length > 0) {
             boolean isFirstImage = true;
             for (MultipartFile image : images) {
                 if (!image.isEmpty()) {
                     listingImageService.saveImage(savedListing.getId(), image, seller.getUserId(), isFirstImage);
-                    isFirstImage = false;  
+                    isFirstImage = false;
                 }
             }
         }
-    
+
         return savedListing;
     }
 
@@ -99,4 +98,14 @@ public class ListingService {
         return listing;
     }
 
+    @Transactional
+    public void updateListingRatingStats(Long listingId, Double averageRating, Integer reviewCount) {
+        Listing listing = listingRepository.findById(listingId)
+                .orElseThrow(() -> new RuntimeException("Listing not found with id: " + listingId));
+
+        listing.setAverageRating(averageRating);
+        listing.setReviewCount(reviewCount);
+
+        listingRepository.save(listing);
+    }
 }
