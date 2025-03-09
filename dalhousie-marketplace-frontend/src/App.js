@@ -6,7 +6,6 @@ import Login from "./pages/Login";
 import Items from "./pages/Items";
 import ResetPassword from './pages/ResetPassword';
 import Dashboard from "./pages/Dashboard";
-import SellingPage from "./pages/SellingPage";
 import BuyingPage from "./pages/BuyingPage";
 import ProfilePage from "./pages/ProfilePage";
 import Messages from "./pages/Messages";

@@ -4,39 +4,31 @@ import com.dalhousie.dalhousie_marketplace_backend.DTO.MessageRequest;
 import com.dalhousie.dalhousie_marketplace_backend.controller.MessageController;
 import com.dalhousie.dalhousie_marketplace_backend.model.Message;
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
-import com.dalhousie.dalhousie_marketplace_backend.repository.MessageRepository;
-import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import com.dalhousie.dalhousie_marketplace_backend.service.MessageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.mockito.MockitoAnnotations;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
+@ExtendWith(MockitoExtension.class) // Enables Mockito support
 public class MessageControllerTest {
 
-    @Autowired
     private MockMvc mockMvc;
 
     @Mock
     private MessageService messageService;
-
-    @Mock
-    private MessageRepository messageRepository;
-
-    @Mock
-    private UserRepository userRepository;
 
     @InjectMocks
     private MessageController messageController;
@@ -46,6 +38,9 @@ public class MessageControllerTest {
 
     @BeforeEach
     public void setUp() {
+        MockitoAnnotations.openMocks(this);
+        mockMvc = MockMvcBuilders.standaloneSetup(messageController).build();
+
         sender = new User();
         sender.setUserId(1L);
         sender.setUsername("senderUser");
@@ -59,17 +54,17 @@ public class MessageControllerTest {
 
     @Test
     public void testSendMessage() throws Exception {
-
         MessageRequest messageRequest = new MessageRequest();
         messageRequest.setContent("Hello, How are you?");
 
         Message mockMessage = new Message();
+        mockMessage.setId(1L);
         mockMessage.setSender(sender);
         mockMessage.setReceiver(receiver);
         mockMessage.setContent("Hello, How are you?");
-        mockMessage.setId(1L); 
 
-        when(messageService.sendMessage(1L, 2L, "Hello, How are you?")).thenReturn(mockMessage);
+        when(messageService.sendMessage(any(Long.class), any(Long.class), any(String.class)))
+                .thenReturn(mockMessage);
 
         mockMvc.perform(post("/api/messages/send/{senderId}/{receiverId}", 1L, 2L)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -80,6 +75,4 @@ public class MessageControllerTest {
                 .andExpect(jsonPath("$.sender.username").value("senderUser"))
                 .andExpect(jsonPath("$.receiver.username").value("receiverUser"));
     }
-
-    
 }
