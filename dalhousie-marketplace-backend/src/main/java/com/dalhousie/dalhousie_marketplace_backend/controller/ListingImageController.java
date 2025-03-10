@@ -52,7 +52,7 @@ public class ListingImageController {
         User seller = userOptional.get();
 
         // Ensure only verified users can upload images
-        if (!seller.getIsVerified()) {
+        if (!seller.isVerified()) {
             return ResponseEntity.status(403).body("Forbidden: Please verify your email before uploading images.");
         }
 

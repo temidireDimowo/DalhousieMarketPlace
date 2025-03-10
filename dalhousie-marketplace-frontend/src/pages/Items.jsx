@@ -17,7 +17,7 @@ import DalLogo from "../assets/Dalhousie Logo.svg";
 import smillingWoman from "../assets/smillingWoman.jpg";
 import CartCounter from "../component/CartCounter";
 import { BASE_URL } from "../constant_url";
-import "../css/Items.css"
+import "../css/SellingPage.css"
 
 const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
   <button
@@ -171,18 +171,6 @@ const Items = () => {
           onClick={() => navigate("/buying")} 
         />
         <div className="items-sidebar-icons">
-          {/* <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
-          <IconButton Icon={FileText} onClick={() => console.log("Files clicked")} />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={Star} onClick={() => console.log("Star clicked")} />
-          <IconButton Icon={User} onClick={() => navigate("/profile")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton 
-            className="items-logout-icon" 
-            Icon={LogOut} 
-            onClick={handleLogout} 
-          /> */}
-
 
           <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
                           <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />

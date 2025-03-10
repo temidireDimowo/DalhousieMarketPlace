@@ -17,7 +17,8 @@ import DalLogo from "../assets/Dalhousie Logo.svg";
 import smillingWoman from "../assets/smillingWoman.jpg";
 import CartCounter from "../component/CartCounter";
 import { BASE_URL } from "../constant_url";
-import "../css/Items.css"
+import "../css/SellingPage.css"
+import axios from 'axios';
 
 const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
   <button
@@ -44,6 +45,8 @@ const Items = () => {
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [categories, setCategories] = useState([]);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -54,6 +57,14 @@ const Items = () => {
 
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     setIsDarkMode(prefersDark);
+
+
+    axios.get(`${BASE_URL}/api/categories`)
+      .then(response => {
+      console.log("API Response:", response.data); // Debugging
+      setCategories(response.data.categories || response.data || []); // Ensure it's an array
+    })
+    .catch(error => console.error("Error fetching categories:", error));
   }, [navigate]);
 
   useEffect(() => {
@@ -73,7 +84,7 @@ const Items = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-  
+
     if (["price", "startingBid"].includes(name)) {
       if (value === "" || /^(\d*\.?\d*)$/.test(value)) {
         setFormData((prevData) => ({ ...prevData, [name]: value }));
@@ -125,7 +136,7 @@ const Items = () => {
     try {
       const token = localStorage.getItem("token");
       const formDataToSubmit = new FormData();
-      
+
       Object.keys(formData).forEach(key => {
         if (key === 'images') {
           formData.images.forEach(image => {
@@ -150,9 +161,13 @@ const Items = () => {
         throw new Error(await response.text() || "Failed to post product.");
       }
 
-      alert("Product posted successfully!");
-      navigate("/buying");
-      
+      setMessage("Product posted successfully!");
+      //navigate("/buying");
+
+      setTimeout(() => {
+        window.location.reload();
+      }, 2000);
+
     } catch (error) {
       console.error("Error:", error);
       setErrors({ general: error.message || "Failed to post product." });
@@ -164,11 +179,11 @@ const Items = () => {
   return (
     <div className="items-app-container">
       <div className="items-sidebar">
-        <img 
-          src={DalLogo} 
-          alt="Logo" 
-          className="items-logo" 
-          onClick={() => navigate("/dashboard")} 
+        <img
+          src={DalLogo}
+          alt="Logo"
+          className="items-logo"
+          onClick={() => navigate("/dashboard")}
         />
         <div className="items-sidebar-icons">
           <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
@@ -177,10 +192,10 @@ const Items = () => {
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
           <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
           <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton 
-            className="items-logout-icon" 
-            Icon={LogOut} 
-            onClick={handleLogout} 
+          <IconButton
+            className="items-logout-icon"
+            Icon={LogOut}
+            onClick={handleLogout}
           />
         </div>
       </div>
@@ -211,24 +226,24 @@ const Items = () => {
           <div className="items-form-container">
             <h2 className="items-form-title">Sell Your Product</h2>
             {errors.general && <p className="items-error-message">{errors.general}</p>}
-            
+
             <form onSubmit={handleSubmit} className="items-form">
               <div className="items-form-group">
                 <label>Title</label>
-                <input 
-                  type="text" 
-                  name="title" 
-                  value={formData.title} 
-                  onChange={handleChange} 
+                <input
+                  type="text"
+                  name="title"
+                  value={formData.title}
+                  onChange={handleChange}
                 />
                 {errors.title && <p className="items-validation-error">{errors.title}</p>}
               </div>
 
               <div className="items-form-group">
                 <label>Description</label>
-                <textarea 
-                  name="description" 
-                  value={formData.description} 
+                <textarea
+                  name="description"
+                  value={formData.description}
                   onChange={handleChange}
                 />
                 {errors.description && <p className="items-validation-error">{errors.description}</p>}
@@ -236,10 +251,10 @@ const Items = () => {
 
               <div className="items-form-group">
                 <label>Price ($)</label>
-                <input 
-                  type="number" 
-                  name="price" 
-                  value={formData.price} 
+                <input
+                  type="number"
+                  name="price"
+                  value={formData.price}
                   onChange={handleChange}
                 />
                 {errors.price && <p className="items-validation-error">{errors.price}</p>}
@@ -247,7 +262,7 @@ const Items = () => {
 
               <div className="items-form-group">
                 <label>Category</label>
-                <select 
+                {/* <select 
                   name="categoryId" 
                   value={formData.categoryId} 
                   onChange={handleChange}
@@ -263,40 +278,47 @@ const Items = () => {
                   <option value="8">Automotive</option>
                   <option value="9">Real Estate</option>
                   <option value="10">Others</option>
+                </select> */}
+
+                <select name="categoryId" value={formData.categoryId} onChange={handleChange}>
+                  <option value=""disabled>Select a Category</option>
+                  {categories.map(category => (
+                    <option key={category.id} value={category.id}>{category.name}</option>
+                  ))}
                 </select>
                 {errors.categoryId && <p className="items-validation-error">{errors.categoryId}</p>}
               </div>
 
               <div className="items-form-group">
                 <label>Product Images</label>
-                <input 
-                  type="file" 
-                  name="images" 
-                  onChange={handleFileChange} 
-                  accept="image/*" 
-                  multiple 
+                <input
+                  type="file"
+                  name="images"
+                  onChange={handleFileChange}
+                  accept="image/*"
+                  multiple
                 />
                 {errors.images && <p className="items-validation-error">{errors.images}</p>}
               </div>
 
               <div className="items-form-group">
                 <label>Purchase Date</label>
-                <input 
-                  type="date" 
-                  name="purchaseDate" 
-                  value={formData.purchaseDate} 
-                  onChange={handleChange} 
+                <input
+                  type="date"
+                  name="purchaseDate"
+                  value={formData.purchaseDate}
+                  onChange={handleChange}
                 />
                 {errors.purchaseDate && <p className="items-validation-error">{errors.purchaseDate}</p>}
               </div>
 
               <div className="items-form-group">
                 <label>Stock Quantity</label>
-                <input 
-                  type="number" 
-                  name="quantity" 
-                  value={formData.quantity} 
-                  onChange={handleChange} 
+                <input
+                  type="number"
+                  name="quantity"
+                  value={formData.quantity}
+                  onChange={handleChange}
                 />
                 {errors.quantity && <p className="items-validation-error">{errors.quantity}</p>}
               </div>
@@ -305,22 +327,22 @@ const Items = () => {
                 <label>Bidding Allowed</label>
                 <div className="items-bidding-options">
                   <label className="items-radio-option">
-                    <input 
-                      type="radio" 
-                      name="biddingAllowed" 
-                      value="yes" 
-                      checked={formData.biddingAllowed === "yes"} 
-                      onChange={handleChange} 
+                    <input
+                      type="radio"
+                      name="biddingAllowed"
+                      value="yes"
+                      checked={formData.biddingAllowed === "yes"}
+                      onChange={handleChange}
                     />
                     Yes
                   </label>
                   <label className="items-radio-option">
-                    <input 
-                      type="radio" 
-                      name="biddingAllowed" 
-                      value="no" 
-                      checked={formData.biddingAllowed === "no"} 
-                      onChange={handleChange} 
+                    <input
+                      type="radio"
+                      name="biddingAllowed"
+                      value="no"
+                      checked={formData.biddingAllowed === "no"}
+                      onChange={handleChange}
                     />
                     No
                   </label>
@@ -330,23 +352,31 @@ const Items = () => {
               {formData.biddingAllowed === "yes" && (
                 <div className="items-form-group">
                   <label>Starting Bid Price ($)</label>
-                  <input 
-                    type="number" 
-                    name="startingBid" 
-                    value={formData.startingBid} 
-                    onChange={handleChange} 
+                  <input
+                    type="number"
+                    name="startingBid"
+                    value={formData.startingBid}
+                    onChange={handleChange}
                   />
                   {errors.startingBid && <p className="items-validation-error">{errors.startingBid}</p>}
                 </div>
               )}
 
-              <button 
-                type="submit" 
-                className="items-submit-button" 
+              <button
+                type="submit"
+                className="items-submit-button"
                 disabled={loading}
               >
                 {loading ? "Posting..." : "Post Product"}
               </button>
+              {message && (
+                <div style={{
+                  color: message.includes("Please") ? "red" : "green",
+                  textAlign: "center"
+                }}>
+                  {message}
+                </div>
+              )}
             </form>
           </div>
         </div>
