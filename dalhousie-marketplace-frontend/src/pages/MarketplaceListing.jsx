@@ -10,6 +10,7 @@ import DalLogo from "../assets/Dalhousie Logo.svg";
 import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
 import CartCounter from "../component/CartCounter";
+import ChatBox from "./ChatBox";
 
 const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
   <button
@@ -145,7 +146,6 @@ const SharePopup = ({ onShare, listing }) => {
 const MarketplaceListing = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const [message, setMessage] = useState("");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [listing, setListing] = useState(null);
@@ -154,8 +154,10 @@ const MarketplaceListing = () => {
   const [error, setError] = useState(null);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
-
+  const [setShowLoginPrompt] = useState(false);
+  const [buyerId] = useState(1);
+  const [sellerId] = useState(2);
+  const [listingId] = useState(123);
   useEffect(() => {
     const token = localStorage.getItem("token");
     setIsAuthenticated(!!token);
@@ -257,7 +259,7 @@ const MarketplaceListing = () => {
         }
       });
     };
-  }, [id, navigate, images]);
+  }, [id, navigate,images]);
 
   const handleLoginPrompt = () => {
     if (!isAuthenticated) {
@@ -307,42 +309,6 @@ const MarketplaceListing = () => {
       alert('Failed to update wishlist. Please try again.');
     }
   };
-
-  const handleSendMessage = async () => {
-    if (!isAuthenticated) {
-      handleLoginPrompt();
-      return;
-    }
-
-    if (!message.trim()) {
-      alert("Please enter a message");
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`${BASE_URL}/api/messages/send`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          listingId: id,
-          message: message.trim(),
-        }),
-      });
-
-      if (response.ok) {
-        alert("Message sent successfully!");
-        setMessage("");
-      }
-    } catch (error) {
-      console.error("Error sending message:", error);
-      alert("Failed to send message. Please try again.");
-    }
-  };
-
   const handleAddToCart = async () => {
     if (!isAuthenticated) {
       handleLoginPrompt();
@@ -522,45 +488,16 @@ const MarketplaceListing = () => {
                       </div>
                     </div>
                   </div>
-
-                  <div className="message-section">
-                    <span>Send seller a message</span>
-                    {isAuthenticated ? (
-                      <>
-                        <textarea
-                          placeholder="Hi, is this available?"
-                          value={message}
-                          onChange={(e) => setMessage(e.target.value)}
-                        />
-                        <button
-                          className="send-button"
-                          onClick={handleSendMessage}
-                          disabled={!message.trim()}
-                        >
-                          Send
-                        </button>
-                      </>
-                    ) : (
-                      <div className="login-prompt">
-                        Please log in to send messages to the seller
-                      </div>
-                    )}
-                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {showLoginPrompt && (
-        <div className="login-prompt-overlay">
-          <div className="login-prompt-modal">
-            Please log in to interact with this listing
-          </div>
-        </div>
-      )}
+          </div>      
     </div>
+
+        </div>
+        <ChatBox buyerId={buyerId} sellerId={sellerId} initialListingId={listingId} />
+        </div>
+
   );
 };
 
