@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import "../css/ChatBox.css";
 import { FaTimes, FaPaperPlane, FaCommentDots } from "react-icons/fa";
+import { BASE_URL } from "../constant_url";
 
 const ChatBox = ({ buyerId = 1, sellerId = 2 }) => {
   const [messages, setMessages] = useState([]);
@@ -8,17 +9,10 @@ const ChatBox = ({ buyerId = 1, sellerId = 2 }) => {
   const [isSending, setIsSending] = useState(false);
   const [isChatVisible, setIsChatVisible] = useState(false);
 
-  // Fetch chat history when chatbox is opened
-  useEffect(() => {
-    if (isChatVisible) {
-      fetchMessages();
-    }
-  }, [isChatVisible]);
-
-  const fetchMessages = async () => {
+  const fetchMessages = useCallback(async () => {
     try {
       const response = await fetch(
-        `http://localhost:8080/api/messages/history/${buyerId}/${sellerId}`
+        `${BASE_URL}/api/messages/history/${buyerId}/${sellerId}`
       );
       if (!response.ok) {
         throw new Error("Failed to fetch messages");
@@ -28,7 +22,13 @@ const ChatBox = ({ buyerId = 1, sellerId = 2 }) => {
     } catch (error) {
       console.error("Error fetching messages:", error);
     }
-  };
+  }, [buyerId, sellerId]); 
+
+  useEffect(() => {
+    if (isChatVisible) {
+      fetchMessages();
+    }
+  }, [isChatVisible, fetchMessages]); 
 
   const sendMessage = async () => {
     if (!newMessage.trim()) return;
@@ -37,7 +37,7 @@ const ChatBox = ({ buyerId = 1, sellerId = 2 }) => {
 
     try {
       const response = await fetch(
-        `http://localhost:8080/api/messages/send/${buyerId}/${sellerId}`,
+        `${BASE_URL}/api/messages/send/${buyerId}/${sellerId}`,
         {
           method: "POST",
           headers: {
