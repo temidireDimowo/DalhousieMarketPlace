@@ -146,7 +146,6 @@ const SharePopup = ({ onShare, listing }) => {
 const MarketplaceListing = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const [isChatOpen, setIsChatOpen] = useState(false); // ✅ Chatbox state
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [listing, setListing] = useState(null);
@@ -155,7 +154,7 @@ const MarketplaceListing = () => {
   const [error, setError] = useState(null);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
+  const [setShowLoginPrompt] = useState(false);
   const [buyerId] = useState(1);
   const [sellerId] = useState(2);
   const [listingId] = useState(123);
@@ -260,7 +259,7 @@ const MarketplaceListing = () => {
         }
       });
     };
-  }, [id, navigate]);
+  }, [id, navigate,images]);
 
   const handleLoginPrompt = () => {
     if (!isAuthenticated) {
@@ -492,10 +491,7 @@ const MarketplaceListing = () => {
                 </div>
               </div>
             </div>
-          </div>
-          
-          
-      
+          </div>      
     </div>
 
         </div>
