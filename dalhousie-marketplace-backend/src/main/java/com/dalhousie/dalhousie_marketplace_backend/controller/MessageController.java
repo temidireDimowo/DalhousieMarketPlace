@@ -16,18 +16,19 @@ public class MessageController {
     @Autowired
     private MessageService messageService;
 
-    @PostMapping("/send/{senderId}/{receiverId}")
+    @PostMapping("/send/{senderId}/{listingId}")
     public ResponseEntity<Message> sendMessage(@PathVariable Long senderId,
-                                            @PathVariable Long receiverId,
+                                             @PathVariable Long listingId,
                                             @RequestBody MessageRequest messageRequest) {
-    Message message = messageService.sendMessage(senderId, receiverId, messageRequest.getContent());
+    Message message = messageService.sendMessage(senderId, listingId, messageRequest.getContent());
     return ResponseEntity.ok(message);
 }
 
-    @GetMapping("/history/{user1Id}/{user2Id}")
+    @GetMapping("/history/{user1Id}/{user2Id}/{listingId}")
     public ResponseEntity<List<Message>> getMessageHistory(@PathVariable Long user1Id,
-                                                           @PathVariable Long user2Id) {
-        List<Message> messages = messageService.getMessageHistory(user1Id, user2Id);
+                                                           @PathVariable Long user2Id,
+                                                           @PathVariable Long listingId) {
+        List<Message> messages = messageService.getMessageHistory(user1Id, user2Id,listingId);
         return ResponseEntity.ok(messages);
     }
 }
