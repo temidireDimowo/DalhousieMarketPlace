@@ -129,9 +129,9 @@ public class MessageServiceTest {
     public void testSendMessage_CannotMessageYourself() {
         Long senderId = 91L;
         Long listingId = 1L;
-        String content = "Hey, testing myself :).";
+        String content = "Hey, I am testing messaging myself.";
 
-        mockListing.setSeller(sender); 
+        mockListing.setSeller(sender);
 
         when(listingRepository.findById(listingId)).thenReturn(Optional.of(mockListing));
 
@@ -139,7 +139,7 @@ public class MessageServiceTest {
             messageService.sendMessage(senderId, listingId, content);
         });
 
-        assertEquals("I cannot message myself :(.", exception.getMessage());
+        assertEquals("You cannot message yourself.", exception.getMessage());
 
         verify(messageRepository, never()).save(any(Message.class));
         verify(notificationRepository, never()).save(any(Notification.class));
