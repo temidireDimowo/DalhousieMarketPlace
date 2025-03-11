@@ -1,5 +1,6 @@
 package com.dalhousie.dalhousie_marketplace_backend;
 
+import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
 import com.dalhousie.dalhousie_marketplace_backend.model.Message;
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
 import com.dalhousie.dalhousie_marketplace_backend.repository.MessageRepository;
@@ -34,6 +35,7 @@ public class MessageRepositoryTest {
 
     private User sender;
     private User receiver;
+    private Listing listing;
 
     @BeforeEach
     public void setUp() {
@@ -52,18 +54,25 @@ public class MessageRepositoryTest {
         receiver.setEmail("receiver@example.com");
         receiver.setUsername("receiverUser");
         receiver.setPasswordHash("Password");
+
+
+        listing = new Listing();  
+        listing.setId(202L);
+        listing.setTitle("Test Listing");
+        listing.setSeller(receiver); 
         
     }
 
     @Test
-    public void testFindBySender_UserIdAndReceiver_UserId() {
-       
-        when(messageRepository.findBySender_UserIdAndReceiver_UserId(sender.getUserId(), receiver.getUserId()))
+    public void testFindBySenderAndReceiverAndListing() {
+        
+        when(messageRepository.findBySenderAndReceiverAndListing(sender, receiver, listing))
                 .thenReturn(Collections.emptyList());
-
-        List<Message> messages = messageRepository.findBySender_UserIdAndReceiver_UserId(sender.getUserId(), receiver.getUserId());
-
-        assertTrue(messages.isEmpty(), "The message list should be empty when no messages exist between the sender and receiver.");
-        verify(messageRepository, times(1)).findBySender_UserIdAndReceiver_UserId(sender.getUserId(), receiver.getUserId());
+    
+        
+        List<Message> messages = messageRepository.findBySenderAndReceiverAndListing(sender, receiver, listing);
+    
+        assertTrue(messages.isEmpty(), "The message list should be empty when no messages exist between the sender and receiver for a listing.");
+        verify(messageRepository, times(1)).findBySenderAndReceiverAndListing(sender, receiver, listing);
     }
 }

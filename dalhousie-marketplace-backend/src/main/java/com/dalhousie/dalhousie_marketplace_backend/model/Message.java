@@ -23,6 +23,10 @@ public class Message {
     @JoinColumn(name = "receiver_id", referencedColumnName = "user_id")
     private User receiver; 
 
+    @ManyToOne
+    @JoinColumn(name = "listing_id", referencedColumnName = "id", nullable = false)
+    private Listing listing;
+
     @Column(nullable = false)
     private String content; 
 
