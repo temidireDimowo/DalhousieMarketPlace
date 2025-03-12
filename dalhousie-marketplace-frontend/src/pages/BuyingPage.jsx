@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  LayoutGrid, FileText, Heart, User, Settings, LogOut, Bell,ShoppingBag , Moon, Sun, Search, ChevronDown, DollarSign,
+  LayoutGrid, FileText, Heart, User, Settings, LogOut, Bell, ShoppingBag, Moon, Sun, Search, ChevronDown, DollarSign,
 } from "lucide-react";
 import "../css/BuyingPage.css";
 import DalLogo from "../assets/Dalhousie Logo.svg";
@@ -9,6 +9,7 @@ import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
 import CartCounter from "../component/CartCounter";
 import PriceFilter from '../component/PriceFilter';
+import axios from 'axios';
 
 
 const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
@@ -49,7 +50,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
           const imagesData = await imagesResponse.json();
           // Find the primary image or use the first image
           const primaryImage = imagesData.find(img => img.isPrimary) || imagesData[0];
-          
+
           if (primaryImage) {
             // Fetch the actual image using the URL from the metadata
             const imageResponse = await fetch(
@@ -122,16 +123,16 @@ const ProductCard = ({ product, onToggleWishlist }) => {
     try {
       const token = localStorage.getItem('token');
       const userId = localStorage.getItem('userId');
-  
+
       if (!token || !userId) {
         navigate('/login');
         return;
       }
-  
-      const endpoint = isWishlisted 
+
+      const endpoint = isWishlisted
         ? `${BASE_URL}/api/wishlist/${userId}/items/${product.id}`
         : `${BASE_URL}/api/wishlist/${userId}/add/${product.id}`;
-      
+
       const response = await fetch(endpoint, {
         method: isWishlisted ? 'DELETE' : 'POST',
         headers: {
@@ -139,7 +140,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
           'Content-Type': 'application/json'
         }
       });
-  
+
       if (response.ok) {
         setIsWishlisted(!isWishlisted);
         onToggleWishlist(product.id);
@@ -170,24 +171,24 @@ const ProductCard = ({ product, onToggleWishlist }) => {
 
   const handleAddToCart = async () => {
     if (isAddingToCart) return;
-  
+
     try {
       setIsAddingToCart(true);
       const token = localStorage.getItem('token');
       const userId = localStorage.getItem('userId');
-  
+
       if (!token) {
         navigate('/login');
         return;
       }
-  
+
       if (!userId) {
         console.warn('User ID not found. Unable to add item to cart.');
         alert('Please login again to add items to cart.');
         navigate('/login');
         return;
       }
-  
+
       const response = await fetch(`${BASE_URL}/api/cart/${userId}/add/${product.id}?quantity=1`, {
         method: 'POST',
         headers: {
@@ -195,7 +196,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
           'Content-Type': 'application/json'
         }
       });
-  
+
       if (response.ok) {
         window.dispatchEvent(new Event('cartUpdate'));
         localStorage.setItem('cartLastUpdated', Date.now().toString());
@@ -232,7 +233,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
         <p className="product-description multi-line-description-2">{product.description}</p>
         <div className="product-price-row">
           <span className="product-price">${product.price}</span>
-          <button 
+          <button
             className={`cart-button ${isAddingToCart ? 'disabled' : ''}`}
             onClick={handleAddToCart}
             disabled={isAddingToCart}
@@ -288,14 +289,16 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => (
   </div>
 );
 
-const ProductGrid = ({ isDarkMode, searchQuery }) => { 
-  const [selectedCategory, setSelectedCategory] = useState("All");
+const ProductGrid = ({ isDarkMode, searchQuery }) => {
+  const [
+    selectedCategory, setSelectedCategory] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [priceRange, setPriceRange] = useState({ min: 0, max: Infinity });
   const navigate = useNavigate();
   const itemsPerPage = 10;
+  const [categories, setCategories] = useState([]);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -307,7 +310,7 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
         }
 
         const searchParam = searchQuery ? `?keyword=${encodeURIComponent(searchQuery)}` : "";
-        const response = await fetch(`${BASE_URL}/api/listings${searchParam}`, { 
+        const response = await fetch(`${BASE_URL}/api/listings${searchParam}`, {
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
@@ -336,30 +339,47 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
 
     fetchProducts();
   }, [navigate, searchQuery]);
+  // Fetching categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await axios.get(`${BASE_URL}/api/categories`);
+        if (response.data && Array.isArray(response.data)) {
+          // Add "All" to the beginning of the categories array
+          setCategories(["All", ...response.data.map(category => category.name)]);
+        } else {
+          console.error("Error: Categories data is missing or not an array", response.data);
+        }
+      } catch (error) {
+        console.error("Error fetching categories:", error);
+      }
+    };
 
-  const categories = [
-    "All",
-    "Electronics",
-    "Furniture",
-    "Clothing",
-    "Books",
-    "Sports",
-    "Toys",
-    "Health & Beauty",
-    "Automotive",
-    "Real Estate",
-    "Others",
-  ];
+    fetchCategories();
+  }, []);
+  // const categories = [
+  //   "All",
+  //   "Electronics",
+  //   "Furniture",
+  //   "Clothing",
+  //   "Books",
+  //   "Sports",
+  //   "Toys",
+  //   "Health & Beauty",
+  //   "Automotive",
+  //   "Real Estate",
+  //   "Others",
+  // ];
 
   const filteredProducts = products.filter((product) => {
     const categoryMatch =
       selectedCategory === "All" || product.categoryId === categories.indexOf(selectedCategory);
     const searchMatch =
-      !searchQuery || 
+      !searchQuery ||
       product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.description.toLowerCase().includes(searchQuery.toLowerCase());
     const priceMatch =
-      product.price >= priceRange.min && 
+      product.price >= priceRange.min &&
       (priceRange.max === Infinity || product.price <= priceRange.max);
 
     return categoryMatch && searchMatch && priceMatch;
@@ -405,10 +425,10 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
       <div className="product-grid">
         {filteredProducts.length > 0 ? (
           currentProducts.map((product) => (
-            <ProductCard 
-              key={product.id} 
-              product={product} 
-              onToggleWishlist={handleToggleWishlist} 
+            <ProductCard
+              key={product.id}
+              product={product}
+              onToggleWishlist={handleToggleWishlist}
             />
           ))
         ) : (
@@ -419,10 +439,10 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
       </div>
 
       {totalPages > 1 && (
-        <Pagination 
-          currentPage={currentPage} 
-          totalPages={totalPages} 
-          onPageChange={setCurrentPage} 
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
         />
       )}
     </div>
@@ -431,7 +451,7 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
 
 const BuyingPage = () => {
   const navigate = useNavigate();
-  const location = useLocation(); 
+  const location = useLocation();
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState(new URLSearchParams(location.search).get("keyword") || "");
 
@@ -467,7 +487,7 @@ const BuyingPage = () => {
 
   const handleSearchSubmit = (e) => {
     if (e.key === "Enter") {
-      navigate(`/buying?keyword=${encodeURIComponent(searchQuery)}`); 
+      navigate(`/buying?keyword=${encodeURIComponent(searchQuery)}`);
     }
   };
 

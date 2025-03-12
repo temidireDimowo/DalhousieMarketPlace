@@ -3,9 +3,10 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
-import Items from "./pages/Items";
+// import Items from "./pages/Items";
 import ResetPassword from './pages/ResetPassword';
 import Dashboard from "./pages/Dashboard";
+import SellingPage from "./pages/SellingPage";
 import BuyingPage from "./pages/BuyingPage";
 import ProfilePage from "./pages/ProfilePage";
 import Messages from "./pages/Messages";
@@ -22,10 +23,10 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/selling" element={<Items />} />
+        {/* <Route path="/selling" element={<Items />} /> */}
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        {/* <Route path="/selling" element={<SellingPage />} /> */}
+        <Route path="/selling" element={<SellingPage />} />
         <Route path="/buying" element={<BuyingPage />} />
         <Route path="/profilepage" element={<ProfilePage />} />
         <Route path="/messages" element={<Messages />} />

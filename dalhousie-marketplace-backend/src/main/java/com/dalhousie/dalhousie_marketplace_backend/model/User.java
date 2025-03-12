@@ -100,7 +100,7 @@ public class User {
         return passwordHash;
     }
 
-    public Boolean getIsVerified() {
+    public boolean isVerified() {
         return isVerified;
     }
 
