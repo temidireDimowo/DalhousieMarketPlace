@@ -4,7 +4,7 @@ import {
   LayoutGrid,
   FileText,
   Heart,
-  Star,
+  ShoppingBag,
   User,
   Settings,
   LogOut,
@@ -17,7 +17,7 @@ import DalLogo from "../assets/Dalhousie Logo.svg";
 import smillingWoman from "../assets/smillingWoman.jpg";
 import CartCounter from "../component/CartCounter";
 import { BASE_URL } from "../constant_url";
-import "../css/Items.css"
+import "../css/SellingPage.css"
 
 const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
   <button
@@ -171,17 +171,18 @@ const Items = () => {
           onClick={() => navigate("/buying")} 
         />
         <div className="items-sidebar-icons">
-          <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
-          <IconButton Icon={FileText} onClick={() => console.log("Files clicked")} />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={Star} onClick={() => console.log("Star clicked")} />
-          <IconButton Icon={User} onClick={() => navigate("/profile")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton 
-            className="items-logout-icon" 
-            Icon={LogOut} 
-            onClick={handleLogout} 
-          />
+
+          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
+                          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
+                          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
+                          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
+                          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
+                          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
+                          <IconButton 
+                            className="dashboard-logout-icon" 
+                            Icon={LogOut} 
+                            onClick={handleLogout} 
+                          />
         </div>
       </div>
 
@@ -214,7 +215,7 @@ const Items = () => {
             
             <form onSubmit={handleSubmit} className="items-form">
               <div className="items-form-group">
-                <label>Title</label>
+                <label>Title:</label>
                 <input 
                   type="text" 
                   name="title" 
@@ -225,7 +226,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Description</label>
+                <label>Description:</label>
                 <textarea 
                   name="description" 
                   value={formData.description} 
@@ -235,7 +236,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Price ($)</label>
+                <label>Price ($):</label>
                 <input 
                   type="number" 
                   name="price" 
@@ -246,7 +247,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Category</label>
+                <label>Category:</label>
                 <select 
                   name="categoryId" 
                   value={formData.categoryId} 
@@ -268,7 +269,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Product Images</label>
+                <label>Product Images:</label>
                 <input 
                   type="file" 
                   name="images" 
@@ -280,7 +281,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Purchase Date</label>
+                <label>Purchase Date:</label>
                 <input 
                   type="date" 
                   name="purchaseDate" 
@@ -291,7 +292,7 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Stock Quantity</label>
+                <label>Stock Quantity:</label>
                 <input 
                   type="number" 
                   name="quantity" 
@@ -302,8 +303,9 @@ const Items = () => {
               </div>
 
               <div className="items-form-group">
-                <label>Bidding Allowed</label>
-                <div className="items-bidding-options">
+              <div className="items-bidding-options">
+                <label>Bidding Allowed:</label>
+               
                   <label className="items-radio-option">
                     <input 
                       type="radio" 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import '../css/login.css';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { FaEye, FaEyeSlash } from "react-icons/fa";  
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { BASE_URL } from "../constant_url";
 
 axios.interceptors.request.use(
@@ -25,20 +25,26 @@ const Login = () => {
   const [showForgotPasswordPopup, setShowForgotPasswordPopup] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetMessage, setResetMessage] = useState('');
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setEmailError('');
     setPasswordError('');
+    setLoading(true);
 
     if (!email.endsWith('@dal.ca')) {
       setEmailError('NetID is required');
+      setLoading(false);
       return;
     }
 
     if (password.length < 8) {
       setPasswordError('Invalid Credentials');
+      setLoading(false);
       return;
     }
 
@@ -51,8 +57,8 @@ const Login = () => {
         { headers: { "Content-Type": "application/json" } }
       );
 
-      alert(response.data.message);
-
+      //setMessage(response.data.message);
+      setMessage(response.data.message);
       if (response.data.token && response.data.userId) {
         localStorage.setItem("token", response.data.token);
         localStorage.setItem("userId", response.data.userId);
@@ -64,7 +70,8 @@ const Login = () => {
         const userData = userResponse.data;
 
         if (!userData || userData.deleted) {
-          alert("Your account does not exist or has been deleted. Please sign up again.");
+          setMessage("Your account does not exist or has been deleted. Please sign up again.");
+          setLoading(false);
           localStorage.clear();
           navigate("/signup");
           return;
@@ -75,14 +82,17 @@ const Login = () => {
         navigate("/dashboard");
       } else {
         setPasswordError("Login failed. Please try again.");
+        setLoading(false);
       }
     } catch (error) {
       if (error.response?.status === 401) {
-        alert("Please Signup First");
+        setMessage(error.response.data.message);
         localStorage.clear();
+        setLoading(false);
         navigate("/login");
       } else {
         setPasswordError(error.response?.data?.message || "Login failed. Please try again.");
+        setLoading(false);
       }
     }
   };
@@ -169,7 +179,7 @@ const Login = () => {
                   <FaEye className="login-password-icon" onClick={() => setShowPassword(true)} />
                 )}
               </div>
-              {passwordError && <div className="error-message">{passwordError}</div>} 
+              {passwordError && <div className="error-message">{passwordError}</div>}
 
               <Link
                 onClick={() => setShowForgotPasswordPopup(true)}
@@ -178,13 +188,20 @@ const Login = () => {
                 Forgot Password?
               </Link>
 
-              <button type="submit" className="btn btn-warning">Log In</button>
+              <button type="submit" className="btn btn-warning"  disabled={loading}>{loading ? "Logging in..." : "Login"}</button>
             </div>
+            {message && (
+              <div style={{
+                color: message.includes("Please") ? "red" : "green",
+                textAlign: "center"
+              }}>
+                {message}
+              </div>
+            )}
           </form>
 
           <div className="signup-link">
-            <p>Don't have an account yet?</p>
-            <Link to="/signup" className="btn btn-primary">Create Account</Link>
+            <p>Don't have an account yet? <Link to="/signup">Sign up</Link></p>
           </div>
         </div>
       </div>

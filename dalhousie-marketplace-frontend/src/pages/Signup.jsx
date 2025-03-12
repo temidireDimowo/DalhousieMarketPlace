@@ -3,7 +3,7 @@ import axios from "axios";
 import "../css/signup.css";
 import "../css/otp.css";
 import { Link, useNavigate } from "react-router-dom";
-import { FaEye, FaEyeSlash } from "react-icons/fa";  
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { BASE_URL } from "../constant_url";
 
 const Signup = () => {
@@ -16,6 +16,8 @@ const Signup = () => {
   const [showOTPModal, setShowOTPModal] = useState(false);
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [OTPmessage, setOTPMessage] = useState("");
   const navigate = useNavigate();
 
   const handleSignup = async (e) => {
@@ -60,7 +62,7 @@ const Signup = () => {
 
     try {
       const response = await axios.post(
-        BASE_URL+"/api/auth/register",
+        BASE_URL + "/api/auth/register",
         signupData,
         {
           headers: {
@@ -71,11 +73,11 @@ const Signup = () => {
 
       if (response.status === 201) {
         setShowOTPModal(true);
-        alert("Signup successful, awaiting email verification.");
+        setMessage("Signup successful, awaiting email verification.");
       }
     } catch (error) {
       if (error.response) {
-        console.error("Signup Error:", error.response.data); 
+        console.error("Signup Error:", error.response.data);
         if (error.response.status === 409) {
           setError("Email is already in use.");
         } else {
@@ -88,37 +90,37 @@ const Signup = () => {
       setLoading(false);
     }
   };
-    
+
 
   const handleVerifyOTP = async (e) => {
     e.preventDefault();
 
     if (!otp.trim()) {
-      alert("Please enter the OTP.");
+      setOTPMessage("Please enter the OTP.");
       return;
     }
     setLoading(true);
     try {
-      const response = await axios.post(BASE_URL+"/api/auth/verify-otp", {
+      const response = await axios.post(BASE_URL + "/api/auth/verify-otp", {
         email,
         otp,
       });
 
       if (response.status === 200) {
-        alert("Email Verified Successfully. Signup complete!");
+        setOTPMessage("Email Verified Successfully. Signup complete!");
         setShowOTPModal(false);
         navigate("/login");
       }
-    }  catch (error) {
+    } catch (error) {
       if (error.response?.status === 400) {
-        alert(error.response.data || "Invalid OTP. Please try again.");
+        setOTPMessage(error.response.data || "Invalid OTP. Please try again.");
       } else if (error.response?.status === 404) {
-        alert("User or OTP not found. Please re-check.");
+        setOTPMessage("User or OTP not found. Please re-check.");
       } else {
-        alert("Error during OTP verification. Please try again.");
+        setOTPMessage("Error during OTP verification. Please try again.");
         console.error("OTP Verification Error:", error);
       }
-  
+
     } finally {
       setLoading(false);
     }
@@ -183,19 +185,24 @@ const Signup = () => {
               </div>
               {error.includes("Password") && <div className="signup-error-message">{error}</div>}
               {error && !error.includes("Full Name") && !error.includes("Banner ID") && !error.includes("NetID") && !error.includes("Password") && (
-      <div className="signup-error-message">{error}</div>
-    )}
+                <div className="signup-error-message">{error}</div>
+              )}
               <button type="submit" className="btn btn-warning" disabled={loading}>
                 {loading ? "Signing Up..." : "Sign Up"}
               </button>
             </div>
+            {message && (
+              <div style={{
+                color: message.includes("Please") ? "red" : "green",
+                textAlign: "center"
+              }}>
+                {message}
+              </div>
+            )}
           </form>
 
           <div className="signup-login">
-            <p>Already have an account?</p>
-            <Link to="/login" className="btn btn-primary">
-              Login
-            </Link>
+            <p>Already have an account?<Link to="/login">Login</Link></p>
           </div>
         </div>
       </div>
@@ -205,6 +212,14 @@ const Signup = () => {
           <div className="otp-box">
             <h2>Verify OTP</h2>
             <p>Enter the OTP sent to your email address.</p>
+            {OTPmessage && (
+              <div style={{
+                color: OTPmessage.includes("Please") ? "red" : "green",
+                textAlign: "center"
+              }}>
+                {OTPmessage}
+              </div>
+            )}
             <form onSubmit={handleVerifyOTP}>
               <input
                 type="text"
@@ -213,8 +228,8 @@ const Signup = () => {
                 onChange={(e) => setOtp(e.target.value)}
                 maxLength={6}
               />
-              <button type="submit" className="btn btn-success">
-                Verify
+              <button type="submit" className="btn btn-success"disabled={loading}>
+              {loading ? "verfying..." : "Verify"}
               </button>
             </form>
             <button

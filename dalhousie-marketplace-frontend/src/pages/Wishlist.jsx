@@ -42,7 +42,6 @@ const WishlistCard = ({ item, onRemove, onAddToCart }) => {
           return;
         }
 
-        // First, fetch the image metadata
         const imagesResponse = await fetch(
           `${BASE_URL}/api/listings/${item.listing.id}/images`,
           {
@@ -54,11 +53,9 @@ const WishlistCard = ({ item, onRemove, onAddToCart }) => {
 
         if (imagesResponse.ok) {
           const imagesData = await imagesResponse.json();
-          // Find the primary image or use the first image
           const primaryImage = imagesData.find(img => img.isPrimary) || imagesData[0];
           
           if (primaryImage) {
-            // Fetch the actual image using the URL from the metadata
             const imageResponse = await fetch(
               `${BASE_URL}${primaryImage.url}`,
               {
@@ -85,7 +82,6 @@ const WishlistCard = ({ item, onRemove, onAddToCart }) => {
 
     fetchImage();
 
-    // Cleanup function
     return () => {
       if (imageUrl) {
         URL.revokeObjectURL(imageUrl);

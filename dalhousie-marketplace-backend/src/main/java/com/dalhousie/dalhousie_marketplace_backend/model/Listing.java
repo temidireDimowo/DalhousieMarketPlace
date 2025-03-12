@@ -78,101 +78,77 @@ public class Listing {
         ACTIVE, INACTIVE, SOLD
     }
 
-    // ✅ GETTERS AND SETTERS
+
 
     public Long getId() {
         return id;
     }
-
     public void setId(Long id) {
         this.id = id;
     }
-
     public String getTitle() {
         return title;
     }
-
     public void setTitle(String title) {
         this.title = title;
     }
-
     public String getDescription() {
         return description;
     }
-
     public void setDescription(String description) {
         this.description = description;
     }
-
     public Double getPrice() {
         return price;
     }
-
     public void setPrice(Double price) {
         this.price = price;
     }
-
     public Integer getQuantity() {
         return quantity;
     }
-
     public void setQuantity(Integer quantity) {
         this.quantity = quantity;
     }
-
     public Boolean getBiddingAllowed() {
         return biddingAllowed;
     }
-
     public void setBiddingAllowed(Boolean biddingAllowed) {
         this.biddingAllowed = biddingAllowed;
     }
-
     public Double getStartingBid() {
         return startingBid;
     }
-
     public void setStartingBid(Double startingBid) {
         this.startingBid = startingBid;
     }
-
     public Long getCategoryId() {
         return categoryId;
     }
-
     public void setCategoryId(Long categoryId) {
         this.categoryId = categoryId;
     }
-
     public User getSeller() {
         return seller;
     }
-
     public void setSeller(User seller) {
         this.seller = seller;
     }
-
-
     public ListingStatus getStatus() {
         return status;
     }
-
     public void setStatus(ListingStatus status) {
         this.status = status;
     }
-
     public Integer getViews() {
         return views;
     }
-
     public void setViews(Integer views) {
         this.views = views;
     }
-
     public Date getCreatedAt() {
         return createdAt;
     }
-
     public Date getUpdatedAt() {
         return updatedAt;
     }

@@ -4,9 +4,9 @@ import {
   LayoutGrid,
   FileText,
   Heart,
-  ShoppingBag,
   User,
   Settings,
+  ShoppingBag,
   LogOut,
   Bell,
   Moon,
@@ -44,7 +44,7 @@ const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
           return;
         }
 
-        // First, fetch the image metadata
+        
         const imagesResponse = await fetch(
           `${BASE_URL}/api/listings/${item.listing.id}/images`,
           {
@@ -56,11 +56,10 @@ const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
 
         if (imagesResponse.ok) {
           const imagesData = await imagesResponse.json();
-          // Find the primary image or use the first image
+          
           const primaryImage = imagesData.find(img => img.isPrimary) || imagesData[0];
           
           if (primaryImage) {
-            // Fetch the actual image using the URL from the metadata
             const imageResponse = await fetch(
               `${BASE_URL}${primaryImage.url}`,
               {
@@ -87,7 +86,6 @@ const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
 
     fetchImage();
 
-    // Cleanup function
     return () => {
       if (imageUrl) {
         URL.revokeObjectURL(imageUrl);
@@ -274,13 +272,20 @@ const Cart = () => {
       <div className="sidebar">
         <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/dashboard")} />
         <div className="sidebar-icons">
-        <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
-          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton className="LogOut-Icon" Icon={LogOut} onClick={handleLogout} />
+
+
+
+          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
+                          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
+                          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
+                          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
+                          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
+                          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
+                          <IconButton 
+                            className="dashboard-logout-icon" 
+                            Icon={LogOut} 
+                            onClick={handleLogout} 
+                          />
         </div>
       </div>
 

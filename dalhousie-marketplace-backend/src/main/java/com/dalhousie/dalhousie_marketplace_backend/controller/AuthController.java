@@ -8,10 +8,13 @@ import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.Optional;
 import exception.UserNotFoundException;
 import java.util.Map;
@@ -26,6 +29,7 @@ public class AuthController {
     private UserRepository userRepository;
     @Autowired
     private JwtUtil jwtUtil;
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
 
     @PostMapping("/register")
@@ -37,18 +41,19 @@ public class AuthController {
         try {
             String response = userService.registerUser(user);
 
-            switch (response) {
-                case "User registered successfully":
+            return switch (response) {
+                case "User registered successfully" -> {
                     userService.generateAndSendOtp(user);
-                    return ResponseEntity.status(HttpStatus.CREATED)
+                    yield ResponseEntity.status(HttpStatus.CREATED)
                             .body("User registered successfully. Please verify your email using the OTP sent to your email.");
-                case "Email is already in use":
-                    return ResponseEntity.status(HttpStatus.CONFLICT).body("Email is already in use");
-                case "Banner ID is already in use":
-                    return ResponseEntity.status(HttpStatus.CONFLICT).body("Banner ID is already in use");
-                default:
-                    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("An error occurred during registration: " + response);
-            }
+                }
+                case "Email is already in use" ->
+                        ResponseEntity.status(HttpStatus.CONFLICT).body("Email is already in use");
+                case "Banner ID is already in use" ->
+                        ResponseEntity.status(HttpStatus.CONFLICT).body("Banner ID is already in use");
+                default ->
+                        ResponseEntity.status(HttpStatus.BAD_REQUEST).body("An error occurred during registration: " + response);
+            };
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("An error occurred during registration: " + e.getMessage());
@@ -60,18 +65,18 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, String>> loginUser(@RequestBody User user) {
-        Optional<User> authenticatedUser = userService.authenticate(user.getEmail(), user.getPasswordHash());
+        Optional<User> authenticatedUser = userService.authenticate(user.getEmail());
         Map<String, String> response = new HashMap<>();
         if (authenticatedUser.isEmpty()) {
-            response.put("message", "Invalid credentials");
+            response.put("message", "Account does not exist. Please sign up.");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
         }
-        User loggedInUser = authenticatedUser.get();
-        if (loggedInUser.getIsDeleted()) {
-            response.put("message", "Account does not exist. Please sign up.");
+    User loggedInUser = authenticatedUser.get();
+        if (!passwordEncoder.matches(user.getPasswordHash(), loggedInUser.getPasswordHash()))  {
+            response.put("message", "Please enter valid credentials");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
-        if (!loggedInUser.getIsVerified()) {
+        if (!loggedInUser.isVerified()) {
             response.put("message", "User verification is pending. Please try again.");
             return ResponseEntity.status(HttpStatus.OK).body(response);
         }
