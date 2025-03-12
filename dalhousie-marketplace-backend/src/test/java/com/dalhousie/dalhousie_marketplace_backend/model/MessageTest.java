@@ -1,7 +1,5 @@
-package com.dalhousie.dalhousie_marketplace_backend;
+package com.dalhousie.dalhousie_marketplace_backend.model;
 
-import com.dalhousie.dalhousie_marketplace_backend.model.Message;
-import com.dalhousie.dalhousie_marketplace_backend.model.User;
 import com.dalhousie.dalhousie_marketplace_backend.repository.MessageRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;

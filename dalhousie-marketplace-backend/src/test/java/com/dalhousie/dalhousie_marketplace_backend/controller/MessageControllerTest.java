@@ -1,7 +1,6 @@
-package com.dalhousie.dalhousie_marketplace_backend;
+package com.dalhousie.dalhousie_marketplace_backend.controller;
 
 import com.dalhousie.dalhousie_marketplace_backend.DTO.MessageRequest;
-import com.dalhousie.dalhousie_marketplace_backend.controller.MessageController;
 import com.dalhousie.dalhousie_marketplace_backend.model.Message;
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
 import com.dalhousie.dalhousie_marketplace_backend.service.MessageService;
