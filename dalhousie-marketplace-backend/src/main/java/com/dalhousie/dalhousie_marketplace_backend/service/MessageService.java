@@ -9,6 +9,7 @@ import com.dalhousie.dalhousie_marketplace_backend.repository.MessageRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.NotificationRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,6 +28,9 @@ public class MessageService {
 
     @Autowired
     private UserRepository userRepository; 
+
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate; 
     
     public Message sendMessage(Long senderId, Long listingId, String content) {
         User sender = userRepository.findById(senderId).orElseThrow(() -> new RuntimeException("Sender not found"));
@@ -47,7 +51,8 @@ public class MessageService {
         message.setContent(content);
         message.setListing(listing);
         messageRepository.save(message);
-
+        
+        messagingTemplate.convertAndSend("/topic/messages", message);
         createNotification(receiver.getUserId(), "New message on your listing:" + listing.getTitle());
 
         return message;    
