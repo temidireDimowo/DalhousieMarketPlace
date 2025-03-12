@@ -14,8 +14,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,6 +37,9 @@ public class MessageServiceTest {
 
     @Mock
     private ListingRepository listingRepository;
+
+    @Mock
+    private SimpMessagingTemplate messagingTemplate;
 
     @InjectMocks
     private MessageService messageService;
@@ -87,6 +93,7 @@ public class MessageServiceTest {
 
         verify(messageRepository, times(1)).save(any(Message.class));
         verify(notificationRepository, times(1)).save(any(Notification.class));
+        verify(messagingTemplate, times(1)).convertAndSend(eq("/topic/messages"), any(Message.class));
     }
 
     @Test
