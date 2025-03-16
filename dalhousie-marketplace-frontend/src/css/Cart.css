@@ -1,7 +1,7 @@
 /* Import the base styles from MarketplaceListing.css */
 @import './MarketplaceListing.css';
 
-/* Cart-specific styles */
+
 .cart-content {
   padding: 32px;
 }
@@ -193,7 +193,7 @@
   background-color: #f59e0b;
 }
 
-/* Responsive styles */
+
 @media (max-width: 1024px) {
   .cart-grid {
     grid-template-columns: 1fr;

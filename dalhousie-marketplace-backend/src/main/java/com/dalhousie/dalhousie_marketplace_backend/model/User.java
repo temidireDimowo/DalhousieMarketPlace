@@ -80,9 +80,12 @@ public class User {
         this.updatedAt = LocalDateTime.now();
     }
 
-    // ✅ GETTERS
+    // GETTERS
     public Long getUserId() {
         return userId;
+    }
+    public String getUsername() {
+        return username;
     }
 
     public String getbannerId() {
@@ -97,7 +100,7 @@ public class User {
         return passwordHash;
     }
 
-    public Boolean getIsVerified() {
+    public boolean isVerified() {
         return isVerified;
     }
 
@@ -116,8 +119,11 @@ public class User {
     public String getAccountStatus() {
         return accountStatus;
     }
+public boolean getIsDeleted(){
+        return IsDeleted;
+}
 
-    // ✅ SETTERS
+    // SETTERS
     public void setUserId(Long userId) {
         this.userId = userId;
     }
@@ -172,6 +178,12 @@ public class User {
     public void setOtpExpiry(LocalDateTime otpExpiry) {
         this.otpExpiry = otpExpiry;
     }
+    public void setIsDeleted(boolean isDeleted) {
+        this.IsDeleted = isDeleted;
+    }
+
+
+
 }
 
 

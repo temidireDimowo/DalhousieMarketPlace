@@ -4,9 +4,9 @@ import {
   LayoutGrid,
   FileText,
   Heart,
-  Star,
   User,
   Settings,
+  ShoppingBag,
   LogOut,
   Bell,
   Moon,
@@ -32,44 +32,107 @@ const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
   </button>
 );
 
-const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => (
-  <div className={`cart-item ${isDarkMode ? "dark" : ""}`}>
-    <img
-      src={item.listing.imageUrl || "/api/placeholder/400/320"}
-      alt={item.listing.title}
-      className="cart-item-image"
-    />
-    <div className="cart-item-details">
-      <h3>{item.listing.title}</h3>
-      <p className="seller">
-        Seller: {item.listing.seller.username || "Anonymous"}
-      </p>
-      <p className="condition">Condition: {item.listing.status || "N/A"}</p>
-    </div>
-    <div className="cart-item-actions">
-      <div className="quantity-controls">
+const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
+  const [imageUrl, setImageUrl] = useState(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchImage = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          navigate('/login');
+          return;
+        }
+
+
+        const imagesResponse = await fetch(
+          `${BASE_URL}/api/listings/${item.listing.id}/images`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          }
+        );
+
+        if (imagesResponse.ok) {
+          const imagesData = await imagesResponse.json();
+
+          const primaryImage = imagesData.find(img => img.isPrimary) || imagesData[0];
+
+          if (primaryImage) {
+            const imageResponse = await fetch(
+              `${BASE_URL}${primaryImage.url}`,
+              {
+                headers: {
+                  'Authorization': `Bearer ${token}`
+                }
+              }
+            );
+
+            if (imageResponse.ok) {
+              const blob = await imageResponse.blob();
+              const objectUrl = URL.createObjectURL(blob);
+              setImageUrl(objectUrl);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching image:', error);
+        if (error.response?.status === 401) {
+          navigate('/login');
+        }
+      }
+    };
+
+    fetchImage();
+
+    return () => {
+      if (imageUrl) {
+        URL.revokeObjectURL(imageUrl);
+      }
+    };
+  }, [item.listing.id, navigate, imageUrl]);
+
+  return (
+    <div className={`cart-item ${isDarkMode ? "dark" : ""}`}>
+      <img
+        src={imageUrl || "/api/placeholder/400/320"}
+        alt={item.listing.title}
+        className="cart-item-image"
+      />
+      <div className="cart-item-details">
+        <h3>{item.listing.title}</h3>
+        <p className="seller">
+          Seller: {item.listing.seller?.username || "Anonymous"}
+        </p>
+        <p className="condition">Condition: {item.listing.status || "N/A"}</p>
+      </div>
+      <div className="cart-item-actions">
+        <div className="quantity-controls">
+          <button
+            onClick={() => onUpdateQuantity(item.listing.id, item.quantity - 1)}
+          >
+            <Minus className="w-4 h-4" />
+          </button>
+          <span>{item.quantity}</span>
+          <button
+            onClick={() => onUpdateQuantity(item.listing.id, item.quantity + 1)}
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+        </div>
+        <p className="price">${(item.price * item.quantity).toFixed(2)}</p>
         <button
-          onClick={() => onUpdateQuantity(item.listing.id, item.quantity - 1)}
+          className="remove-button"
+          onClick={() => onRemove(item.listing.id)}
         >
-          <Minus className="w-4 h-4" />
-        </button>
-        <span>{item.quantity}</span>
-        <button
-          onClick={() => onUpdateQuantity(item.listing.id, item.quantity + 1)}
-        >
-          <Plus className="w-4 h-4" />
+          <Trash2 className="w-5 h-5" />
         </button>
       </div>
-      <p className="price">${(item.price * item.quantity).toFixed(2)}</p>
-      <button
-        className="remove-button"
-        onClick={() => onRemove(item.listing.id)}
-      >
-        <Trash2 className="w-5 h-5" />
-      </button>
     </div>
-  </div>
-);
+  );
+};
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -164,6 +227,7 @@ const Cart = () => {
       const userId = localStorage.getItem("userId");
 
       const response = await fetch(
+        // item.listing.id
         `${BASE_URL}/api/cart/${userId}/items/${itemListingId}`,
         {
           method: "DELETE",
@@ -193,23 +257,23 @@ const Cart = () => {
     localStorage.removeItem("userId");
     navigate("/login");
   };
-  
+
   const handleCheckout = async () => {
     if (cartData.cartItems.length === 0) {
       alert("Your cart is empty");
       return;
     }
-    
+
     try {
       setIsProcessingCheckout(true);
       const token = localStorage.getItem("token");
       const userId = localStorage.getItem("userId");
-      
+
       if (!token || !userId) {
         navigate("/login");
         return;
       }
-      
+
       // Step 1: Convert cart to order
       const orderResponse = await fetch(`${BASE_URL}/api/orders/cart/${userId}`, {
         method: "POST",
@@ -218,14 +282,14 @@ const Cart = () => {
           "Content-Type": "application/json"
         }
       });
-      
+
       if (!orderResponse.ok) {
         throw new Error("Failed to create order");
       }
-      
+
       const orderData = await orderResponse.json();
       console.log("Order created:", orderData);
-      
+
       // Step 2: Initiate payment with the new order ID
       const paymentResponse = await fetch(`${BASE_URL}/api/orders/${orderData.orderId}/pay`, {
         method: "POST",
@@ -234,21 +298,21 @@ const Cart = () => {
           "Content-Type": "application/json"
         }
       });
-      
+
       if (!paymentResponse.ok) {
         throw new Error("Failed to initiate payment");
       }
-      
+
       const paymentData = await paymentResponse.json();
       console.log("Payment initiated:", paymentData);
-      
+
       // Step 3: Redirect to the Stripe checkout URL
       if (paymentData.checkoutUrl) {
         window.location.href = paymentData.checkoutUrl;
       } else {
         throw new Error("No checkout URL received");
       }
-      
+
     } catch (err) {
       console.error("Checkout error:", err);
       alert(err.message || "Error during checkout. Please try again.");
@@ -272,23 +336,22 @@ const Cart = () => {
   return (
     <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
       <div className="sidebar">
-        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/buying")} />
-
+        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/dashboard")} />
         <div className="sidebar-icons">
-          <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
-          <IconButton
-            Icon={FileText}
-            onClick={() => console.log("Files clicked")}
-          />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={Star} onClick={() => console.log("Star clicked")} />
-          <IconButton Icon={User} onClick={() => navigate("/profile")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton
-            className="LogOut-Icon"
-            Icon={LogOut}
-            onClick={handleLogout}
-          />
+
+
+
+          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
+                          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
+                          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
+                          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
+                          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
+                          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
+                          <IconButton
+                            className="dashboard-logout-icon"
+                            Icon={LogOut}
+                            onClick={handleLogout}
+                          />
         </div>
       </div>
 
@@ -348,12 +411,16 @@ const Cart = () => {
                   <span>Subtotal</span>
                   <span>${subtotal.toFixed(2)}</span>
                 </div>
+                <div className="summary-row">
+                  <span>Tax (15%)</span>
+                  <span>${tax.toFixed(2)}</span>
+                </div>
                 <div className="summary-row total">
                   <span>Total</span>
                   <span>${total.toFixed(2)}</span>
                 </div>
-                <button 
-                  className="checkout-button" 
+                <button
+                  className="checkout-button"
                   onClick={handleCheckout}
                   disabled={isProcessingCheckout || cartData.cartItems.length === 0}
                 >

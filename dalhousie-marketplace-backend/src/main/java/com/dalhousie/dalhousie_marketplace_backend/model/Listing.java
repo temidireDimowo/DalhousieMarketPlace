@@ -50,6 +50,12 @@ public class Listing {
     @Column(nullable = false)
     private Integer views = 0;
 
+    @Column(name = "average_rating")
+    private Double averageRating;
+
+    @Column(name = "review_count")
+    private Integer reviewCount = 0;
+
     @Column(nullable = false, updatable = false)
     @Temporal(TemporalType.TIMESTAMP)
     private Date createdAt;
@@ -72,102 +78,94 @@ public class Listing {
         ACTIVE, INACTIVE, SOLD
     }
 
-    // ✅ GETTERS AND SETTERS
+
 
     public Long getId() {
         return id;
     }
-
     public void setId(Long id) {
         this.id = id;
     }
-
     public String getTitle() {
         return title;
     }
-
     public void setTitle(String title) {
         this.title = title;
     }
-
     public String getDescription() {
         return description;
     }
-
     public void setDescription(String description) {
         this.description = description;
     }
-
     public Double getPrice() {
         return price;
     }
-
     public void setPrice(Double price) {
         this.price = price;
     }
-
     public Integer getQuantity() {
         return quantity;
     }
-
     public void setQuantity(Integer quantity) {
         this.quantity = quantity;
     }
-
     public Boolean getBiddingAllowed() {
         return biddingAllowed;
     }
-
     public void setBiddingAllowed(Boolean biddingAllowed) {
         this.biddingAllowed = biddingAllowed;
     }
-
     public Double getStartingBid() {
         return startingBid;
     }
-
     public void setStartingBid(Double startingBid) {
         this.startingBid = startingBid;
     }
-
     public Long getCategoryId() {
         return categoryId;
     }
-
     public void setCategoryId(Long categoryId) {
         this.categoryId = categoryId;
     }
-
     public User getSeller() {
         return seller;
     }
-
     public void setSeller(User seller) {
         this.seller = seller;
     }
-
-
     public ListingStatus getStatus() {
         return status;
     }
-
     public void setStatus(ListingStatus status) {
         this.status = status;
     }
-
     public Integer getViews() {
         return views;
     }
-
     public void setViews(Integer views) {
         this.views = views;
     }
-
     public Date getCreatedAt() {
         return createdAt;
     }
-
     public Date getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Double getAverageRating() {
+        return averageRating;
+    }
+
+    public void setAverageRating(Double averageRating) {
+        this.averageRating = averageRating;
+    }
+
+    public Integer getReviewCount() {
+        return reviewCount;
+    }
+
+    public void setReviewCount(Integer reviewCount) {
+        this.reviewCount = reviewCount;
     }
 }
