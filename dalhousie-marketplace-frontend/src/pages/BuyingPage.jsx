@@ -5,6 +5,7 @@ import {
   FileText,
   Heart,
   Star,
+  ShoppingBag,
   User,
   Settings,
   LogOut,

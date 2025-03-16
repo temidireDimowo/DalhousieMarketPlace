@@ -411,10 +411,6 @@ const Cart = () => {
                   <span>Subtotal</span>
                   <span>${subtotal.toFixed(2)}</span>
                 </div>
-                <div className="summary-row">
-                  <span>Tax (15%)</span>
-                  <span>${tax.toFixed(2)}</span>
-                </div>
                 <div className="summary-row total">
                   <span>Total</span>
                   <span>${total.toFixed(2)}</span>
