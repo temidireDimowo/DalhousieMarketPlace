@@ -15,6 +15,7 @@ import {
   Trash2,
   Plus,
   Minus,
+  Receipt,
 } from "lucide-react";
 import "../css/Cart.css";
 import DalLogo from "../assets/Dalhousie Logo.svg";
@@ -44,7 +45,7 @@ const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
           return;
         }
 
-        
+
         const imagesResponse = await fetch(
           `${BASE_URL}/api/listings/${item.listing.id}/images`,
           {
@@ -56,9 +57,9 @@ const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
 
         if (imagesResponse.ok) {
           const imagesData = await imagesResponse.json();
-          
+
           const primaryImage = imagesData.find(img => img.isPrimary) || imagesData[0];
-          
+
           if (primaryImage) {
             const imageResponse = await fetch(
               `${BASE_URL}${primaryImage.url}`,
@@ -144,6 +145,7 @@ const Cart = () => {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
 
   const fetchCartItems = useCallback(async () => {
     try {
@@ -225,6 +227,7 @@ const Cart = () => {
       const userId = localStorage.getItem("userId");
 
       const response = await fetch(
+        // item.listing.id
         `${BASE_URL}/api/cart/${userId}/items/${itemListingId}`,
         {
           method: "DELETE",
@@ -255,6 +258,73 @@ const Cart = () => {
     navigate("/login");
   };
 
+  const handleCheckout = async () => {
+    if (cartData.cartItems.length === 0) {
+      alert("Your cart is empty");
+      return;
+    }
+
+    try {
+      setIsProcessingCheckout(true);
+      const token = localStorage.getItem("token");
+      const userId = localStorage.getItem("userId");
+
+      if (!token || !userId) {
+        navigate("/login");
+        return;
+      }
+
+      // Step 1: Convert cart to order
+      const orderResponse = await fetch(`${BASE_URL}/api/orders/cart/${userId}`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        }
+      });
+
+      if (!orderResponse.ok) {
+        throw new Error("Failed to create order");
+      }
+
+      const orderData = await orderResponse.json();
+      console.log("Order created:", orderData);
+
+      // Step 2: Initiate payment with the new order ID
+      const paymentResponse = await fetch(`${BASE_URL}/api/orders/${orderData.orderId}/pay`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        }
+      });
+
+      if (!paymentResponse.ok) {
+        throw new Error("Failed to initiate payment");
+      }
+
+      const paymentData = await paymentResponse.json();
+      console.log("Payment initiated:", paymentData);
+
+      // Step 3: Redirect to the Stripe checkout URL
+      if (paymentData.checkoutUrl) {
+        window.location.href = paymentData.checkoutUrl;
+      } else {
+        throw new Error("No checkout URL received");
+      }
+
+    } catch (err) {
+      console.error("Checkout error:", err);
+      alert(err.message || "Error during checkout. Please try again.");
+    } finally {
+      setIsProcessingCheckout(false);
+    }
+  };
+
+  const subtotal = cartData.totalPrice || 0;
+  // Removed tax calculation
+  const total = subtotal; // Total is now just the subtotal
+
   if (loading) {
     return <div>Loading cart...</div>;
   }
@@ -262,10 +332,6 @@ const Cart = () => {
   if (error) {
     return <div className="error-message">{error}</div>;
   }
-
-  const subtotal = cartData.totalPrice || 0;
-  const tax = subtotal * 0.15;
-  const total = subtotal + tax;
 
   return (
     <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
@@ -281,10 +347,10 @@ const Cart = () => {
                           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
                           <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
                           <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-                          <IconButton 
-                            className="dashboard-logout-icon" 
-                            Icon={LogOut} 
-                            onClick={handleLogout} 
+                          <IconButton
+                            className="dashboard-logout-icon"
+                            Icon={LogOut}
+                            onClick={handleLogout}
                           />
         </div>
       </div>
@@ -300,8 +366,19 @@ const Cart = () => {
             <Search className="search-icon" />
           </div>
           <div className="top-bar-icons">
-            <CartCounter onClick={() => navigate("/cart")} />
-            <IconButton Icon={Bell} onClick={() => navigate("/notifications")} />
+            <CartCounter
+              onClick={() => navigate("/cart")}
+              onCartUpdate={(count) => console.log("Cart updated:", count)}
+            />
+            <IconButton
+              Icon={Receipt}
+              onClick={() => navigate("/orders")}
+              title="Orders & Receipts"
+            />
+            <IconButton
+              Icon={Bell}
+              onClick={() => console.log("Notifications clicked")}
+            />
             <IconButton
               Icon={isDarkMode ? Sun : Moon}
               onClick={() => setIsDarkMode(!isDarkMode)}
@@ -334,15 +411,17 @@ const Cart = () => {
                   <span>Subtotal</span>
                   <span>${subtotal.toFixed(2)}</span>
                 </div>
-                <div className="summary-row">
-                  <span>Tax (15%)</span>
-                  <span>${tax.toFixed(2)}</span>
-                </div>
                 <div className="summary-row total">
                   <span>Total</span>
                   <span>${total.toFixed(2)}</span>
                 </div>
-                <button className="checkout-button">Proceed to Checkout</button>
+                <button
+                  className="checkout-button"
+                  onClick={handleCheckout}
+                  disabled={isProcessingCheckout || cartData.cartItems.length === 0}
+                >
+                  {isProcessingCheckout ? "Processing..." : "Proceed to Checkout"}
+                </button>
               </div>
             </div>
           </div>
