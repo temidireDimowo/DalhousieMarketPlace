@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import ReviewComponent from "../component/ReviewComponent";
 import {
-  LayoutGrid, FileText, Heart, User, Settings, LogOut, ShoppingCart, ShoppingBag,
+  LayoutGrid, FileText, Heart, Star, User, Settings, LogOut, ShoppingCart,
   Bell, Moon, Sun, Search, Share2, ArrowLeft, ArrowRight, X, Twitter,
   Send, Link, Share
 } from "lucide-react";
@@ -146,6 +145,7 @@ const SharePopup = ({ onShare, listing }) => {
 const MarketplaceListing = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [message, setMessage] = useState("");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [listing, setListing] = useState(null);
@@ -308,6 +308,41 @@ const MarketplaceListing = () => {
     }
   };
 
+  const handleSendMessage = async () => {
+    if (!isAuthenticated) {
+      handleLoginPrompt();
+      return;
+    }
+
+    if (!message.trim()) {
+      alert("Please enter a message");
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch(`${BASE_URL}/api/messages/send`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          listingId: id,
+          message: message.trim(),
+        }),
+      });
+
+      if (response.ok) {
+        alert("Message sent successfully!");
+        setMessage("");
+      }
+    } catch (error) {
+      console.error("Error sending message:", error);
+      alert("Failed to send message. Please try again.");
+    }
+  };
+
   const handleAddToCart = async () => {
     if (!isAuthenticated) {
       handleLoginPrompt();
@@ -364,14 +399,14 @@ const MarketplaceListing = () => {
           src={DalLogo}
           alt="Logo"
           className="logo"
-          onClick={() => navigate("/dashboard")}
+          onClick={() => navigate("/buying")}
         />
         <div className="sidebar-icons">
-        <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
-          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
+          <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
+          <IconButton Icon={FileText} onClick={() => navigate("/listings")} />
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
+          <IconButton Icon={Star} onClick={() => navigate("/favorites")} />
+          <IconButton Icon={User} onClick={() => navigate("/profile")} />
           <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
           <IconButton
             className="LogOut-Icon"
@@ -468,23 +503,50 @@ const MarketplaceListing = () => {
                     <p>{listing.description}</p>
                   </div>
                 </div>
-                <div className="seller-info-container">
-  <div className="seller-info">
-    <img src={smillingWoman} alt="Seller" className="seller-image" />
-    <div>
-      <h3>{listing.sellerName || "Anonymous"}</h3>
-      <div className="seller-joined">
-        Seller since {new Date(listing.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-      </div>
-    </div>
-  </div>
-</div>
 
-<ReviewComponent 
-  listingId={id}
-  isAuthenticated={isAuthenticated}
-  handleLoginPrompt={handleLoginPrompt}
-/>
+                <div className="message-form">
+                  <div className="seller-info">
+                    <img src={smillingWoman} alt="Seller" className="seller-image" />
+                    <div>
+                      <h3>{listing.sellerName || "Anonymous"}</h3>
+                      <div className="rating">
+                        <div className="stars">
+                          {[1, 2, 3].map((n) => (
+                            <span key={n} className="star filled">★</span>
+                          ))}
+                          {[4, 5].map((n) => (
+                            <span key={n} className="star">★</span>
+                          ))}
+                        </div>
+                        <span className="rating-count">(10)</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="message-section">
+                    <span>Send seller a message</span>
+                    {isAuthenticated ? (
+                      <>
+                        <textarea
+                          placeholder="Hi, is this available?"
+                          value={message}
+                          onChange={(e) => setMessage(e.target.value)}
+                        />
+                        <button
+                          className="send-button"
+                          onClick={handleSendMessage}
+                          disabled={!message.trim()}
+                        >
+                          Send
+                        </button>
+                      </>
+                    ) : (
+                      <div className="login-prompt">
+                        Please log in to send messages to the seller
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

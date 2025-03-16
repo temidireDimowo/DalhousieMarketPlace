@@ -270,7 +270,7 @@ const Cart = () => {
   return (
     <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
       <div className="sidebar">
-        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/dashboard")} />
+        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/buying")} />
         <div className="sidebar-icons">
 
 

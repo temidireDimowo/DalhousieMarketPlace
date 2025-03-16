@@ -41,10 +41,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/login", "/api/auth/register",
                                 "/api/auth/verify-otp", "/api/auth/forgot-password",
-                                "/api/auth/reset-password", "/webhook").permitAll()
-                        .requestMatchers("/api/cart/**").authenticated()
-                        .requestMatchers("/api/reviews/**").authenticated()
-                        .requestMatchers("/api/reviews/listing/**").permitAll() // Allow public access to listing reviews
+                                "/api/auth/reset-password", "/webhook").permitAll().requestMatchers("/api/cart/**").authenticated()
                         .anyRequest().permitAll()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
