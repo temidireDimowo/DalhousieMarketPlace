@@ -23,6 +23,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Tests the payment service functionality including checkout session creation,
+ * payment processing, and handling of Stripe payment intents.
+ */
 @ExtendWith(MockitoExtension.class)
 public class PaymentServiceTest {
 
@@ -35,67 +39,74 @@ public class PaymentServiceTest {
     @InjectMocks
     private PaymentService paymentService;
 
+    /**
+     * Sets up the test environment by configuring the test Stripe API key
+     * using reflection to inject into the payment service.
+     */
     @BeforeEach
     public void setup() {
-        // Set the private fields using reflection
         ReflectionTestUtils.setField(paymentService, "stripeApiKey", "test_stripe_api_key");
     }
 
+    /**
+     * Tests successful creation of a Stripe checkout session with mocked
+     * Session and PaymentIntent objects. Verifies the URL is returned and
+     * payment record is created in the database.
+     * @return void
+     * @throws Exception if Stripe API call fails
+     */
     @Test
     public void testCreateCheckoutSession_Success() throws Exception {
-        // Arrange
         Order order = new Order();
         order.setOrderId(1L);
         order.setTotalPrice(new BigDecimal("100.00"));
         order.setOrderStatus(OrderStatus.PENDING);
-
-        // Mock the payment save operation to return a valid Payment object
         Payment savedPayment = new Payment();
         savedPayment.setId(1L);
         savedPayment.setOrderId(1L);
         savedPayment.setStripePaymentIntentId("pi_test_intent");
         when(paymentRepository.save(any(Payment.class))).thenReturn(savedPayment);
 
-        // Use MockedStatic to mock the static Stripe Session.create method
         try (MockedStatic<Session> mockedSession = Mockito.mockStatic(Session.class)) {
-            // Create a mock Session object
             Session mockSession = Mockito.mock(Session.class);
             when(mockSession.getUrl()).thenReturn("https://checkout.stripe.com/test-session");
             when(mockSession.getPaymentIntent()).thenReturn("pi_test_intent");
 
-            // Configure the static method to return our mock
-            // Specify the exact parameter type for Session.create to resolve ambiguity
+
             mockedSession.when(() -> Session.create(any(SessionCreateParams.class))).thenReturn(mockSession);
 
-            // Mock PaymentIntent retrieval
+
             try (MockedStatic<PaymentIntent> mockedPaymentIntent = Mockito.mockStatic(PaymentIntent.class)) {
                 PaymentIntent mockPaymentIntent = Mockito.mock(PaymentIntent.class);
                 when(mockPaymentIntent.getId()).thenReturn("pi_test_intent");
 
                 mockedPaymentIntent.when(() -> PaymentIntent.retrieve(anyString())).thenReturn(mockPaymentIntent);
 
-                // Act
+
                 String checkoutUrl = paymentService.createCheckoutSession(order);
 
-                // Assert
+
                 assertNotNull(checkoutUrl);
                 assertEquals("https://checkout.stripe.com/test-session", checkoutUrl);
 
-                // Verify that the payment record was created
+
                 verify(paymentRepository, times(1)).save(any(Payment.class));
             }
         }
     }
 
+    /**
+     * Tests handling of successful payment when payment record already exists.
+     * Verifies status updates to COMPLETED, transaction ID is set, and order
+     * status is updated accordingly.
+     * @return void
+     */
     @Test
     public void testHandleSuccessfulPayment_ExistingPayment() {
-        // Arrange
         Payment payment = new Payment();
         payment.setOrderId(1L);
         payment.setPaymentStatus(Payment.PaymentStatus.PENDING);
         payment.setCreatedAt(LocalDateTime.now());
-
-        // Create a basic mock PaymentIntent with minimal necessary setup
         PaymentIntent paymentIntent = Mockito.mock(PaymentIntent.class);
         lenient().when(paymentIntent.getId()).thenReturn("pi_test_intent");
         lenient().when(paymentIntent.getLatestCharge()).thenReturn("ch_test_charge");
@@ -108,29 +119,34 @@ public class PaymentServiceTest {
         order.setOrderStatus(OrderStatus.PENDING);
         when(orderService.getOrderById(1L)).thenReturn(order);
 
-        // Mock the repository save to return the payment
+
         when(paymentRepository.save(any(Payment.class))).thenReturn(payment);
 
-        // Act
+
         paymentService.handleSuccessfulPayment(paymentIntent);
 
-        // Assert
+
         assertEquals(Payment.PaymentStatus.COMPLETED, payment.getPaymentStatus());
         assertEquals("ch_test_charge", payment.getTransactionId());
         assertNotNull(payment.getUpdatedAt());
 
-        // Verify the order status was updated
+
         verify(orderService, times(1)).updateOrder(any(Order.class));
     }
 
+    /**
+     * Tests handling of successful payment when no payment record exists yet.
+     * Verifies a new payment is created with correct order ID and amount,
+     * and order status is properly updated.
+     * @return void
+     */
     @Test
     public void testHandleSuccessfulPayment_NewPayment() {
-        // Arrange
         PaymentIntent paymentIntent = Mockito.mock(PaymentIntent.class);
         when(paymentIntent.getId()).thenReturn("pi_test_intent");
         when(paymentIntent.getLatestCharge()).thenReturn("ch_test_charge");
         when(paymentIntent.getDescription()).thenReturn("Order #1");
-        when(paymentIntent.getAmount()).thenReturn(10000L); // $100.00 in cents
+        when(paymentIntent.getAmount()).thenReturn(10000L);
 
         when(paymentRepository.findByStripePaymentIntentId("pi_test_intent")).thenReturn(Optional.empty());
 
@@ -139,26 +155,24 @@ public class PaymentServiceTest {
         order.setOrderStatus(OrderStatus.PENDING);
         when(orderService.getOrderById(1L)).thenReturn(order);
 
-        // Mock the repository save to capture what's being saved
-        // We're using an Answer to capture the actual value being saved
+
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> {
             Payment savedPayment = invocation.getArgument(0);
-            // Return the same payment object that was passed in
+
             return savedPayment;
         });
 
-        // Act
+
         paymentService.handleSuccessfulPayment(paymentIntent);
 
-        // Assert
-        // Verify a new payment was created and saved
+
         ArgumentCaptor<Payment> paymentCaptor = ArgumentCaptor.forClass(Payment.class);
         verify(paymentRepository).save(paymentCaptor.capture());
 
         Payment capturedPayment = paymentCaptor.getValue();
         assertEquals(1L, capturedPayment.getOrderId());
 
-        // Instead of comparing exact BigDecimal values, we'll check if the value is approximately 100
+
         assertTrue(capturedPayment.getAmount().doubleValue() >= 99.99 &&
                         capturedPayment.getAmount().doubleValue() <= 100.01,
                 "Amount should be approximately 100");
@@ -167,20 +181,23 @@ public class PaymentServiceTest {
         verify(orderService, times(1)).updateOrder(any(Order.class));
     }
 
+    /**
+     * Tests handling of failed payment for existing payment record.
+     * Verifies status updates to FAILED, failure reason is recorded,
+     * and order status is updated appropriately.
+     * @return void
+     */
     @Test
     public void testHandleFailedPayment_ExistingPayment() {
-        // Arrange
         Payment payment = new Payment();
         payment.setOrderId(1L);
         payment.setPaymentStatus(Payment.PaymentStatus.PENDING);
         payment.setCreatedAt(LocalDateTime.now());
-
-        // Create a simple mocked PaymentIntent
         PaymentIntent paymentIntent = Mockito.mock(PaymentIntent.class);
         lenient().when(paymentIntent.getId()).thenReturn("pi_test_intent");
         lenient().when(paymentIntent.getDescription()).thenReturn("Order #1");
 
-        // Create a StripeError instance
+
         StripeError stripeError = Mockito.mock(StripeError.class);
         when(stripeError.getMessage()).thenReturn("Your card was declined");
         when(paymentIntent.getLastPaymentError()).thenReturn(stripeError);
@@ -192,24 +209,29 @@ public class PaymentServiceTest {
         order.setOrderStatus(OrderStatus.PENDING);
         when(orderService.getOrderById(1L)).thenReturn(order);
 
-        // Mock the repository save to return the updated payment
+
         when(paymentRepository.save(any(Payment.class))).thenReturn(payment);
 
         // Act
         paymentService.handleFailedPayment(paymentIntent);
 
-        // Assert
+
         assertEquals(Payment.PaymentStatus.FAILED, payment.getPaymentStatus());
         assertEquals("Your card was declined", payment.getFailureReason());
         assertNotNull(payment.getUpdatedAt());
 
-        // Verify the order status was updated to CANCELLED
+
         verify(orderService, times(1)).updateOrder(any(Order.class));
     }
 
+    /**
+     * Tests payment creation/update when a payment with matching intent ID exists.
+     * Verifies the existing payment is found and updated correctly without
+     * creating a duplicate record.
+     * @return void
+     */
     @Test
     public void testCreateOrUpdatePaymentFromIntent_ExistingPaymentByIntentId() {
-        // Arrange
         Payment existingPayment = new Payment();
         existingPayment.setId(1L);
         existingPayment.setStripePaymentIntentId("pi_test_intent");
@@ -219,11 +241,11 @@ public class PaymentServiceTest {
         PaymentIntent paymentIntent = Mockito.mock(PaymentIntent.class);
         lenient().when(paymentIntent.getId()).thenReturn("pi_test_intent");
         lenient().when(paymentIntent.getDescription()).thenReturn("Order #1");
-        lenient().when(paymentIntent.getAmount()).thenReturn(10000L); // $100.00 in cents
+        lenient().when(paymentIntent.getAmount()).thenReturn(10000L);
 
         when(paymentRepository.findByStripePaymentIntentId("pi_test_intent")).thenReturn(Optional.of(existingPayment));
 
-        // Mock the repository save to return the updated payment
+
         when(paymentRepository.save(any(Payment.class))).thenReturn(existingPayment);
 
         // Act
@@ -234,13 +256,18 @@ public class PaymentServiceTest {
         assertEquals(existingPayment.getId(), result.getId());
         assertEquals(1L, result.getOrderId());
 
-        // Verify the payment was saved
+
         verify(paymentRepository, times(1)).save(existingPayment);
     }
 
+    /**
+     * Tests payment update when payment exists for the order but with different intent ID.
+     * Verifies the existing payment is found by order ID and updated with
+     * the new payment intent information.
+     * @return void
+     */
     @Test
     public void testCreateOrUpdatePaymentFromIntent_ExistingPaymentByOrderId() {
-        // Arrange
         Payment existingPayment = new Payment();
         existingPayment.setId(1L);
         existingPayment.setStripePaymentIntentId("pi_old_intent");
@@ -251,7 +278,7 @@ public class PaymentServiceTest {
         PaymentIntent paymentIntent = Mockito.mock(PaymentIntent.class);
         lenient().when(paymentIntent.getId()).thenReturn("pi_new_intent");
         lenient().when(paymentIntent.getDescription()).thenReturn("Order #1");
-        lenient().when(paymentIntent.getAmount()).thenReturn(10000L); // $100.00 in cents
+        lenient().when(paymentIntent.getAmount()).thenReturn(10000L);
 
         when(paymentRepository.findByStripePaymentIntentId("pi_new_intent")).thenReturn(Optional.empty());
         when(paymentRepository.findByOrderId(1L)).thenReturn(Optional.of(existingPayment));
@@ -267,22 +294,27 @@ public class PaymentServiceTest {
         assertEquals(existingPayment.getId(), result.getId());
         assertEquals("pi_new_intent", result.getStripePaymentIntentId());
 
-        // Verify the payment was updated
+
         verify(paymentRepository, times(1)).save(existingPayment);
     }
 
+    /**
+     * Tests creating a completely new payment when no matching records exist.
+     * Verifies a new payment is properly created with correct payment intent ID,
+     * order ID, and payment details.
+     * @return void
+     */
     @Test
     public void testCreateOrUpdatePaymentFromIntent_NewPayment() {
-        // Arrange
         PaymentIntent paymentIntent = Mockito.mock(PaymentIntent.class);
         lenient().when(paymentIntent.getId()).thenReturn("pi_test_intent");
         lenient().when(paymentIntent.getDescription()).thenReturn("Order #1");
-        lenient().when(paymentIntent.getAmount()).thenReturn(10000L); // $100.00 in cents
+        lenient().when(paymentIntent.getAmount()).thenReturn(10000L);
 
         when(paymentRepository.findByStripePaymentIntentId("pi_test_intent")).thenReturn(Optional.empty());
         when(paymentRepository.findByOrderId(1L)).thenReturn(Optional.empty());
 
-        // Create a Payment to be returned by the mock
+
         Payment newPayment = new Payment();
         newPayment.setId(1L);
         newPayment.setStripePaymentIntentId("pi_test_intent");
@@ -304,7 +336,7 @@ public class PaymentServiceTest {
         assertEquals("pi_test_intent", result.getStripePaymentIntentId());
         assertEquals(1L, result.getOrderId());
 
-        // Verify a new payment was saved
+
         verify(paymentRepository, times(1)).save(any(Payment.class));
     }
 }
