@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   LayoutGrid,
@@ -27,7 +27,10 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
-  ChevronsRight
+  ChevronsRight,
+  ShoppingBag,
+  Package,
+  ExternalLink
 } from "lucide-react";
 import "../css/Orders.css";
 import DalLogo from "../assets/Dalhousie Logo.svg";
@@ -65,6 +68,11 @@ const StatusIcon = ({ status }) => {
 
 const OrderItem = ({ order, isDarkMode }) => {
   const [isHovered, setIsHovered] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [orderItems, setOrderItems] = useState([]);
+  const [loadingItems, setLoadingItems] = useState(false);
+  const [error, setError] = useState(null);
+  const navigate = useNavigate();
   
   const formatDate = (dateString) => {
     const date = new Date(dateString);
@@ -88,16 +96,58 @@ const OrderItem = ({ order, isDarkMode }) => {
     }
   };
 
+  const fetchOrderItems = async () => {
+    setLoadingItems(true);
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      const response = await fetch(`${BASE_URL}/api/orders/${order.orderId}/items`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch order items');
+      }
+
+      const data = await response.json();
+      setOrderItems(data);
+    } catch (err) {
+      console.error('Error fetching order items:', err);
+      setError(err.message || 'Failed to load order items');
+    } finally {
+      setLoadingItems(false);
+    }
+  };
+
+  const handleExpand = () => {
+    const newExpandedState = !isExpanded;
+    setIsExpanded(newExpandedState);
+    
+    if (newExpandedState && orderItems.length === 0) {
+      fetchOrderItems();
+    }
+  };
+
   const handleDownloadReceipt = (e) => {
     e.stopPropagation();
-    alert(`Receipt for Order #${order.orderId} will be downloaded`);
-    // In a real implementation, you would call an API endpoint to generate and download a receipt
+    
+    if (order.receiptUrl) {
+      // Open receipt URL in a new tab
+      window.open(order.receiptUrl, '_blank');
+    } else {
+      alert("Receipt not available for this order");
+    }
   };
 
   const handleViewDetails = (e) => {
     e.stopPropagation();
-    alert(`Viewing details for Order #${order.orderId}`);
-    // In a real implementation, you would navigate to a detailed view of the order
+    handleExpand();
   };
   
   return (
@@ -106,7 +156,7 @@ const OrderItem = ({ order, isDarkMode }) => {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="order-header">
+      <div className="order-header" onClick={handleExpand}>
         <div className="order-basic-info">
           <h3>Order #{order.orderId}</h3>
           <p>Placed: {formatDate(order.createdAt || new Date())}</p>
@@ -117,10 +167,17 @@ const OrderItem = ({ order, isDarkMode }) => {
             <StatusIcon status={order.status} />
             {order.status}
           </span>
+          <button 
+            onClick={handleExpand}
+            className="expand-button"
+            aria-label={isExpanded ? "Collapse order details" : "Expand order details"}
+          >
+            {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
         </div>
       </div>
       
-      {isHovered && (
+      {(isHovered || isExpanded) && (
         <div className="order-details">
           <div className="order-actions">
             <button 
@@ -128,14 +185,16 @@ const OrderItem = ({ order, isDarkMode }) => {
               onClick={handleViewDetails}
             >
               <Eye size={16} />
-              View Details
+              {isExpanded ? "Hide Details" : "View Details"}
             </button>
             <button 
               className="order-action-btn" 
               onClick={handleDownloadReceipt}
+              disabled={!order.receiptUrl}
+              title={order.receiptUrl ? "View Receipt" : "Receipt not available"}
             >
-              <Download size={16} />
-              Download Receipt
+              {order.receiptUrl ? <ExternalLink size={16} /> : <Download size={16} />}
+              {order.receiptUrl ? "View Receipt" : "Receipt N/A"}
             </button>
           </div>
           
@@ -150,18 +209,46 @@ const OrderItem = ({ order, isDarkMode }) => {
             </div>
           </div>
           
-          <h4>Order Items:</h4>
-          {order.items && order.items.length > 0 ? (
-            <div className="order-items-list">
-              {order.items.map((item, idx) => (
-                <div key={idx} className="order-item-entry">
-                  <span>{item.title || 'Product'} × {item.quantity || 1}</span>
-                  <span>${((item.price || 0) * (item.quantity || 1)).toFixed(2)}</span>
+          {isExpanded && (
+            <div className="expanded-order-content">
+              <h4>Order Items:</h4>
+              {loadingItems ? (
+                <div className="order-items-loading">
+                  <div className="loading-spinner-small"></div>
+                  <span>Loading order items...</span>
                 </div>
-              ))}
+              ) : error ? (
+                <div className="order-items-error">
+                  <AlertCircle size={16} />
+                  <span>{error}</span>
+                </div>
+              ) : orderItems.length > 0 ? (
+                <div className="order-items-detailed">
+                  {orderItems.map((item) => (
+                    <div key={item.orderItemId} className="order-item-detailed">
+                      <div className="order-item-image-placeholder">
+                        <Package size={24} />
+                      </div>
+                      <div className="order-item-info">
+                        <h5 className="order-item-title" onClick={() => navigate(`/listing/${item.listing.id}`)}>
+                          {item.listing.title}
+                        </h5>
+                        <p className="order-item-desc">{item.listing.description}</p>
+                        <div className="order-item-meta">
+                          <span>Seller: {item.listing.seller.username}</span>
+                          <span>Quantity: {item.quantity}</span>
+                        </div>
+                      </div>
+                      <div className="order-item-price">
+                        ${(item.price * item.quantity).toFixed(2)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="no-items-message">Item details not available</p>
+              )}
             </div>
-          ) : (
-            <p className="no-items-message">Item details not available</p>
           )}
         </div>
       )}
@@ -431,7 +518,7 @@ const Orders = () => {
             currency: latestPayment.currency,
             paymentMethod: latestPayment.paymentMethod,
             paymentId: latestPayment.paymentId,
-            items: [] // We would need to fetch items in a separate API call
+            receiptUrl: latestPayment.receiptUrl // Include the receipt URL
           };
         });
         
@@ -595,14 +682,14 @@ const Orders = () => {
   return (
     <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
       <div className="sidebar">
-        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/buying")} />
+        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/dashboard")} />
 
         <div className="sidebar-icons">
-          <IconButton Icon={LayoutGrid} onClick={() => navigate("/")} />
-          <IconButton Icon={FileText} onClick={() => console.log("Files clicked")} />
+          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
+          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
+          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={Star} onClick={() => console.log("Star clicked")} />
-          <IconButton Icon={User} onClick={() => navigate("/profile")} />
+          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
           <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
           <IconButton className="LogOut-Icon" Icon={LogOut} onClick={handleLogout} />
         </div>
@@ -682,12 +769,12 @@ const Orders = () => {
                   title="Advanced Filters"
                 >
                   <Filter size={16} />
-                  {showFilterOptions ? 'Hide Filters' : 'Show Filters'}
+                  {showFilterOptions ?  'Show Filters': 'Hide Filters'}
                 </button>
               </div>
             </div>
             
-            {showFilterOptions && (
+            {!showFilterOptions && (
               <div className="advanced-filters">
                 <div className="filter-section">
                   <h3><Calendar size={16} /> Date Range</h3>

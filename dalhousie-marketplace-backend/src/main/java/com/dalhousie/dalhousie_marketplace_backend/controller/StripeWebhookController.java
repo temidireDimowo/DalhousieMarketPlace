@@ -15,6 +15,10 @@ import com.stripe.exception.StripeException;
 import com.stripe.net.Webhook;
 import com.dalhousie.dalhousie_marketplace_backend.service.PaymentService;
 import com.dalhousie.dalhousie_marketplace_backend.repository.PaymentRepository;
+import com.dalhousie.dalhousie_marketplace_backend.model.Payment;
+
+import java.util.Map;
+import java.util.Optional;
 
 @RestController
 public class StripeWebhookController {
@@ -216,10 +220,45 @@ public class StripeWebhookController {
                     }
                     break;
 
+                ////
                 case "charge.updated":
                     logger.info("Processing charge.updated event");
-                    // For charge.updated events, we can extract the payment intent ID and update the payment
                     Charge updatedCharge = (Charge) stripeObject;
+                    logger.info("Charge updated for ID: {}", updatedCharge.getId());
+
+                    // Check if receipt_url is in the previous_attributes
+                    if (event.getData() != null && event.getData().getPreviousAttributes() != null) {
+                        Map<String, Object> previousAttributes = event.getData().getPreviousAttributes();
+                        if (previousAttributes.containsKey("receipt_url")) {
+                            logger.info("Receipt URL has been updated");
+
+                            // Get the new receipt URL
+                            String receiptUrl = updatedCharge.getReceiptUrl();
+                            String paymentIntentId = updatedCharge.getPaymentIntent();
+
+                            if (paymentIntentId != null && receiptUrl != null) {
+                                Optional<Payment> payment = paymentRepository.findByStripePaymentIntentId(paymentIntentId);
+
+                                if (payment.isPresent()) {
+                                    logger.info("Updating receipt URL for payment intent: {}", paymentIntentId);
+                                    Payment paymentEntity = payment.get();
+                                    paymentEntity.setReceiptUrl(receiptUrl);
+                                    paymentRepository.save(paymentEntity);
+                                    logger.info("Successfully updated receipt URL for payment ID: {}", paymentEntity.getId());
+                                } else {
+                                    logger.warn("No payment found for payment intent: {}", paymentIntentId);
+                                }
+                            }
+                        } else {
+                            // Forward to service method for general charge updates
+                            paymentService.handleChargeUpdate(updatedCharge);
+                        }
+                    } else {
+                        // Forward to service method for general charge updates
+                        paymentService.handleChargeUpdate(updatedCharge);
+                    }
+
+                    // Rest of the charge.updated handling remains the same
                     if (updatedCharge.getPaymentIntent() != null) {
                         logger.info("Charge updated for Payment Intent ID: {}", updatedCharge.getPaymentIntent());
                         // Get the full payment intent to process it

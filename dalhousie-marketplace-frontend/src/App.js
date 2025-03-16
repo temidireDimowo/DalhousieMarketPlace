@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
-// import Items from "./pages/Items";
+import Items from "./pages/Items";
 import ResetPassword from './pages/ResetPassword';
 import Dashboard from "./pages/Dashboard";
 import SellingPage from "./pages/SellingPage";
@@ -14,7 +14,9 @@ import Wishlist from "./pages/Wishlist";
 import Notifications from "./pages/Notifications";
 import MarketplaceListing from "./pages/MarketplaceListing";
 import Cart from "./pages/Cart";
-import Orders from "./pages/Orders"; // Add this import
+import Orders from "./pages/Orders";
+import PaymentSuccess from "./pages/PaymentSuccess";
+import PaymentCancelled from "./pages/PaymentCancelled";
 
 function App() {
   return (
@@ -23,7 +25,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/login" element={<Login />} />
-        {/* <Route path="/selling" element={<Items />} /> */}
+        <Route path="/sellItems" element={<Items />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/selling" element={<SellingPage />} />
@@ -34,7 +36,9 @@ function App() {
         <Route path="/notifications" element={<Notifications />} /> 
         <Route path="/listing/:id" element={<MarketplaceListing />} />
         <Route path="/cart" element={<Cart />} />
-        <Route path="/orders" element={<Orders />} /> {/* Add this new route */}
+        <Route path="/orders" element={<Orders />} />
+        <Route path="/payment/success" element={<PaymentSuccess />} />
+        <Route path="/payment/cancel" element={<PaymentCancelled />} />
       </Routes>
     </Router>
   );

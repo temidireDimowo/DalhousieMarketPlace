@@ -6,7 +6,7 @@ import com.dalhousie.dalhousie_marketplace_backend.service.OrderService;
 import com.dalhousie.dalhousie_marketplace_backend.service.PaymentService;
 import com.dalhousie.dalhousie_marketplace_backend.repository.PaymentRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.OrderRepository;
-import com.dalhousie.dalhousie_marketplace_backend.util.JwtAuthUtils;
+import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import com.stripe.exception.StripeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,7 +40,7 @@ public class PaymentController {
     private OrderRepository orderRepository;
 
     @Autowired
-    private JwtAuthUtils jwtAuthUtils;
+    private JwtUtil jwtUtil;
 
     @PostMapping("/{orderId}/pay")
     public ResponseEntity<?> createCheckoutSession(@PathVariable Long orderId) {
@@ -100,8 +100,21 @@ public class PaymentController {
                         .body(Map.of("error", "Order not found"));
             }
 
-            Map<String, String> response = new HashMap<>();
+            // Get payment details including receipt URL
+            Optional<Payment> paymentOpt = paymentRepository.findByOrderId(orderId);
+            Map<String, Object> response = new HashMap<>();
+
             response.put("orderStatus", order.getOrderStatus().toString());
+
+            if (paymentOpt.isPresent()) {
+                Payment payment = paymentOpt.get();
+                response.put("paymentStatus", payment.getPaymentStatus().toString());
+
+                // Include receipt URL if available
+                if (payment.getReceiptUrl() != null && !payment.getReceiptUrl().isEmpty()) {
+                    response.put("receiptUrl", payment.getReceiptUrl());
+                }
+            }
 
             logger.info("Successfully retrieved payment status for order: {}", orderId);
             return ResponseEntity.ok(response);
@@ -116,8 +129,7 @@ public class PaymentController {
     @GetMapping("/payments/{paymentIntentId}/status")
     public ResponseEntity<?> getPaymentIntentStatus(@PathVariable String paymentIntentId) {
         try {
-            // Using the autowired repository instance (this.paymentRepository)
-            Optional<Payment> paymentOpt = this.paymentRepository.findByStripePaymentIntentId(paymentIntentId);
+            Optional<Payment> paymentOpt = paymentRepository.findByStripePaymentIntentId(paymentIntentId);
 
             if (paymentOpt.isPresent()) {
                 Payment payment = paymentOpt.get();
@@ -126,6 +138,11 @@ public class PaymentController {
                 response.put("orderId", payment.getOrderId());
                 response.put("amount", payment.getAmount());
                 response.put("updatedAt", payment.getUpdatedAt());
+
+                // Include receipt URL if available
+                if (payment.getReceiptUrl() != null && !payment.getReceiptUrl().isEmpty()) {
+                    response.put("receiptUrl", payment.getReceiptUrl());
+                }
 
                 return ResponseEntity.ok(response);
             } else {
@@ -146,7 +163,7 @@ public class PaymentController {
 
             // Extract token and verify user access
             String token = authHeader.substring(7); // Remove "Bearer " prefix
-            if (!jwtAuthUtils.validateUserAccess(token, userId)) {
+            if (!jwtUtil.validateUserAccess(token, userId)) {
                 logger.warn("Unauthorized access attempt to payment history for user: {}", userId);
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("error", "You don't have permission to access this user's payment history"));
@@ -185,6 +202,11 @@ public class PaymentController {
                         paymentData.put("paymentMethod", payment.getPaymentMethod());
                         paymentData.put("createdAt", payment.getCreatedAt());
                         paymentData.put("updatedAt", payment.getUpdatedAt());
+
+                        // Include receipt URL if available
+                        if (payment.getReceiptUrl() != null && !payment.getReceiptUrl().isEmpty()) {
+                            paymentData.put("receiptUrl", payment.getReceiptUrl());
+                        }
 
                         // Add order status if order is available
                         if (order != null) {

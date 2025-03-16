@@ -6,6 +6,7 @@ import com.dalhousie.dalhousie_marketplace_backend.model.Payment;
 import com.dalhousie.dalhousie_marketplace_backend.repository.PaymentRepository;
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;
+import com.stripe.model.Charge;
 import com.stripe.model.PaymentIntent;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.checkout.SessionCreateParams;
@@ -104,6 +105,64 @@ public class PaymentService {
     }
 
     @Transactional
+    public void handleChargeUpdate(Charge charge) {
+        try {
+            logger.info("Processing charge update with ID: {}", charge.getId());
+
+            // Find payment by payment intent ID
+            String paymentIntentId = charge.getPaymentIntent();
+            if (paymentIntentId == null) {
+                logger.warn("Charge has no associated payment intent ID: {}", charge.getId());
+                return;
+            }
+
+            Optional<Payment> paymentOpt = paymentRepository.findByStripePaymentIntentId(paymentIntentId);
+
+            if (paymentOpt.isPresent()) {
+                Payment payment = paymentOpt.get();
+                boolean updated = false;
+
+                // Update receipt URL if it exists in the charge
+                String receiptUrl = charge.getReceiptUrl();
+                if (receiptUrl != null && (payment.getReceiptUrl() == null || !payment.getReceiptUrl().equals(receiptUrl))) {
+                    logger.info("Updating receipt URL for payment: {}", payment.getId());
+                    payment.setReceiptUrl(receiptUrl);
+                    updated = true;
+                }
+
+                // Update transaction ID if not already set
+                if (payment.getTransactionId() == null && charge.getId() != null) {
+                    payment.setTransactionId(charge.getId());
+                    updated = true;
+                }
+
+                // Update payment status based on charge status
+                if ("succeeded".equals(charge.getStatus()) && payment.getPaymentStatus() != Payment.PaymentStatus.COMPLETED) {
+                    payment.setPaymentStatus(Payment.PaymentStatus.COMPLETED);
+                    payment.setUpdatedAt(LocalDateTime.now());
+
+                    Order order = orderService.getOrderById(payment.getOrderId());
+                    order.setOrderStatus(OrderStatus.COMPLETED);
+                    orderService.updateOrder(order);
+
+                    logger.info("Updated payment status to COMPLETED for payment: {}", payment.getId());
+                    updated = true;
+                }
+
+                if (updated) {
+                    paymentRepository.save(payment);
+                    logger.info("Saved updated payment: {}", payment.getId());
+                }
+            } else {
+                logger.warn("No payment found for payment intent: {}", paymentIntentId);
+            }
+        } catch (Exception e) {
+            logger.error("Error processing charge update: {}", e.getMessage(), e);
+            throw new RuntimeException("Error processing charge update: " + e.getMessage());
+        }
+    }
+
+    @Transactional
     public void handleSuccessfulPayment(PaymentIntent paymentIntent) {
         try {
             logger.info("Processing successful payment with intent ID: {}", paymentIntent.getId());
@@ -123,6 +182,18 @@ public class PaymentService {
                     if (chargeId != null) {
                         payment.setTransactionId(chargeId);
                         logger.info("Updated transaction ID: {}", chargeId);
+
+                        // Retrieve the charge to get the receipt URL
+                        try {
+                            Stripe.apiKey = stripeApiKey;
+                            Charge charge = Charge.retrieve(chargeId);
+                            if (charge.getReceiptUrl() != null) {
+                                payment.setReceiptUrl(charge.getReceiptUrl());
+                                logger.info("Updated receipt URL: {}", charge.getReceiptUrl());
+                            }
+                        } catch (Exception e) {
+                            logger.warn("Could not retrieve charge for receipt URL: {}", e.getMessage());
+                        }
                     }
 
                     paymentRepository.save(payment);
@@ -169,8 +240,20 @@ public class PaymentService {
                 fallbackPayment.setCreatedAt(LocalDateTime.now());
                 fallbackPayment.setUpdatedAt(LocalDateTime.now());
 
+                // Try to get receipt URL from the charge
                 if (paymentIntent.getLatestCharge() != null) {
                     fallbackPayment.setTransactionId(paymentIntent.getLatestCharge());
+
+                    try {
+                        Stripe.apiKey = stripeApiKey;
+                        Charge charge = Charge.retrieve(paymentIntent.getLatestCharge());
+                        if (charge.getReceiptUrl() != null) {
+                            fallbackPayment.setReceiptUrl(charge.getReceiptUrl());
+                            logger.info("Set receipt URL for fallback payment: {}", charge.getReceiptUrl());
+                        }
+                    } catch (Exception e) {
+                        logger.warn("Could not retrieve charge for receipt URL: {}", e.getMessage());
+                    }
                 }
 
                 paymentRepository.save(fallbackPayment);
@@ -293,11 +376,30 @@ public class PaymentService {
             if (existingByIntentId.isPresent()) {
                 // If we found a record by the payment intent ID, make sure it has the order ID
                 Payment payment = existingByIntentId.get();
+                boolean updated = false;
+
                 if (payment.getOrderId() == null) {
                     payment.setOrderId(orderId);
+                    updated = true;
                     logger.info("Updated order ID for existing payment record with payment intent ID: {}",
                             paymentIntent.getId());
                 }
+
+                // If there's a charge, try to update the receipt URL
+                if (paymentIntent.getLatestCharge() != null && (payment.getReceiptUrl() == null || payment.getReceiptUrl().isEmpty())) {
+                    try {
+                        Stripe.apiKey = stripeApiKey;
+                        Charge charge = Charge.retrieve(paymentIntent.getLatestCharge());
+                        if (charge.getReceiptUrl() != null) {
+                            payment.setReceiptUrl(charge.getReceiptUrl());
+                            updated = true;
+                            logger.info("Updated receipt URL from charge: {}", charge.getReceiptUrl());
+                        }
+                    } catch (Exception e) {
+                        logger.warn("Could not retrieve charge for receipt URL: {}", e.getMessage());
+                    }
+                }
+
                 payment.setUpdatedAt(LocalDateTime.now());
                 return paymentRepository.save(payment);
             } else if (existingByOrderId.isPresent()) {
@@ -307,6 +409,21 @@ public class PaymentService {
                 logger.info("Updating payment record for order ID: {} from intent ID: {} to: {}",
                         orderId, payment.getStripePaymentIntentId(), paymentIntent.getId());
                 payment.setStripePaymentIntentId(paymentIntent.getId());
+
+                // If there's a charge, try to update the receipt URL
+                if (paymentIntent.getLatestCharge() != null && (payment.getReceiptUrl() == null || payment.getReceiptUrl().isEmpty())) {
+                    try {
+                        Stripe.apiKey = stripeApiKey;
+                        Charge charge = Charge.retrieve(paymentIntent.getLatestCharge());
+                        if (charge.getReceiptUrl() != null) {
+                            payment.setReceiptUrl(charge.getReceiptUrl());
+                            logger.info("Updated receipt URL from charge: {}", charge.getReceiptUrl());
+                        }
+                    } catch (Exception e) {
+                        logger.warn("Could not retrieve charge for receipt URL: {}", e.getMessage());
+                    }
+                }
+
                 payment.setUpdatedAt(LocalDateTime.now());
                 return paymentRepository.save(payment);
             } else {
@@ -320,6 +437,20 @@ public class PaymentService {
                 newPayment.setAmount(BigDecimal.valueOf(paymentIntent.getAmount()).divide(BigDecimal.valueOf(100)));
                 newPayment.setCreatedAt(LocalDateTime.now());
                 newPayment.setUpdatedAt(LocalDateTime.now());
+
+                // If there's a charge, try to get the receipt URL
+                if (paymentIntent.getLatestCharge() != null) {
+                    try {
+                        Stripe.apiKey = stripeApiKey;
+                        Charge charge = Charge.retrieve(paymentIntent.getLatestCharge());
+                        if (charge.getReceiptUrl() != null) {
+                            newPayment.setReceiptUrl(charge.getReceiptUrl());
+                            logger.info("Set receipt URL for new payment: {}", charge.getReceiptUrl());
+                        }
+                    } catch (Exception e) {
+                        logger.warn("Could not retrieve charge for receipt URL: {}", e.getMessage());
+                    }
+                }
 
                 logger.info("Created new payment record for order ID: {} with payment intent ID: {}",
                         orderId, paymentIntent.getId());
