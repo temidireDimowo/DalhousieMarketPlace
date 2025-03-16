@@ -84,7 +84,7 @@ const PaymentSuccess = () => {
       } catch (err) {
         console.error("Error fetching order details:", err);
         // Don't immediately show error - we can still show a success page
-        // setError(err.message || "An error occurred");
+        setError(err.message || "An error occurred");
       } finally {
         setLoading(false);
       }
