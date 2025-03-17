@@ -37,5 +37,5 @@ class WebSocketService {
   }
 }
 
-// ✅ Correct Export (Ensures Singleton Pattern)
-export default new WebSocketService();
+const webSocketServiceInstance = new WebSocketService();
+export default webSocketServiceInstance;

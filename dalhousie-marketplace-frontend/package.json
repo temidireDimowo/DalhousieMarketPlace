@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
+    "@stomp/stompjs": "^6.1.2",
     "autoprefixer": "^10.4.20",
     "axios": "^1.7.9",
     "bootstrap": "^5.3.3",
@@ -16,7 +17,6 @@
     "react-router-dom": "^7.1.4",
     "react-scripts": "^5.0.1",
     "sockjs-client": "^1.6.1",
-    "@stomp/stompjs": "^6.1.2",
     "tailwindcss": "^4.0.7"
   },
   "scripts": {

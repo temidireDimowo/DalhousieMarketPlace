@@ -1,36 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  LayoutGrid,
-  FileText,
   Heart,
-  User,
-  Settings,
-  LogOut,
-  Bell,
-  ShoppingBag,
-  Moon,
-  Sun,
-  Search,
   ChevronDown,
   DollarSign,
 } from "lucide-react";
 import "../css/BuyingPage.css";
-import DalLogo from "../assets/Dalhousie Logo.svg";
-import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
-import CartCounter from "../component/CartCounter";
 import PriceFilter from "../component/PriceFilter";
 import axios from "axios";
-
-const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
-  <button
-    onClick={onClick}
-    className={`icon-button ${darkModeIcon ? "dark-mode-icon" : ""}`}
-  >
-    <Icon className="icon" />
-  </button>
-);
 
 const ProductCard = ({ product, onToggleWishlist }) => {
   const [isWishlisted, setIsWishlisted] = useState(false);
@@ -499,7 +477,7 @@ const ProductGrid = ({ searchQuery }) => {
 const BuyingPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  // const [isDarkMode, setIsDarkMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState(
     new URLSearchParams(location.search).get("keyword") || ""
   );
@@ -511,10 +489,10 @@ const BuyingPage = () => {
       return;
     }
 
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)"
-    ).matches;
-    setIsDarkMode(prefersDark);
+    // const prefersDark = window.matchMedia(
+    //   "(prefers-color-scheme: dark)"
+    // ).matches;
+    // setIsDarkMode(prefersDark);
   }, [navigate]);
 
   useEffect(() => {

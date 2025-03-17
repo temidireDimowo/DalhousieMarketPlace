@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import ReviewComponent from "../component/ReviewComponent";
 import {
   Heart,ShoppingCart,
-  Share2, ArrowLeft, ArrowRight, X, Twitter,ShoppingBag,
+  Share2, ArrowLeft, ArrowRight, X, Twitter,
   Send, Link, Share
 } from "lucide-react";
 import "../css/MarketplaceListing.css";

@@ -12,7 +12,7 @@ import BuyingPage from "./pages/BuyingPage";
 import ProfilePage from "./pages/ProfilePage";
 import Messages from "./pages/Messages";
 import Wishlist from "./pages/Wishlist";
-import Notifications from "./pages/Notifications";
+// import Notifications from "./pages/Notifications";
 import MarketplaceListing from "./pages/MarketplaceListing";
 import Cart from "./pages/Cart";
 import Orders from "./pages/Orders";
