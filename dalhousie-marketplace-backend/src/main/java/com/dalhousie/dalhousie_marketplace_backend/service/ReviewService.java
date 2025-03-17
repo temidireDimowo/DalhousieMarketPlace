@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -182,14 +181,16 @@ public class ReviewService {
      * Get the average rating for a listing
      */
     public Double getAverageRatingForListing(Long listingId) {
-        return reviewRepository.getAverageRatingForListing(listingId);
+        Double average = reviewRepository.getAverageRatingForListing(listingId);
+        return average != null ? average : 0.0;
     }
 
     /**
      * Get the number of reviews for a listing
      */
     public Long getReviewCountForListing(Long listingId) {
-        return reviewRepository.getReviewCountForListing(listingId);
+        Long count = reviewRepository.getReviewCountForListing(listingId);
+        return count != null ? count : 0L;
     }
 
     /**
@@ -207,14 +208,19 @@ public class ReviewService {
         List<ReviewResponse> reviewResponses = new ArrayList<>();
 
         for (Review review : reviews) {
-            User user = userRepository.findById(review.getUserId())
-                    .orElse(null);
+            try {
+                User user = userRepository.findById(review.getUserId())
+                        .orElse(null);
 
-            Listing listing = listingRepository.findById(review.getListingId())
-                    .orElse(null);
+                Listing listing = listingRepository.findById(review.getListingId())
+                        .orElse(null);
 
-            if (user != null && listing != null) {
-                reviewResponses.add(buildReviewResponse(review, user, listing));
+                if (user != null && listing != null) {
+                    reviewResponses.add(buildReviewResponse(review, user, listing));
+                }
+            } catch (Exception e) {
+                // Log and skip problematic reviews
+                System.err.println("Error processing review: " + review.getReviewId() + " - " + e.getMessage());
             }
         }
 
@@ -222,13 +228,33 @@ public class ReviewService {
     }
 
     /**
+     * Get order items that are eligible for review
+     */
+    public List<Long> getEligibleOrderItemsForReview(Long userId) {
+        // Get all order items for the user
+        List<OrderItem> userOrderItems = orderItemRepository.findByUserId(userId);
+
+        return userOrderItems.stream()
+                .filter(item -> item.getOrder().getOrderStatus() == com.dalhousie.dalhousie_marketplace_backend.model.OrderStatus.COMPLETED)
+                .filter(item -> !reviewRepository.existsByUserIdAndOrderItemId(userId, item.getOrderItemId()))
+                .map(OrderItem::getOrderItemId)
+                .collect(Collectors.toList());
+    }
+
+    /**
      * Helper method to build a ReviewResponse from a Review entity
      */
-    private ReviewResponse buildReviewResponse(Review review, User user, Listing listing) {
+    public ReviewResponse buildReviewResponse(Review review, User user, Listing listing) {
         ReviewResponse response = new ReviewResponse();
         response.setReviewId(review.getReviewId());
         response.setUserId(user.getUserId());
+
+        // Set username based on your User model
+        // If your User class has getUsername()
         response.setUsername(user.getUsername());
+        // If your User class has getName() instead, use this:
+        // response.setUsername(user.getName());
+
         response.setListingId(listing.getId());
         response.setListingTitle(listing.getTitle());
         response.setRating(review.getRating());
@@ -254,18 +280,5 @@ public class ReviewService {
                 averageRating != null ? averageRating : 0.0,
                 reviewCount != null ? reviewCount.intValue() : 0
         );
-    }
-
-    public List<Long> getEligibleOrderItemsForReview(Long userId) {
-        // This query would find all order items from completed orders that the user hasn't reviewed yet
-        // Implementation depends on your database structure and relationships
-
-        // For now, a simplified approach
-        List<OrderItem> userOrderItems = orderItemRepository.findByUserId(userId);
-
-        return userOrderItems.stream()
-                .filter(item -> !reviewRepository.existsByUserIdAndOrderItemId(userId, item.getOrderItemId()))
-                .map(OrderItem::getOrderItemId)
-                .collect(Collectors.toList());
     }
 }

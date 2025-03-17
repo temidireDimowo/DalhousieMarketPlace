@@ -30,7 +30,7 @@ public class OrderItemService {
      * Get all order items for a specific user
      */
     public List<OrderItem> getOrderItemsByUserId(Long userId) {
-        // Use the new repository method for efficiency
+        // Use the repository method for efficiency
         return orderItemRepository.findByUserId(userId);
     }
 

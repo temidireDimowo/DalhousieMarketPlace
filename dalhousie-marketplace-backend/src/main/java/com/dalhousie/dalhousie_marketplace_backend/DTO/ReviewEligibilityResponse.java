@@ -1,6 +1,5 @@
 package com.dalhousie.dalhousie_marketplace_backend.DTO;
 
-import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
 import java.util.List;
 
 public class ReviewEligibilityResponse {
