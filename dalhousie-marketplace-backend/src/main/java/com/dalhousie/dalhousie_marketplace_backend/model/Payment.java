@@ -1,8 +1,6 @@
 package com.dalhousie.dalhousie_marketplace_backend.model;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -11,6 +9,7 @@ import java.time.LocalDateTime;
 public class Payment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "payment_id")
     private Long id;
 
     @Column(name = "order_id", nullable = false)
@@ -39,6 +38,9 @@ public class Payment {
     @Column(name = "failure_reason")
     private String failureReason;
 
+    @Column(name = "receipt_url")
+    private String receiptUrl;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -61,7 +63,7 @@ public class Payment {
     }
 
     public enum PaymentStatus {
-        PENDING, PROCESSING, COMPLETED, FAILED, REFUNDED
+        PENDING, COMPLETED, FAILED, REFUNDED
     }
 
     // Getters
@@ -99,6 +101,10 @@ public class Payment {
 
     public String getFailureReason() {
         return failureReason;
+    }
+
+    public String getReceiptUrl() {
+        return receiptUrl;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -144,6 +150,10 @@ public class Payment {
 
     public void setFailureReason(String failureReason) {
         this.failureReason = failureReason;
+    }
+
+    public void setReceiptUrl(String receiptUrl) {
+        this.receiptUrl = receiptUrl;
     }
 
     public void setCreatedAt(LocalDateTime createdAt) {

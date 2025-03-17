@@ -74,6 +74,10 @@ public class JwtUtil {
         String usernameFromToken = extractUsername(token);
         return (usernameFromToken.equals(username) && !isTokenExpired(token));
     }
+    public boolean validateUserAccess(String token, Long userId) {
+        Long userIdFromToken = extractUserId(token);
+        return (userIdFromToken.equals(userId) && !isTokenExpired(token));
+    }
 
     private boolean isTokenExpired(String token) {
         Date expiration = extractExpiration(token);
@@ -115,5 +119,7 @@ public class JwtUtil {
                 .map(User::getUserId)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + username));
     }
+
+
 }
 
