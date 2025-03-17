@@ -48,11 +48,11 @@ public class MessageServiceTest {
 
         sender = new User();
         sender.setUserId(91L);
-        sender.setUsername("sender");
+        sender.setusername("sender");
 
         receiver = new User();
         receiver.setUserId(105L);
-        receiver.setUsername("receiver");
+        receiver.setusername("receiver");
 
         mockListing = new Listing();
         mockListing.setId(1L);

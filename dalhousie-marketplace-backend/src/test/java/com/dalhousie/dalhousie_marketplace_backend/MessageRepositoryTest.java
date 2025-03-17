@@ -45,14 +45,14 @@ public class MessageRepositoryTest {
         sender.setUserId(91L);
         sender.setbannerId("banner123");
         sender.setEmail("sender@example.com");
-        sender.setUsername("senderUser");
+        sender.setusername("senderUser");
         sender.setPasswordHash("Password");
 
         receiver = new User();
         receiver.setUserId(105L);
         receiver.setbannerId("banner456");
         receiver.setEmail("receiver@example.com");
-        receiver.setUsername("receiverUser");
+        receiver.setusername("receiverUser");
         receiver.setPasswordHash("Password");
 
 

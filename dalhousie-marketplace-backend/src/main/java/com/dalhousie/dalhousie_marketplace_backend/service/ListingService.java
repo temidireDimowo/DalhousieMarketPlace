@@ -1,10 +1,8 @@
+
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
-import com.dalhousie.dalhousie_marketplace_backend.model.User;
+import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
-import com.dalhousie.dalhousie_marketplace_backend.model.Category;
-import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
-import com.dalhousie.dalhousie_marketplace_backend.model.ListingImage;
 import com.dalhousie.dalhousie_marketplace_backend.repository.CategoryRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingImageRepository;
@@ -36,6 +34,9 @@ public class ListingService {
     @Autowired
     private ListingImageRepository listingImageRepository;
 
+    @Autowired
+    private NotificationService notificationService;
+
     @Transactional(readOnly = true)
     public List<Listing> getAllListings() {
         return listingRepository.findAll();
@@ -43,14 +44,14 @@ public class ListingService {
 
     @Transactional(readOnly = true)
     public List<Listing> searchListings(String keyword) {
-        if (keyword == null || keyword.trim().isEmpty()) {
-            return listingRepository.findAll();
-        }
-        return listingRepository.searchByKeyword(keyword.trim());
+    if (keyword == null || keyword.trim().isEmpty()) {
+        return listingRepository.findAll();
     }
+    return listingRepository.searchByKeyword(keyword.trim());
+}
 
     public Listing createListing(Listing listing, String sellerEmail, MultipartFile[] images) throws IOException {
-
+       
         if (listing.getCategoryId() == null || listing.getCategoryId() <= 0) {
             throw new IllegalArgumentException("Category ID is required and must be valid.");
         }
@@ -58,7 +59,7 @@ public class ListingService {
         if (!category.isPresent()) {
             throw new RuntimeException("Category with ID " + listing.getCategoryId() + " does not exist.");
         }
-
+    
 
         User seller = userRepository.findByEmail(sellerEmail)
                 .orElseThrow(() -> new RuntimeException("User with email " + sellerEmail + " not found"));
@@ -67,25 +68,38 @@ public class ListingService {
         if (!seller.isVerified()) {
             throw new RuntimeException("User is not verified. Please verify your email before posting.");
         }
-
+    
         // Associate seller with listing
         listing.setSeller(seller);
         Listing savedListing = listingRepository.save(listing);
+        notifyUsersAboutNewListing(savedListing, seller);
 
-        // Save multiple images
         if (images != null && images.length > 0) {
             boolean isFirstImage = true;
             for (MultipartFile image : images) {
                 if (!image.isEmpty()) {
                     listingImageService.saveImage(savedListing.getId(), image, seller.getUserId(), isFirstImage);
-                    isFirstImage = false;
+                    isFirstImage = false;  
                 }
             }
         }
-
+    
         return savedListing;
     }
+    private void notifyUsersAboutNewListing(Listing listing, User seller) {
+        List<User> usersToNotify = userRepository.findAll();
 
+        for (User user : usersToNotify) {
+            if (!user.equals(seller)) { // Don't notify the seller themselves
+                notificationService.sendNotification(
+                        user,
+                        NotificationType.ITEM,
+                        "New post: " + listing.getTitle()
+
+                );
+            }
+        }
+    }
     @Transactional(readOnly = true)
     public Listing getListingById(Long id) {
         Listing listing = listingRepository.findById(id)

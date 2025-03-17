@@ -43,12 +43,12 @@ public class MessageControllerTest {
 
         sender = new User();
         sender.setUserId(1L);
-        sender.setUsername("senderUser");
+        sender.setusername("senderUser");
         sender.setEmail("sender@dal.ca");
 
         receiver = new User();
         receiver.setUserId(2L);
-        receiver.setUsername("receiverUser");
+        receiver.setusername("receiverUser");
         receiver.setEmail("receiver@dal.ca");
     }
 

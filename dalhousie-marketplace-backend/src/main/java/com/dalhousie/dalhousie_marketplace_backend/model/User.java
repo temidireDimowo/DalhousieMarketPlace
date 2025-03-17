@@ -131,6 +131,9 @@ public boolean getIsDeleted(){
     public void setbannerId(String bannerId) {
         this.bannerId = bannerId;
     }
+    public void setusername(String username) {
+        this.username = username;
+    }
 
     public void setEmail(String email) {
         this.email = email;
@@ -181,7 +184,6 @@ public boolean getIsDeleted(){
     public void setIsDeleted(boolean isDeleted) {
         this.IsDeleted = isDeleted;
     }
-
 
 
 }
