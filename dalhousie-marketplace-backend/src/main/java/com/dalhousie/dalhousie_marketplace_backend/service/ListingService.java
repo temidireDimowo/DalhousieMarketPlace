@@ -62,9 +62,9 @@ public class ListingService {
 
         User seller = userRepository.findByEmail(sellerEmail)
                 .orElseThrow(() -> new RuntimeException("User with email " + sellerEmail + " not found"));
-
-
-        if (!seller.getIsVerified()) {
+    
+        
+        if (!seller.isVerified()) {
             throw new RuntimeException("User is not verified. Please verify your email before posting.");
         }
 

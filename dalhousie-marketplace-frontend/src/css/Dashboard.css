@@ -1,4 +1,4 @@
-/* Base Layout Styles */
+
 .dashboard-app-container {
   min-height: 100vh;
   background-color: #f5f5f5;
@@ -11,7 +11,7 @@
   color: #fff;
 }
 
-/* Sidebar Styles */
+
 .dashboard-sidebar {
   position: fixed;
   display: flex;
@@ -50,7 +50,7 @@
   margin-bottom: 24px;
 }
 
-/* Icon Button Styles */
+
 .dashboard-icon-button {
   padding: 8px;
   border-radius: 8px;
@@ -94,7 +94,7 @@
   color: #eab308;
 }
 
-/* Main Content Styles */
+
 .dashboard-main-content {
   margin-left: 80px;
   min-height: 100vh;
@@ -102,7 +102,7 @@
   position: relative;
 }
 
-/* Top Bar Styles */
+
 .dashboard-top-bar {
   display: flex;
   justify-content: space-between;
@@ -121,7 +121,7 @@
   border-bottom-color: #374151;
 }
 
-/* Search Container Styles */
+
 .dashboard-search-container {
   position: relative;
 }
@@ -155,7 +155,7 @@
   color: #9ca3af;
 }
 
-/* Top Bar Icons Styles */
+
 .dashboard-top-bar-icons {
   display: flex;
   align-items: center;
@@ -170,14 +170,13 @@
   cursor: pointer;
 }
 
-/* Content Wrapper */
 .dashboard-content-wrapper {
   padding: 20px;
   max-width: 1920px;
   margin: 0 auto;
 }
 
-/* Welcome Section */
+
 .dashboard-welcome-section {
   text-align: center;
   padding: 40px 20px;
@@ -211,12 +210,12 @@
   color: #9ca3af;
 }
 
-/* Trending Section */
+
 .dashboard-trending-section {
   margin-top: 20px;
 }
 
-/* Responsive Styles */
+
 @media (max-width: 1024px) {
   .dashboard-search-input {
     width: 200px;

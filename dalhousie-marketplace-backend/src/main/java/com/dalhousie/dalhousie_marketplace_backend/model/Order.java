@@ -39,7 +39,7 @@ public class Order {
         this.orderDate = LocalDateTime.now();
     }
 
-    // ✅ Getters and Setters
+
     public Long getOrderId() {
         return orderId;
     }

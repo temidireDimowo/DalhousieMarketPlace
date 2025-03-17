@@ -33,8 +33,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
-            return; // No token, continue with the next filter
+            return;
         }
+
 
         String token = authHeader.substring(7);
         String username = jwtUtil.extractUsername(token);

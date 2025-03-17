@@ -14,7 +14,9 @@ import Wishlist from "./pages/Wishlist";
 import Notifications from "./pages/Notifications";
 import MarketplaceListing from "./pages/MarketplaceListing";
 import Cart from "./pages/Cart";
-
+import Orders from "./pages/Orders";
+import PaymentSuccess from "./pages/PaymentSuccess";
+import PaymentCancelled from "./pages/PaymentCancelled";
 
 function App() {
   return (
@@ -33,7 +35,10 @@ function App() {
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/notifications" element={<Notifications />} /> 
         <Route path="/listing/:id" element={<MarketplaceListing />} />
-        <Route path="/cart" element={<Cart />} /> 
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/orders" element={<Orders />} />
+        <Route path="/payment/success" element={<PaymentSuccess />} />
+        <Route path="/payment/cancel" element={<PaymentCancelled />} />
       </Routes>
     </Router>
   );
