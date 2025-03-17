@@ -1,40 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  LayoutGrid,
-  FileText,
-  Heart,
-  ShoppingBag,
-  User,
-  Settings,
-  Receipt,
-  LogOut,
-  Bell,
-  Moon,
-  Sun,
-  Search,
-} from "lucide-react";
-import DalLogo from "../assets/Dalhousie Logo.svg";
-import smillingWoman from "../assets/smillingWoman.jpg";
-import CartCounter from "../component/CartCounter";
 import { BASE_URL } from "../constant_url";
-import "../css/SellingPage.css";
-import axios from "axios";
+import "../css/SellingPage.css"
+import axios from 'axios';
+import { useDarkMode } from "../pages/DarkModeContext";
 
-const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
-  <button
-    onClick={onClick}
-    className={`items-icon-button ${
-      darkModeIcon ? "items-dark-mode-icon" : ""
-    }`}
-  >
-    <Icon className="items-icon" />
-  </button>
-);
 
 const Items = () => {
   const navigate = useNavigate();
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const { isDarkMode } = useDarkMode();
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -58,18 +32,12 @@ const Items = () => {
       return;
     }
 
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)"
-    ).matches;
-    setIsDarkMode(prefersDark);
-
-    axios
-      .get(`${BASE_URL}/api/categories`)
-      .then((response) => {
-        console.log("API Response:", response.data); // Debugging
-        setCategories(response.data.categories || response.data || []); // Ensure it's an array
-      })
-      .catch((error) => console.error("Error fetching categories:", error));
+    axios.get(`${BASE_URL}/api/categories`)
+      .then(response => {
+      console.log("API Response:", response.data); // Debugging
+      setCategories(response.data.categories || response.data || []); // Ensure it's an array
+    })
+    .catch(error => console.error("Error fetching categories:", error));
   }, [navigate]);
 
   useEffect(() => {
@@ -80,12 +48,6 @@ const Items = () => {
       appContainer?.classList.remove("dark");
     }
   }, [isDarkMode]);
-
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userId");
-    navigate("/login");
-  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -194,67 +156,8 @@ const Items = () => {
   };
 
   return (
-    <div className="items-app-container">
-      <div className="items-sidebar">
-        <img
-          src={DalLogo}
-          alt="Logo"
-          className="items-logo"
-          onClick={() => navigate("/dashboard")}
-        />
-        <div className="items-sidebar-icons">
-          <IconButton
-            Icon={LayoutGrid}
-            onClick={() => navigate("/dashboard")}
-          />
-          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton
-            className="items-logout-icon"
-            Icon={LogOut}
-            onClick={handleLogout}
-          />
-        </div>
-      </div>
-
-      <div className="items-main-content">
-        <div className="items-top-bar">
-          <div className="items-search-container">
-            <input
-              type="text"
-              placeholder="Search Items"
-              className="items-search-input"
-            />
-            <Search className="items-search-icon" />
-          </div>
-          <div className="items-top-bar-icons">
-            <CartCounter onClick={() => navigate("/cart")} />
-            <IconButton
-              Icon={Receipt}
-              onClick={() => navigate("/orders")}
-              title="Orders & Receipts"
-            />
-            <IconButton
-              Icon={Bell}
-              onClick={() => navigate("/notifications")}
-            />
-            <IconButton
-              Icon={isDarkMode ? Sun : Moon}
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              darkModeIcon={true}
-            />
-            <img
-              src={smillingWoman}
-              alt="Profile"
-              className="items-profile-image"
-            />
-          </div>
-        </div>
-
-        <div className="items-content-wrapper">
+    <div className={`items-container ${isDarkMode ? "dark" : ""}`}>
+      <div className="items-content-wrapper">
           <div className="items-form-container">
             <h2 className="items-form-title">Sell Your Product</h2>
             {errors.general && (
@@ -444,7 +347,6 @@ const Items = () => {
             </form>
           </div>
         </div>
-      </div>
     </div>
   );
 };

@@ -1,34 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  LayoutGrid,
-  FileText,
   Heart,
-  ShoppingBag,
-  User,
-  Settings,
-  LogOut,
-  Bell,
-  Moon,
-  Sun,
-  Receipt,
-  Search,
-  ShoppingCart,
-} from "lucide-react";
-import CartCounter from "../component/CartCounter";
-import "../css/Wishlist.css";
-import DalLogo from "../assets/Dalhousie Logo.svg";
-import smillingWoman from "../assets/smillingWoman.jpg";
+  ShoppingCart
+} from 'lucide-react';
+import '../css/Wishlist.css';
 import { BASE_URL } from "../constant_url";
-
-const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
-  <button
-    onClick={onClick}
-    className={`icon-button ${darkModeIcon ? "dark-mode-icon" : ""}`}
-  >
-    <Icon className="icon" />
-  </button>
-);
+import { useDarkMode } from "../pages/DarkModeContext";
 
 const WishlistCard = ({ item, onRemove, onAddToCart }) => {
   const [imageUrl, setImageUrl] = useState(null);
@@ -147,7 +125,7 @@ const WishlistCard = ({ item, onRemove, onAddToCart }) => {
 };
 
 const WishlistPage = () => {
-  const [isDarkMode, setIsDarkMode] = useState(true);
+  const { isDarkMode } = useDarkMode();
   const [wishlistItems, setWishlistItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -235,12 +213,6 @@ const WishlistPage = () => {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userId");
-    navigate("/login");
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -250,66 +222,9 @@ const WishlistPage = () => {
   }
 
   return (
-    <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
-      <div className="sidebar">
-        <img
-          src={DalLogo}
-          alt="Logo"
-          className="logo"
-          onClick={() => navigate("/dashboard")}
-        />
-        <div className="sidebar-icons">
-          <IconButton
-            Icon={LayoutGrid}
-            onClick={() => navigate("/dashboard")}
-          />
-          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton
-            className="LogOut-Icon"
-            Icon={LogOut}
-            onClick={handleLogout}
-          />
-        </div>
-      </div>
 
-      <div className="main-content">
-        <div className="top-bar">
-          <div className="search-container-mpListing">
-            <input
-              type="text"
-              placeholder="Search wishlist..."
-              className="search-input"
-            />
-            <Search className="search-icon" />
-          </div>
-          <div className="top-bar-icons">
-            <CartCounter
-              onClick={() => navigate("/cart")}
-              onCartUpdate={(count) => console.log("Cart updated:", count)}
-            />
-            <IconButton
-              Icon={Receipt}
-              onClick={() => navigate("/orders")}
-              title="Orders & Receipts"
-            />
-            <IconButton
-              Icon={Bell}
-              onClick={() => navigate("/notifications")}
-            />
-            <IconButton
-              Icon={isDarkMode ? Sun : Moon}
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              darkModeIcon={true}
-            />
-            <img src={smillingWoman} alt="Profile" className="profile-image" />
-          </div>
-        </div>
-
-        <div className="content-wrapper">
+    <div className={`items-container ${isDarkMode ? "dark" : ""}`}>
+      <div className="content-wrapper">
           <div className="p-6">
             <h1 className="page-title">
               My Wishlist ({wishlistItems.length} items)
@@ -343,7 +258,6 @@ const WishlistPage = () => {
             )}
           </div>
         </div>
-      </div>
     </div>
   );
 };

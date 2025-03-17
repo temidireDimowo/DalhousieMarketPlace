@@ -6,7 +6,6 @@ import {
   Heart,
   User,
   Settings,
-  Receipt,
   LogOut,
   Bell,
   ShoppingBag,
@@ -320,8 +319,9 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => (
   </div>
 );
 
-const ProductGrid = ({ isDarkMode, searchQuery }) => {
-  const [selectedCategory, setSelectedCategory] = useState("All");
+const ProductGrid = ({ searchQuery }) => {
+  const [
+    selectedCategory, setSelectedCategory] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -518,94 +518,13 @@ const BuyingPage = () => {
   }, [navigate]);
 
   useEffect(() => {
-    const appContainer = document.querySelector(".app-container");
-    if (isDarkMode) {
-      appContainer.classList.add("dark");
-    } else {
-      appContainer.classList.remove("dark");
-    }
-  }, [isDarkMode]);
-
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userId");
-    navigate("/login");
-  };
-
-  const handleSearchChange = (e) => {
-    setSearchQuery(e.target.value);
-  };
-
-  const handleSearchSubmit = (e) => {
-    if (e.key === "Enter") {
-      navigate(`/buying?keyword=${encodeURIComponent(searchQuery)}`);
-    }
-  };
+    const params = new URLSearchParams(location.search);
+    setSearchQuery(params.get("keyword") || "");
+  }, [location.search]);
 
   return (
-    <div className="app-container">
-      <div className="sidebar">
-        <img
-          src={DalLogo}
-          alt="Logo"
-          className="buying-logo"
-          onClick={() => navigate("/dashboard")}
-        />
-        <div className="sidebar-icons">
-          <IconButton
-            Icon={LayoutGrid}
-            onClick={() => navigate("/dashboard")}
-          />
-          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton
-            className="LogOut-Icon"
-            Icon={LogOut}
-            onClick={handleLogout}
-          />
-        </div>
-      </div>
-
-      <div className="main-content">
-        <div className="top-bar">
-          <div className="search-container-mpListing">
-            <input
-              type="text"
-              placeholder="Search Here"
-              className="search-input"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onKeyDown={handleSearchSubmit}
-            />
-            <Search className="search-icon" />
-          </div>
-          <div className="top-bar-icons">
-            <CartCounter onClick={() => navigate("/cart")} />
-            <IconButton
-              Icon={Receipt}
-              onClick={() => navigate("/orders")}
-              title="Orders & Receipts"
-            />
-            <IconButton
-              Icon={Bell}
-              onClick={() => navigate("/notifications")}
-            />
-            <IconButton
-              Icon={isDarkMode ? Sun : Moon}
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              darkModeIcon={true}
-            />
-            <img src={smillingWoman} alt="Profile" className="profile-image" />
-          </div>
-        </div>
-
-        <div className="content-wrapper">
-          <ProductGrid isDarkMode={isDarkMode} searchQuery={searchQuery} />
-        </div>
-      </div>
+    <div className="content-wrapper">
+      <ProductGrid searchQuery={searchQuery} />
     </div>
   );
 };
