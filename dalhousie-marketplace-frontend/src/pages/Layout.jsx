@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutGrid, FileText, Heart, User, ShoppingBag,
-  Settings, LogOut, Bell, Moon, Sun, Search
+  Settings, LogOut, Bell, Moon, Sun, Search,Receipt
 } from "lucide-react";
 import "../css/Dashboard.css";
 import "../css/Notification.css";
@@ -101,7 +101,15 @@ const Layout = () => {
 
   const handleSearchSubmit = (e) => {
     if (e.key === "Enter") {
-      navigate(`/buying?keyword=${encodeURIComponent(searchQuery)}`);
+      const currentPath = window.location.pathname; // Get current URL path
+    const encodedQuery = encodeURIComponent(searchQuery);
+    if (currentPath.includes("/orders")) {
+      navigate(`/orders?search=${encodedQuery}`);
+    } else {
+      navigate(`/buying?keyword=${encodedQuery}`);
+    }
+
+      //navigate(`/buying?keyword=${encodeURIComponent(searchQuery)}`);
     }
   };
 
@@ -161,9 +169,18 @@ const Layout = () => {
           </div>
 
           <div className="dashboard-top-bar-icons">
-            <CartCounter onClick={() => navigate("/cart")} />
+            {/* <CartCounter onClick={() => navigate("/cart")} /> */}
+            <CartCounter
+              onClick={() => navigate("/cart")}
+              onCartUpdate={(count) => console.log("Cart updated:", count)}
+            />
             {/* <IconButton Icon={Bell} onClick={() => navigate("/notifications")} /> */}
             {/* Notifications Bell Icon with Dropdown */}
+            <IconButton
+              Icon={Receipt}
+              onClick={() => navigate("/orders")}
+              title="Orders & Receipts"
+            />
             <div className="notification-container">
               <IconButton Icon={Bell} onClick={toggleDropdown} notificationCount={unreadNotifications} />
               {isDropdownOpen && (

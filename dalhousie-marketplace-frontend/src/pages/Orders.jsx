@@ -1,16 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  LayoutGrid,
-  FileText,
-  Heart,
-  User,
-  Settings,
-  LogOut,
-  Bell,
-  Moon,
-  Sun,
-  Search,
   Receipt,
   Download,
   Eye,
@@ -27,25 +17,14 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  ShoppingBag,
   Package,
   ExternalLink
 } from "lucide-react";
 import "../css/Orders.css";
-import DalLogo from "../assets/Dalhousie Logo.svg";
-import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
-import CartCounter from "../component/CartCounter";
+import { useLocation } from "react-router-dom";
 
-const IconButton = ({ Icon, onClick, darkModeIcon = false, title }) => (
-  <button
-    onClick={onClick}
-    className={`icon-button ${darkModeIcon ? "dark-mode-icon" : ""}`}
-    title={title}
-  >
-    <Icon className="icon" />
-  </button>
-);
+
 
 // Status icon component to show visual indicators based on order status
 const StatusIcon = ({ status }) => {
@@ -450,6 +429,8 @@ const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const location = useLocation();
+  
   
   // Filter states
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -458,7 +439,9 @@ const Orders = () => {
   const [endDate, setEndDate] = useState('');
   const [minAmount, setMinAmount] = useState(0);
   const [maxAmount, setMaxAmount] = useState(0);
-  const [searchQuery, setSearchQuery] = useState('');
+  const searchParams = new URLSearchParams(location.search);
+  const searchQuery = searchParams.get("search") || "";
+  // const [searchQuery, setSearchQuery] = useState('');
   
   // Sorting states
   const [sortField, setSortField] = useState('createdAt');
@@ -549,11 +532,11 @@ const Orders = () => {
     setCurrentPage(1);
   }, [statusFilter, startDate, endDate, minAmount, maxAmount, searchQuery, sortField, sortDirection, itemsPerPage]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userId");
-    navigate("/login");
-  };
+  // const handleLogout = () => {
+  //   localStorage.removeItem("token");
+  //   localStorage.removeItem("userId");
+  //   navigate("/login");
+  // };
   
   // Toggle sort direction or change sort field
   const handleSort = (field) => {
@@ -574,7 +557,7 @@ const Orders = () => {
     setEndDate('');
     setMinAmount(0);
     setMaxAmount(Math.max(...orders.map(order => order.total)));
-    setSearchQuery('');
+    //setSearchQuery('');
   };
   
   // Apply all filters and sorting
@@ -679,225 +662,396 @@ const Orders = () => {
   }
 
   return (
-    <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
-      <div className="sidebar">
-        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/dashboard")} />
+    // <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
+    //   {/* <div className="sidebar">
+    //     <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/dashboard")} />
 
-        <div className="sidebar-icons">
-          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
-          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton className="LogOut-Icon" Icon={LogOut} onClick={handleLogout} />
-        </div>
-      </div>
+    //     <div className="sidebar-icons">
+    //       <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
+    //       <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
+    //       <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
+    //       <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
+    //       <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
+    //       <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
+    //       <IconButton className="LogOut-Icon" Icon={LogOut} onClick={handleLogout} />
+    //     </div>
+    //   </div> */}
 
-      <div className="main-content">
-        <div className="top-bar">
-          <div className="search-container-mpListing">
-            <input 
-              type="text" 
-              placeholder="Search by order ID, status, or payment method..." 
-              className="search-input" 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <Search className="search-icon" />
-          </div>
-          <div className="top-bar-icons">
-            <CartCounter
-              onClick={() => navigate("/cart")}
-              onCartUpdate={(count) => console.log("Cart updated:", count)}
-            />
-            <IconButton
-              Icon={Receipt}
-              onClick={() => navigate("/orders")}
-              title="Orders & Receipts"
-            />
-            <IconButton
-              Icon={Bell}
-              onClick={() => console.log("Notifications clicked")}
-            />
-            <IconButton
-              Icon={isDarkMode ? Sun : Moon}
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              darkModeIcon={true}
-            />
-            <img src={smillingWoman} alt="Profile" className="profile-image" />
-          </div>
-        </div>
+    //   <div className="main-content">
+    //     {/* <div className="top-bar">
+    //       <div className="search-container-mpListing">
+    //         <input 
+    //           type="text" 
+    //           placeholder="Search by order ID, status, or payment method..." 
+    //           className="search-input" 
+    //           value={searchQuery}
+    //           onChange={(e) => setSearchQuery(e.target.value)}
+    //         />
+    //         <Search className="search-icon" />
+    //       </div>
+    //       <div className="top-bar-icons">
+    //         <CartCounter
+    //           onClick={() => navigate("/cart")}
+    //           onCartUpdate={(count) => console.log("Cart updated:", count)}
+    //         />
+    //         <IconButton
+    //           Icon={Receipt}
+    //           onClick={() => navigate("/orders")}
+    //           title="Orders & Receipts"
+    //         />
+    //         <IconButton
+    //           Icon={Bell}
+    //           onClick={() => console.log("Notifications clicked")}
+    //         />
+    //         <IconButton
+    //           Icon={isDarkMode ? Sun : Moon}
+    //           onClick={() => setIsDarkMode(!isDarkMode)}
+    //           darkModeIcon={true}
+    //         />
+    //         <img src={smillingWoman} alt="Profile" className="profile-image" />
+    //       </div>
+    //     </div> */}
 
-        <div className="cart-content">
-          <div className="cart-container">
-            <div className="order-page-header">
-              <h1>My Orders</h1>
+    //     <div className="cart-content">
+    //       <div className="cart-container">
+    //         <div className="order-page-header">
+    //           <h1>My Orders</h1>
               
-              <div className="order-controls">
-                <div className="order-filters">
-                  <button 
-                    onClick={() => setStatusFilter('ALL')} 
-                    className={`filter-btn ${statusFilter === 'ALL' ? 'active' : ''}`}
-                  >
-                    All
-                  </button>
-                  <button 
-                    onClick={() => setStatusFilter('COMPLETED')} 
-                    className={`filter-btn ${statusFilter === 'COMPLETED' ? 'active' : ''}`}
-                  >
-                    Completed
-                  </button>
-                  <button 
-                    onClick={() => setStatusFilter('PENDING')} 
-                    className={`filter-btn ${statusFilter === 'PENDING' ? 'active' : ''}`}
-                  >
-                    Pending
-                  </button>
-                  <button 
-                    onClick={() => setStatusFilter('FAILED')} 
-                    className={`filter-btn ${statusFilter === 'FAILED' ? 'active' : ''}`}
-                  >
-                    Failed
-                  </button>
-                </div>
+    //           <div className="order-controls">
+    //             <div className="order-filters">
+    //               <button 
+    //                 onClick={() => setStatusFilter('ALL')} 
+    //                 className={`filter-btn ${statusFilter === 'ALL' ? 'active' : ''}`}
+    //               >
+    //                 All
+    //               </button>
+    //               <button 
+    //                 onClick={() => setStatusFilter('COMPLETED')} 
+    //                 className={`filter-btn ${statusFilter === 'COMPLETED' ? 'active' : ''}`}
+    //               >
+    //                 Completed
+    //               </button>
+    //               <button 
+    //                 onClick={() => setStatusFilter('PENDING')} 
+    //                 className={`filter-btn ${statusFilter === 'PENDING' ? 'active' : ''}`}
+    //               >
+    //                 Pending
+    //               </button>
+    //               <button 
+    //                 onClick={() => setStatusFilter('FAILED')} 
+    //                 className={`filter-btn ${statusFilter === 'FAILED' ? 'active' : ''}`}
+    //               >
+    //                 Failed
+    //               </button>
+    //             </div>
                 
-                <button 
-                  className="filter-toggle-btn"
-                  onClick={() => setShowFilterOptions(!showFilterOptions)}
-                  title="Advanced Filters"
-                >
-                  <Filter size={16} />
-                  {showFilterOptions ?  'Show Filters': 'Hide Filters'}
-                </button>
-              </div>
-            </div>
+    //             <button 
+    //               className="filter-toggle-btn"
+    //               onClick={() => setShowFilterOptions(!showFilterOptions)}
+    //               title="Advanced Filters"
+    //             >
+    //               <Filter size={16} />
+    //               {showFilterOptions ?  'Show Filters': 'Hide Filters'}
+    //             </button>
+    //           </div>
+    //         </div>
             
-            {!showFilterOptions && (
-              <div className="advanced-filters">
-                <div className="filter-section">
-                  <h3><Calendar size={16} /> Date Range</h3>
-                  <DateRangePicker 
-                    startDate={startDate}
-                    endDate={endDate}
-                    onStartDateChange={setStartDate}
-                    onEndDateChange={setEndDate}
-                  />
-                </div>
+    //         {!showFilterOptions && (
+    //           <div className="advanced-filters">
+    //             <div className="filter-section">
+    //               <h3><Calendar size={16} /> Date Range</h3>
+    //               <DateRangePicker 
+    //                 startDate={startDate}
+    //                 endDate={endDate}
+    //                 onStartDateChange={setStartDate}
+    //                 onEndDateChange={setEndDate}
+    //               />
+    //             </div>
                 
-                <div className="filter-section">
-                  <h3><Receipt size={16} /> Amount Range</h3>
-                  <AmountRangeFilter 
-                    minAmount={minAmount}
-                    maxAmount={maxAmount}
-                    onMinAmountChange={setMinAmount}
-                    onMaxAmountChange={setMaxAmount}
-                  />
-                </div>
+    //             <div className="filter-section">
+    //               <h3><Receipt size={16} /> Amount Range</h3>
+    //               <AmountRangeFilter 
+    //                 minAmount={minAmount}
+    //                 maxAmount={maxAmount}
+    //                 onMinAmountChange={setMinAmount}
+    //                 onMaxAmountChange={setMaxAmount}
+    //               />
+    //             </div>
                 
-                <div className="filter-actions">
-                  <button className="reset-filters-btn" onClick={resetFilters}>
-                    Reset Filters
-                  </button>
-                </div>
-              </div>
-            )}
+    //             <div className="filter-actions">
+    //               <button className="reset-filters-btn" onClick={resetFilters}>
+    //                 Reset Filters
+    //               </button>
+    //             </div>
+    //           </div>
+    //         )}
             
-            <div className="sorting-controls">
-              <div className="sort-button-group">
-                <span>Sort by:</span>
-                <button 
-                  className={`sort-button ${sortField === 'createdAt' ? 'active' : ''}`}
-                  onClick={() => handleSort('createdAt')}
-                >
-                  Date
-                  {sortField === 'createdAt' && (
-                    sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
-                  )}
-                </button>
-                <button 
-                  className={`sort-button ${sortField === 'total' ? 'active' : ''}`}
-                  onClick={() => handleSort('total')}
-                >
-                  Amount
-                  {sortField === 'total' && (
-                    sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
-                  )}
-                </button>
-                <button 
-                  className={`sort-button ${sortField === 'status' ? 'active' : ''}`}
-                  onClick={() => handleSort('status')}
-                >
-                  Status
-                  {sortField === 'status' && (
-                    sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
-                  )}
-                </button>
-                <button 
-                  className={`sort-button ${sortField === 'orderId' ? 'active' : ''}`}
-                  onClick={() => handleSort('orderId')}
-                >
-                  Order ID
-                  {sortField === 'orderId' && (
-                    sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
-                  )}
-                </button>
-              </div>
-            </div>
+    //         <div className="sorting-controls">
+    //           <div className="sort-button-group">
+    //             <span>Sort by:</span>
+    //             <button 
+    //               className={`sort-button ${sortField === 'createdAt' ? 'active' : ''}`}
+    //               onClick={() => handleSort('createdAt')}
+    //             >
+    //               Date
+    //               {sortField === 'createdAt' && (
+    //                 sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
+    //               )}
+    //             </button>
+    //             <button 
+    //               className={`sort-button ${sortField === 'total' ? 'active' : ''}`}
+    //               onClick={() => handleSort('total')}
+    //             >
+    //               Amount
+    //               {sortField === 'total' && (
+    //                 sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
+    //               )}
+    //             </button>
+    //             <button 
+    //               className={`sort-button ${sortField === 'status' ? 'active' : ''}`}
+    //               onClick={() => handleSort('status')}
+    //             >
+    //               Status
+    //               {sortField === 'status' && (
+    //                 sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
+    //               )}
+    //             </button>
+    //             <button 
+    //               className={`sort-button ${sortField === 'orderId' ? 'active' : ''}`}
+    //               onClick={() => handleSort('orderId')}
+    //             >
+    //               Order ID
+    //               {sortField === 'orderId' && (
+    //                 sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
+    //               )}
+    //             </button>
+    //           </div>
+    //         </div>
 
-            <div className="orders-list">
-              {filteredOrders.length === 0 ? (
-                <div className="empty-orders">
-                  <Receipt size={64} style={{ margin: '0 auto 20px', opacity: 0.5 }} />
-                  {orders.length === 0 ? (
-                    <>
-                      <h2>No orders yet</h2>
-                      <p>When you place orders, they will appear here</p>
-                      <button
-                        className="cart-button"
-                        onClick={() => navigate("/buying")}
-                      >
-                        Start Shopping
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <h2>No matching orders found</h2>
-                      <p>Try changing your filters</p>
-                      <button
-                        className="cart-button"
-                        onClick={resetFilters}
-                      >
-                        Reset Filters
-                      </button>
-                    </>
-                  )}
-                </div>
-              ) : (
-                paginatedOrders.map((order) => (
-                  <OrderItem
-                    key={order.orderId}
-                    order={order}
-                    isDarkMode={isDarkMode}
-                  />
-                ))
-              )}
-            </div>
+    //         <div className="orders-list">
+    //           {filteredOrders.length === 0 ? (
+    //             <div className="empty-orders">
+    //               <Receipt size={64} style={{ margin: '0 auto 20px', opacity: 0.5 }} />
+    //               {orders.length === 0 ? (
+    //                 <>
+    //                   <h2>No orders yet</h2>
+    //                   <p>When you place orders, they will appear here</p>
+    //                   <button
+    //                     className="cart-button"
+    //                     onClick={() => navigate("/buying")}
+    //                   >
+    //                     Start Shopping
+    //                   </button>
+    //                 </>
+    //               ) : (
+    //                 <>
+    //                   <h2>No matching orders found</h2>
+    //                   <p>Try changing your filters</p>
+    //                   <button
+    //                     className="cart-button"
+    //                     onClick={resetFilters}
+    //                   >
+    //                     Reset Filters
+    //                   </button>
+    //                 </>
+    //               )}
+    //             </div>
+    //           ) : (
+    //             paginatedOrders.map((order) => (
+    //               <OrderItem
+    //                 key={order.orderId}
+    //                 order={order}
+    //                 isDarkMode={isDarkMode}
+    //               />
+    //             ))
+    //           )}
+    //         </div>
             
-            {filteredOrders.length > 0 && (
-              <Pagination 
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={setCurrentPage}
-                itemsPerPage={itemsPerPage}
-                onItemsPerPageChange={setItemsPerPage}
-                totalItems={filteredOrders.length}
-              />
-            )}
+    //         {filteredOrders.length > 0 && (
+    //           <Pagination 
+    //             currentPage={currentPage}
+    //             totalPages={totalPages}
+    //             onPageChange={setCurrentPage}
+    //             itemsPerPage={itemsPerPage}
+    //             onItemsPerPageChange={setItemsPerPage}
+    //             totalItems={filteredOrders.length}
+    //           />
+    //         )}
+    //       </div>
+    //     </div>
+    //   </div>
+    // </div>
+     <div className={`cart-content ${isDarkMode ? "dark" : ""}`}>
+
+    
+    {/* <div className="cart-content"> */}
+    <div className="cart-container">
+      <div className="order-page-header">
+        <h1>My Orders</h1>
+        
+        <div className="order-controls">
+          <div className="order-filters">
+            <button 
+              onClick={() => setStatusFilter('ALL')} 
+              className={`filter-btn ${statusFilter === 'ALL' ? 'active' : ''}`}
+            >
+              All
+            </button>
+            <button 
+              onClick={() => setStatusFilter('COMPLETED')} 
+              className={`filter-btn ${statusFilter === 'COMPLETED' ? 'active' : ''}`}
+            >
+              Completed
+            </button>
+            <button 
+              onClick={() => setStatusFilter('PENDING')} 
+              className={`filter-btn ${statusFilter === 'PENDING' ? 'active' : ''}`}
+            >
+              Pending
+            </button>
+            <button 
+              onClick={() => setStatusFilter('FAILED')} 
+              className={`filter-btn ${statusFilter === 'FAILED' ? 'active' : ''}`}
+            >
+              Failed
+            </button>
           </div>
+          
+          <button 
+            className="filter-toggle-btn"
+            onClick={() => setShowFilterOptions(!showFilterOptions)}
+            title="Advanced Filters"
+          >
+            <Filter size={16} />
+            {showFilterOptions ?  'Show Filters': 'Hide Filters'}
+          </button>
         </div>
       </div>
+      
+      {!showFilterOptions && (
+        <div className="advanced-filters">
+          <div className="filter-section">
+            <h3><Calendar size={16} /> Date Range</h3>
+            <DateRangePicker 
+              startDate={startDate}
+              endDate={endDate}
+              onStartDateChange={setStartDate}
+              onEndDateChange={setEndDate}
+            />
+          </div>
+          
+          <div className="filter-section">
+            <h3><Receipt size={16} /> Amount Range</h3>
+            <AmountRangeFilter 
+              minAmount={minAmount}
+              maxAmount={maxAmount}
+              onMinAmountChange={setMinAmount}
+              onMaxAmountChange={setMaxAmount}
+            />
+          </div>
+          
+          <div className="filter-actions">
+            <button className="reset-filters-btn" onClick={resetFilters}>
+              Reset Filters
+            </button>
+          </div>
+        </div>
+      )}
+      
+      <div className="sorting-controls">
+        <div className="sort-button-group">
+          <span>Sort by:</span>
+          <button 
+            className={`sort-button ${sortField === 'createdAt' ? 'active' : ''}`}
+            onClick={() => handleSort('createdAt')}
+          >
+            Date
+            {sortField === 'createdAt' && (
+              sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
+            )}
+          </button>
+          <button 
+            className={`sort-button ${sortField === 'total' ? 'active' : ''}`}
+            onClick={() => handleSort('total')}
+          >
+            Amount
+            {sortField === 'total' && (
+              sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
+            )}
+          </button>
+          <button 
+            className={`sort-button ${sortField === 'status' ? 'active' : ''}`}
+            onClick={() => handleSort('status')}
+          >
+            Status
+            {sortField === 'status' && (
+              sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
+            )}
+          </button>
+          <button 
+            className={`sort-button ${sortField === 'orderId' ? 'active' : ''}`}
+            onClick={() => handleSort('orderId')}
+          >
+            Order ID
+            {sortField === 'orderId' && (
+              sortDirection === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
+            )}
+          </button>
+        </div>
+      </div>
+
+      <div className="orders-list">
+        {filteredOrders.length === 0 ? (
+          <div className="empty-orders">
+            <Receipt size={64} style={{ margin: '0 auto 20px', opacity: 0.5 }} />
+            {orders.length === 0 ? (
+              <>
+                <h2>No orders yet</h2>
+                <p>When you place orders, they will appear here</p>
+                <button
+                  className="cart-button"
+                  onClick={() => navigate("/buying")}
+                >
+                  Start Shopping
+                </button>
+              </>
+            ) : (
+              <>
+                <h2>No matching orders found</h2>
+                <p>Try changing your filters</p>
+                <button
+                  className="cart-button"
+                  onClick={resetFilters}
+                >
+                  Reset Filters
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          paginatedOrders.map((order) => (
+            <OrderItem
+              key={order.orderId}
+              order={order}
+              isDarkMode={isDarkMode}
+            />
+          ))
+        )}
+      </div>
+      
+      {filteredOrders.length > 0 && (
+        <Pagination 
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          itemsPerPage={itemsPerPage}
+          onItemsPerPageChange={setItemsPerPage}
+          totalItems={filteredOrders.length}
+        />
+      )}
     </div>
+  </div>
+  //</div>
   );
 };
 
