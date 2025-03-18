@@ -10,17 +10,8 @@ import "../css/MarketplaceListing.css";
 import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
 import ChatBox from "./ChatBox.jsx";
-import SellerConversations from "./SellerConversations.jsx";
+import SellerConversations from "./SellerConversations";
 import { useDarkMode } from "../pages/DarkModeContext"; 
-
-const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
-  <button
-    onClick={onClick}
-    className={`icon-button ${darkModeIcon ? "dark-mode-icon" : ""}`}
-  >
-    <Icon className="icon" />
-  </button>
-);
 
 const checkWishlistStatus = async (productId) => {
   try {
