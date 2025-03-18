@@ -39,7 +39,7 @@ test:
  image: maven:latest
  script:
    - cd dalhousie-marketplace-backend
-   - mvn test # Store test reports
+   - mvn test || exit 1# Store test reports
 
 
 publish-backend:
