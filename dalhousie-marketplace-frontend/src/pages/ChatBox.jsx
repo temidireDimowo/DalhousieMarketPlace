@@ -10,18 +10,16 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [isChatOpen, setIsChatOpen] = useState(false); // ✅ Controls visibility of chatbox
+  const [isChatOpen, setIsChatOpen] = useState(false); 
   const stompClientRef = useRef(null);
   const messagesEndRef = useRef(null);
 
-  // Convert IDs to numbers
   const fixedSenderId = Number(senderId);
   const fixedReceiverId = Number(receiverId);
   const fixedListingId = Number(listingId);
 
   console.log("ChatBox Props - senderId:", fixedSenderId, "receiverId:", fixedReceiverId, "listingId:", fixedListingId);
 
-  // Validate sender & receiver
   useEffect(() => {
     if (fixedSenderId === fixedReceiverId) {
       setError("You cannot message yourself");
@@ -30,11 +28,9 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
     }
   }, [fixedSenderId, fixedReceiverId]);
 
-  // Conversation ID
   const conversationId = `${Math.min(fixedSenderId, fixedReceiverId)}_${Math.max(fixedSenderId, fixedReceiverId)}_${fixedListingId}`;
-  console.log("✅ Conversation ID:", conversationId);
+  console.log("Conversation ID:", conversationId);
 
-  // Scroll to bottom when new messages arrive
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -43,7 +39,6 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
     scrollToBottom();
   }, [messages]);
 
-  // Fetch message history
   const fetchMessageHistory = useCallback(async () => {
     if (!senderId || !receiverId || !listingId || error) return;
 
@@ -63,14 +58,13 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
 
       setMessages(response.data);
     } catch (error) {
-      console.error("❌ Error fetching messages:", error);
+      console.error("Error fetching messages:", error);
       setMessages([]);
     } finally {
       setIsLoading(false);
     }
   }, [conversationId, senderId, receiverId, listingId, error]);
 
-  // WebSocket Connection
   const connectWebSocket = useCallback(() => {
     if (!senderId || !receiverId || !listingId || error) return;
 
@@ -91,7 +85,7 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
             const receivedMessage = JSON.parse(message.body);
             setMessages((prev) => (prev.some((m) => m.id === receivedMessage.id) ? prev : [...prev, receivedMessage]));
           } catch (error) {
-            console.error("⚠️ Error processing WebSocket message:", error);
+            console.error("Error processing WebSocket message:", error);
           }
         });
       },
@@ -107,7 +101,6 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
     stompClientRef.current = stompClient;
   }, [conversationId, senderId, receiverId, listingId, error]);
 
-  // Lifecycle Hooks
   useEffect(() => {
     if (isChatOpen) {
       fetchMessageHistory();
@@ -122,7 +115,6 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
     };
   }, [isChatOpen, fetchMessageHistory, connectWebSocket, error]);
 
-  // Send Message
   const sendMessage = async () => {
     if (!newMessage.trim() || !senderId || !receiverId || !listingId) return;
 
@@ -150,16 +142,15 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
         content: newMessage,
       }, { withCredentials: true });
 
-      console.log("✅ Message sent successfully");
+      console.log("Message sent successfully");
     } catch (error) {
-      console.error("⚠️ Error sending message:", error);
+      console.error("Error sending message:", error);
       alert("Failed to send message. Please try again.");
     }
   };
 
-  // Handle closing chat
   const handleCloseChat = () => {
-    setIsChatOpen(false); // ✅ Hides chatbox instead of reloading
+    setIsChatOpen(false); 
   };
 
   return (
@@ -173,7 +164,7 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
       {isChatOpen && (
         <div className="chatbox">
           <div className="chat-header">
-            <span>Chat {isConnected ? "✓" : "⚠️"}</span>
+            <span>Chat {isConnected ? "✓" : ""}</span>
             <button className="close-btn" onClick={handleCloseChat}>✖</button>
           </div>
 
