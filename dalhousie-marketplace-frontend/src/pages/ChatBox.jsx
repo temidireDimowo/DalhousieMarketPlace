@@ -3,6 +3,8 @@ import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
 import axios from "axios";
 import "../css/ChatBox.css";
+import { BASE_URL } from "../constant_url";
+
 
 const ChatBox = ({ senderId, listingId, receiverId }) => {
   const [messages, setMessages] = useState([]);
