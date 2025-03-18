@@ -48,7 +48,7 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
     try {
       console.log(`Fetching messages for conversation: ${conversationId}`);
       const response = await axios.get(
-        `http://localhost:8080/api/messages/history/${conversationId}`,
+         `${BASE_URL}/api/messages/history/${conversationId}`,
         { withCredentials: true }
       );
 
@@ -75,7 +75,7 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
       return;
     }
 
-    const socket = new SockJS("http://localhost:8080/ws", null, { withCredentials: true });
+    const socket = new SockJS(`${BASE_URL}/ws`, null, { withCredentials: true });
     const stompClient = new Client({
       webSocketFactory: () => socket,
       reconnectDelay: 5000,
@@ -137,7 +137,7 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
       setMessages((prev) => [...prev, tempMessage]);
       setNewMessage("");
 
-      await axios.post(`http://localhost:8080/api/messages/send`, {
+      await axios.post(`${BASE_URL}/api/messages/send`, {
         senderId,
         receiverId,
         listingId,
