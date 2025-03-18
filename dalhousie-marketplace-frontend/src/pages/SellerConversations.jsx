@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import ChatBox from "./ChatBox";
 import "../css/SellerConversations.css";
+import { BASE_URL } from "../constant_url";
+
 
 const SellerConversations = ({ listingId, sellerId }) => {
   const [conversations, setConversations] = useState([]);
