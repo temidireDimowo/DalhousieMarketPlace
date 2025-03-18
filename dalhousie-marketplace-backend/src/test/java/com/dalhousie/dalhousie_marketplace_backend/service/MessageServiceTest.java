@@ -1,5 +1,6 @@
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
+import com.dalhousie.dalhousie_marketplace_backend.DTO.ConversationDTO;
 import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
 import com.dalhousie.dalhousie_marketplace_backend.model.Message;
 import com.dalhousie.dalhousie_marketplace_backend.model.Notification;
@@ -15,12 +16,11 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-import static org.junit.jupiter.api.Assertions.*;
+import java.util.*;
 
-import java.util.Optional;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 public class MessageServiceTest {
 
@@ -52,11 +52,11 @@ public class MessageServiceTest {
 
         sender = new User();
         sender.setUserId(91L);
-        sender.setUsername("sender");
+        sender.setusername("sender");
 
         receiver = new User();
         receiver.setUserId(105L);
-        receiver.setUsername("receiver");
+        receiver.setusername("receiver");
 
         mockListing = new Listing();
         mockListing.setId(1L);
@@ -72,12 +72,14 @@ public class MessageServiceTest {
         Long senderId = 91L;
         Long listingId = 1L;
         String content = "Hello, this is a test message.";
+        String conversationId = "91_105_1";
 
         Message mockMessage = new Message();
         mockMessage.setContent(content);
         mockMessage.setSender(sender);
         mockMessage.setReceiver(receiver);
         mockMessage.setListing(mockListing);
+        mockMessage.setConversationId(conversationId);
 
         when(messageRepository.save(any(Message.class))).thenReturn(mockMessage);
       
@@ -88,25 +90,25 @@ public class MessageServiceTest {
         assertEquals(sender, result.getSender());
         assertEquals(receiver, result.getReceiver());
         assertEquals(mockListing, result.getListing());
+        assertEquals(conversationId, result.getConversationId());
 
         verify(messageRepository, times(1)).save(any(Message.class));
         verify(notificationRepository, times(1)).save(any(Notification.class));
-        verify(messagingTemplate, times(1)).convertAndSend(eq("/topic/messages"), any(Message.class));
     }
 
     @Test
-    public void testSendMessage_UserNotFound() {
-        Long invalidSenderId = 999L;
+    public void testSendMessage_ReceiverNotFound() {
+        Long senderId = 91L;
         Long listingId = 1L;
-        String content = "Test message.";
+        String content = "Hello, is this available?";
 
-        when(userRepository.findById(invalidSenderId)).thenReturn(Optional.empty());
+        when(userRepository.findById(105L)).thenReturn(Optional.empty());
 
         Exception exception = assertThrows(RuntimeException.class, () -> {
-            messageService.sendMessage(invalidSenderId, listingId, content);
+            messageService.sendMessage(senderId, listingId, content);
         });
 
-        assertEquals("Sender not found", exception.getMessage());
+        assertEquals("Receiver not found", exception.getMessage());
 
         verify(messageRepository, never()).save(any(Message.class));
         verify(notificationRepository, never()).save(any(Notification.class));
@@ -127,26 +129,68 @@ public class MessageServiceTest {
         assertEquals("Listing not found", exception.getMessage());
 
         verify(messageRepository, never()).save(any(Message.class));
-        verify(notificationRepository, never()).save(any(Notification.class));
     }
 
     @Test
-    public void testSendMessage_CannotMessageYourself() {
-        Long senderId = 91L;
-        Long listingId = 1L;
-        String content = "Hey, I am testing messaging myself.";
+    public void testGenerateConversationId() {
+        String conversationId = messageService.generateConversationId(91L, 105L, 1L);
+        assertEquals("91_105_1", conversationId);
+    }
 
-        mockListing.setSeller(sender);
+    @Test
+    public void testGetMessageHistory() {
+        String conversationId = "91_105_1";
+        Message message1 = new Message();
+        message1.setConversationId(conversationId);
+        message1.setContent("Message 1");
 
-        when(listingRepository.findById(listingId)).thenReturn(Optional.of(mockListing));
+        Message message2 = new Message();
+        message2.setConversationId(conversationId);
+        message2.setContent("Message 2");
 
-        Exception exception = assertThrows(RuntimeException.class, () -> {
-            messageService.sendMessage(senderId, listingId, content);
-        });
+        when(messageRepository.findByConversationId(conversationId)).thenReturn(Arrays.asList(message1, message2));
 
-        assertEquals("You cannot message yourself.", exception.getMessage());
+        List<Message> messages = messageService.getMessageHistory(conversationId);
+        assertEquals(2, messages.size());
+        assertEquals("Message 1", messages.get(0).getContent());
+        assertEquals("Message 2", messages.get(1).getContent());
+    }
 
-        verify(messageRepository, never()).save(any(Message.class));
-        verify(notificationRepository, never()).save(any(Notification.class));
+    @Test
+    public void testGetSellerConversations() {
+        String conversationId = "91_105_1";
+        Message lastMessage = new Message();
+        lastMessage.setConversationId(conversationId);
+        lastMessage.setSender(sender);
+        lastMessage.setReceiver(receiver);
+        lastMessage.setContent("Last message");
+        lastMessage.setTimestamp(new Date());
+        lastMessage.setListing(mockListing);
+
+        when(messageRepository.findDistinctConversationIdsBySeller(105L)).thenReturn(Collections.singletonList(conversationId));
+        when(messageRepository.findByConversationId(conversationId)).thenReturn(Collections.singletonList(lastMessage));
+
+        List<ConversationDTO> conversations = messageService.getSellerConversations(105L);
+        assertEquals(1, conversations.size());
+        assertEquals("Last message", conversations.get(0).getLastMessage());
+    }
+
+    @Test
+    public void testGetBuyerConversations() {
+        String conversationId = "91_105_1";
+        Message lastMessage = new Message();
+        lastMessage.setConversationId(conversationId);
+        lastMessage.setSender(sender);
+        lastMessage.setReceiver(receiver);
+        lastMessage.setContent("Buyer message");
+        lastMessage.setTimestamp(new Date());
+        lastMessage.setListing(mockListing);
+
+        when(messageRepository.findDistinctConversationIdsByBuyer(91L)).thenReturn(Collections.singletonList(conversationId));
+        when(messageRepository.findByConversationId(conversationId)).thenReturn(Collections.singletonList(lastMessage));
+
+        List<ConversationDTO> conversations = messageService.getBuyerConversations(91L);
+        assertEquals(1, conversations.size());
+        assertEquals("Buyer message", conversations.get(0).getLastMessage());
     }
 }

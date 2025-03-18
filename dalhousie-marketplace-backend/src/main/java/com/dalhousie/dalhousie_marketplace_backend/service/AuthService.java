@@ -39,14 +39,6 @@ public class AuthService {
         // Check if email already exists
         Optional<User> existingUser = userRepository.findByEmail(user.getEmail());
 
-        if (existingUser.isPresent()) {
-            return "Email is already in use. Please use a different email or log in.";
-        }
-
-        Optional<User> existingBannerId = userRepository.findByBannerId(user.getbannerId());
-        if (existingBannerId.isPresent()) {
-            return "Banner ID is already in use.";
-        }
 
         user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
         user.setIsVerified(false);
@@ -54,14 +46,43 @@ public class AuthService {
         user.setAccountStatus("Active");
         user.setCreatedAt(LocalDateTime.now());
 
+        if (existingUser.isPresent()) {
+            if (existingUser.get().isVerified()) {
+                return "Email is already in use. Please use a different email or log in.";
+            }
+
+            Optional<User> existingBannerId = userRepository.findByBannerId(user.getbannerId());
+            if (existingBannerId.isPresent() && !existingBannerId.get().getEmail().equals(user.getEmail())) {
+                return "Banner ID is already in use.";
+            }
+
+            User updateUser = existingUser.get();
+            if (updateUser.getUserId() != null) {
+                user.setUserId(updateUser.getUserId());
+                updateUser.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
+                updateUser.setVerificationStatus("Pending");
+                updateUser.setAccountStatus("Active");
+                updateUser.setCreatedAt(LocalDateTime.now());
+
+                // Save the updated user (this will update the existing row)
+                userRepository.save(updateUser); // This will update the existing user, not create a new row
+                return "User registered successfully";
+            }
+        }
+        Optional<User> existingBannerId = userRepository.findByBannerId(user.getbannerId());
+        if (existingBannerId.isPresent()) {
+            return "Banner ID is already in use.";
+        }
+
+
+
         userRepository.save(user);
         return "User registered successfully";
     }
 
     // Authenticate user
-    public Optional<User> authenticate(String email, String password) {
-        return userRepository.findByEmail(email)
-                .filter(user -> passwordEncoder.matches(password, user.getPasswordHash()));
+    public Optional<User> authenticate(String email) {
+        return userRepository.findByEmail(email);
     }
 
     public void sendEmail(String to, String subject, String text) {
@@ -79,7 +100,7 @@ public class AuthService {
 
         // Send OTP via email
         String subject = "Email Verification OTP";
-        String message = "Your OTP for email verification is: " + otp;
+        String message = "Your OTP for email verification is:\n" + otp + "\nThis OTP is valid for 5 minutes.";
         sendEmail(user.getEmail(), subject, message);
     }
     public Collection<? extends GrantedAuthority> getAuthorities(String username) {

@@ -110,3 +110,73 @@
     border-radius: 5px;
     cursor: pointer;
 }
+
+/* Dark mode styles */
+.dark .user-profile-container {
+    background-color: #1f2937;  /* Dark gray */
+    color: white;
+    box-shadow: 0 1px 3px rgba(255, 255, 255, 0.2);
+}
+
+/* Dark mode input fields */
+.dark .user-profile-form input {
+    background-color: #374151; /* Slightly lighter dark background */
+    color: white;
+    border: 1px solid #4b5563;
+}
+
+/* Dark mode buttons */
+.dark .user-change-password-btn,
+.dark .user-delete-btn {
+    background-color: #fbbf24; /* Yellow */
+    color: black;
+}
+
+.dark .user-change-password-btn:hover,
+.dark .user-delete-btn:hover {
+    background-color: #f59e0b; /* Darker yellow */
+}
+/* Dark mode popup background */
+.dark .user-popup {
+    background: rgba(0, 0, 0, 0.7); /* Darker overlay */
+}
+
+/* Dark mode popup content */
+.dark .user-popup-content {
+    background-color: #1f2937; /* Dark gray */
+    color: white;
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: 0 1px 3px rgba(255, 255, 255, 0.2);
+}
+
+/* Dark mode input fields inside the popup */
+.dark .user-password-form input {
+    background-color: #374151; /* Slightly lighter dark background */
+    color: white;
+    border: 1px solid #4b5563;
+}
+
+/* Dark mode popup buttons */
+.dark .user-password-confirm, 
+.dark .user-delete-confirm {
+    background-color: #ef4444; /* Red */
+    color: white;
+}
+
+.dark .user-password-cancel, 
+.dark .user-delete-cancel {
+    background-color: #6b7280; /* Gray */
+    color: white;
+}
+
+/* Hover effects */
+.dark .user-password-confirm:hover, 
+.dark .user-delete-confirm:hover {
+    background-color: #dc2626; /* Darker red */
+}
+
+.dark .user-password-cancel:hover, 
+.dark .user-delete-cancel:hover {
+    background-color: #4b5563; /* Darker gray */
+}

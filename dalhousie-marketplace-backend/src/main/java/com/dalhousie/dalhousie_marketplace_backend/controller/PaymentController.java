@@ -5,6 +5,8 @@ import com.dalhousie.dalhousie_marketplace_backend.model.Payment;
 import com.dalhousie.dalhousie_marketplace_backend.service.OrderService;
 import com.dalhousie.dalhousie_marketplace_backend.service.PaymentService;
 import com.dalhousie.dalhousie_marketplace_backend.repository.PaymentRepository;
+import com.dalhousie.dalhousie_marketplace_backend.repository.OrderRepository;
+import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import com.stripe.exception.StripeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +16,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -27,6 +32,15 @@ public class PaymentController {
 
     @Autowired
     private OrderService orderService;
+
+    @Autowired
+    private PaymentRepository paymentRepository;
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Autowired
+    private JwtUtil jwtUtil;
 
     @PostMapping("/{orderId}/pay")
     public ResponseEntity<?> createCheckoutSession(@PathVariable Long orderId) {
@@ -86,8 +100,21 @@ public class PaymentController {
                         .body(Map.of("error", "Order not found"));
             }
 
-            Map<String, String> response = new HashMap<>();
+            // Get payment details including receipt URL
+            Optional<Payment> paymentOpt = paymentRepository.findByOrderId(orderId);
+            Map<String, Object> response = new HashMap<>();
+
             response.put("orderStatus", order.getOrderStatus().toString());
+
+            if (paymentOpt.isPresent()) {
+                Payment payment = paymentOpt.get();
+                response.put("paymentStatus", payment.getPaymentStatus().toString());
+
+                // Include receipt URL if available
+                if (payment.getReceiptUrl() != null && !payment.getReceiptUrl().isEmpty()) {
+                    response.put("receiptUrl", payment.getReceiptUrl());
+                }
+            }
 
             logger.info("Successfully retrieved payment status for order: {}", orderId);
             return ResponseEntity.ok(response);
@@ -99,22 +126,112 @@ public class PaymentController {
         }
     }
 
-    @GetMapping("/api/payments/{paymentIntentId}/status")
-    public ResponseEntity<?> getPaymentStatus(@PathVariable String paymentIntentId) {
+    @GetMapping("/payments/{paymentIntentId}/status")
+    public ResponseEntity<?> getPaymentIntentStatus(@PathVariable String paymentIntentId) {
         try {
-            Payment payment = PaymentRepository.findByStripePaymentIntentId(paymentIntentId)
-                    .orElseThrow(() -> new RuntimeException("Payment not found"));
+            Optional<Payment> paymentOpt = paymentRepository.findByStripePaymentIntentId(paymentIntentId);
 
-            Map<String, Object> response = new HashMap<>();
-            response.put("paymentStatus", payment.getPaymentStatus());
-            response.put("orderId", payment.getOrderId());
-            response.put("amount", payment.getAmount());
-            response.put("updatedAt", payment.getUpdatedAt());
+            if (paymentOpt.isPresent()) {
+                Payment payment = paymentOpt.get();
+                Map<String, Object> response = new HashMap<>();
+                response.put("paymentStatus", payment.getPaymentStatus());
+                response.put("orderId", payment.getOrderId());
+                response.put("amount", payment.getAmount());
+                response.put("updatedAt", payment.getUpdatedAt());
 
-            return ResponseEntity.ok(response);
+                // Include receipt URL if available
+                if (payment.getReceiptUrl() != null && !payment.getReceiptUrl().isEmpty()) {
+                    response.put("receiptUrl", payment.getReceiptUrl());
+                }
+
+                return ResponseEntity.ok(response);
+            } else {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("error", "Payment not found for payment intent: " + paymentIntentId));
+            }
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/user/{userId}/payments")
+    public ResponseEntity<?> getUserPayments(@PathVariable Long userId,
+                                             @RequestHeader("Authorization") String authHeader) {
+        try {
+            logger.info("Retrieving payment history for user: {}", userId);
+
+            // Extract token and verify user access
+            String token = authHeader.substring(7); // Remove "Bearer " prefix
+            if (!jwtUtil.validateUserAccess(token, userId)) {
+                logger.warn("Unauthorized access attempt to payment history for user: {}", userId);
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "You don't have permission to access this user's payment history"));
+            }
+
+            // Get all orders for this user
+            List<Order> userOrders = orderRepository.findByUserId(userId);
+
+            if (userOrders.isEmpty()) {
+                logger.info("No orders found for user: {}", userId);
+                return ResponseEntity.ok(List.of());
+            }
+
+            // Get order IDs
+            List<Long> orderIds = userOrders.stream()
+                    .map(Order::getOrderId)
+                    .collect(Collectors.toList());
+
+            // Fetch all payments for these orders
+            List<Payment> payments = paymentRepository.findByOrderIdIn(orderIds);
+
+            // Map to a simplified response object
+            List<Map<String, Object>> paymentHistory = payments.stream()
+                    .map(payment -> {
+                        Map<String, Object> paymentData = new HashMap<>();
+                        Order order = userOrders.stream()
+                                .filter(o -> o.getOrderId().equals(payment.getOrderId()))
+                                .findFirst()
+                                .orElse(null);
+
+                        paymentData.put("paymentId", payment.getId());
+                        paymentData.put("orderId", payment.getOrderId());
+                        paymentData.put("amount", payment.getAmount());
+                        paymentData.put("currency", payment.getCurrency());
+                        paymentData.put("status", payment.getPaymentStatus());
+                        paymentData.put("paymentMethod", payment.getPaymentMethod());
+                        paymentData.put("createdAt", payment.getCreatedAt());
+                        paymentData.put("updatedAt", payment.getUpdatedAt());
+
+                        // Include receipt URL if available
+                        if (payment.getReceiptUrl() != null && !payment.getReceiptUrl().isEmpty()) {
+                            paymentData.put("receiptUrl", payment.getReceiptUrl());
+                        }
+
+                        // Add order status if order is available
+                        if (order != null) {
+                            paymentData.put("orderStatus", order.getOrderStatus());
+                            paymentData.put("orderDate", order.getOrderDate());
+                        }
+
+                        // Add failure reason if payment failed
+                        if (payment.getPaymentStatus() == Payment.PaymentStatus.FAILED &&
+                                payment.getFailureReason() != null) {
+                            paymentData.put("failureReason", payment.getFailureReason());
+                        }
+
+                        return paymentData;
+                    })
+                    .collect(Collectors.toList());
+
+            logger.info("Successfully retrieved {} payment records for user {}",
+                    paymentHistory.size(), userId);
+            return ResponseEntity.ok(paymentHistory);
+
+        } catch (Exception e) {
+            logger.error("Error retrieving payment history for user {}: {}", userId, e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to retrieve payment history: " + e.getMessage()));
         }
     }
 }

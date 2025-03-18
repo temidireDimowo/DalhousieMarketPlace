@@ -2,6 +2,8 @@ package com.dalhousie.dalhousie_marketplace_backend.controller;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
 import com.dalhousie.dalhousie_marketplace_backend.model.ListingImage;
+import com.dalhousie.dalhousie_marketplace_backend.model.User;
+import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import com.dalhousie.dalhousie_marketplace_backend.service.ListingService;
 import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingImageRepository;
@@ -29,6 +31,7 @@ public class ListingController {
 
     @Autowired
     private ListingImageRepository listingImageRepository;
+    private UserRepository userRepository;
 
     @GetMapping
     public ResponseEntity<List<Listing>> getAllListings() {
@@ -67,6 +70,8 @@ public class ListingController {
 
         
         Listing createdListing = listingService.createListing(listing, userEmail, images);
+
+
         return ResponseEntity.ok("Listing created successfully with ID: " + createdListing.getId());
     }
 

@@ -15,6 +15,18 @@ public class NotificationController {
     @Autowired
     private NotificationService notificationService;
 
+    @GetMapping("/{userId}")
+    public List<Notification> getUserNotifications(@PathVariable Long userId) {
+        List<Notification> notifications = notificationService.getNotificationsForUser(userId);
+        return ResponseEntity.ok(notifications).getBody();
+    }
+
+    @PostMapping("/mark-as-read/{notificationId}")
+    public ResponseEntity<?> markNotificationAsRead(@PathVariable Long notificationId) {
+        notificationService.markAsRead(notificationId);
+        return ResponseEntity.ok("Notification marked as read");
+    }
+
     @GetMapping
     public ResponseEntity<List<Notification>> getNotifications(@RequestParam Long userId) {
         List<Notification> notifications = notificationService.getNotificationsForUser(userId);

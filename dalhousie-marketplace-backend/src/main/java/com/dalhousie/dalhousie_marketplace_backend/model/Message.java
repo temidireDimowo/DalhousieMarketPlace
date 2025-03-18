@@ -28,7 +28,10 @@ public class Message {
     private Listing listing;
 
     @Column(nullable = false)
-    private String content; 
+    private String content;
+    
+    @Column(nullable = false)
+    private String conversationId;
 
     @Column(nullable = false)
     @Temporal(TemporalType.TIMESTAMP)
@@ -37,5 +40,66 @@ public class Message {
     @PrePersist
     protected void onCreate() {
         this.timestamp = new Date();
+        
+    }
+
+    public Message() {}
+
+
+    public Message(User sender, User receiver, Listing listing, String content) {
+        this.sender = sender;
+        this.receiver = receiver;
+        this.listing = listing;
+        this.content = content;
+        this.timestamp = new Date();
+    }
+
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public User getSender() {
+        return sender;
+    }
+
+    public void setSender(User sender) {
+        this.sender = sender;
+    }
+
+    public User getReceiver() {
+        return receiver;
+    }
+
+    public void setReceiver(User receiver) {
+        this.receiver = receiver;
+    }
+
+    public Listing getListing() {
+        return listing;
+    }
+
+    public void setListing(Listing listing) {
+        this.listing = listing;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public Date getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(Date timestamp) {
+        this.timestamp = timestamp;
     }
 }
