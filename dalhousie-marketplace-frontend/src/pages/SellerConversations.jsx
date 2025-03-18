@@ -8,7 +8,6 @@ const SellerConversations = ({ listingId, sellerId }) => {
   const [selectedBuyer, setSelectedBuyer] = useState(null);
   const [isConversationsOpen, setIsConversationsOpen] = useState(false);
 
-  // Fetch conversations
   useEffect(() => {
     const fetchConversations = async () => {
       try {
@@ -16,16 +15,16 @@ const SellerConversations = ({ listingId, sellerId }) => {
           `http://localhost:8080/api/messages/listing/${listingId}/conversations/${sellerId}`,
           { withCredentials: true }
         );
-        console.log("✅ Conversations API Response:", response.data);
+        console.log("Conversations API Response:", response.data);
         
         if (Array.isArray(response.data) && response.data.length > 0) {
           setConversations(response.data);
         } else {
-          console.warn("⚠️ No conversations found for this listing.");
+          console.warn("No conversations found for this listing.");
           setConversations([]);
         }
       } catch (error) {
-        console.error("❌ Error fetching conversations:", error);
+        console.error("Error fetching conversations:", error);
         setConversations([]);
       }
     };
@@ -35,7 +34,6 @@ const SellerConversations = ({ listingId, sellerId }) => {
     }
   }, [listingId, sellerId]);
 
-  // Open chat with selected buyer
   const handleOpenChat = (buyerId) => {
     console.log("🔹 Opening chat with buyerId:", buyerId);
     console.log("🔹 Current sellerId:", sellerId);
@@ -44,13 +42,12 @@ const SellerConversations = ({ listingId, sellerId }) => {
       setSelectedBuyer(buyerId);
       setIsConversationsOpen(true);
     } else {
-      console.error("❌ Invalid buyerId received:", buyerId);
+      console.error("Invalid buyerId received:", buyerId);
     }
   };
 
   return (
     <>
-      {/* Messages Button */}
       {!isConversationsOpen && (
         <button
           className="conversations-toggle-button"
@@ -60,7 +57,6 @@ const SellerConversations = ({ listingId, sellerId }) => {
         </button>
       )}
 
-      {/* Conversations Container */}
       <div className={`seller-conversations ${isConversationsOpen ? "" : "hidden"}`}>
         <div className="conversations-header">
           <h3>Chats</h3>
@@ -74,7 +70,6 @@ const SellerConversations = ({ listingId, sellerId }) => {
               const buyerId = conversation.buyerId;
               const buyerName = conversation.buyerName || "Unknown Buyer";
 
-              // Format timestamp to remove seconds
               const formattedTime = new Date(conversation.timestamp).toLocaleTimeString([], {
                 hour: "2-digit",
                 minute: "2-digit",
@@ -83,7 +78,6 @@ const SellerConversations = ({ listingId, sellerId }) => {
 
               return (
                 <div key={index} className="conversation" onClick={() => handleOpenChat(buyerId)}>
-                  {/* Avatar Placeholder */}
                   <div className="chat-avatar">
                     <span>{buyerName.charAt(0)}</span>
                   </div>
@@ -103,7 +97,6 @@ const SellerConversations = ({ listingId, sellerId }) => {
           )}
         </div>
 
-        {/* ChatBox Display */}
         {selectedBuyer && (
           <div className="chatbox-wrapper">
             <ChatBox
