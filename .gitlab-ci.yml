@@ -34,12 +34,20 @@ build-frontend:
     paths:
       - dalhousie-marketplace-frontend/build
 
-test:
- stage: test
- image: maven:latest
- script:
-   - cd dalhousie-marketplace-backend
-   - mvn test || exit 1# Store test reports
+test-backend:
+  stage: test
+  tags:
+    - Dal-marketplace-runner
+  image: maven:latest
+  script:
+    - cd dalhousie-marketplace-backend
+    - mvn test  # Run tests
+    - ls -R target/surefire-reports  # Debug: Show test report files
+  artifacts:
+    when: always
+    reports:
+      junit: dalhousie-marketplace-backend/target/surefire-reports/*.xml
+
 
 
 publish-backend:
