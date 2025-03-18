@@ -14,7 +14,7 @@ const SellerConversations = ({ listingId, sellerId }) => {
     const fetchConversations = async () => {
       try {
         const response = await axios.get(
-          `http://localhost:8080/api/messages/listing/${listingId}/conversations/${sellerId}`,
+          `${BASE_URL}/api/messages/listing/${listingId}/conversations/${sellerId}`,
           { withCredentials: true }
         );
         console.log("Conversations API Response:", response.data);
