@@ -79,7 +79,7 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
       return;
     }
 
-    const socket = new SockJS("http://localhost:8080/sw", null, { withCredentials: true });
+    const socket = new SockJS("http://localhost:8080/ws", null, { withCredentials: true });
     const stompClient = new Client({
       webSocketFactory: () => socket,
       reconnectDelay: 5000,
