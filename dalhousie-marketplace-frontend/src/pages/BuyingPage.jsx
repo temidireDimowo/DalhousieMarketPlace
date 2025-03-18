@@ -1,37 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  LayoutGrid,
-  FileText,
   Heart,
-  User,
-  Settings,
-  Receipt,
-  LogOut,
-  Bell,
-  ShoppingBag,
-  Moon,
-  Sun,
-  Search,
   ChevronDown,
   DollarSign,
 } from "lucide-react";
 import "../css/BuyingPage.css";
-import DalLogo from "../assets/Dalhousie Logo.svg";
-import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
-import CartCounter from "../component/CartCounter";
 import PriceFilter from "../component/PriceFilter";
 import axios from "axios";
-
-const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
-  <button
-    onClick={onClick}
-    className={`icon-button ${darkModeIcon ? "dark-mode-icon" : ""}`}
-  >
-    <Icon className="icon" />
-  </button>
-);
 
 const ProductCard = ({ product, onToggleWishlist }) => {
   const [isWishlisted, setIsWishlisted] = useState(false);
@@ -320,8 +297,9 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => (
   </div>
 );
 
-const ProductGrid = ({ isDarkMode, searchQuery }) => {
-  const [selectedCategory, setSelectedCategory] = useState("All");
+const ProductGrid = ({ searchQuery }) => {
+  const [
+    selectedCategory, setSelectedCategory] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -499,7 +477,7 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
 const BuyingPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  // const [isDarkMode, setIsDarkMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState(
     new URLSearchParams(location.search).get("keyword") || ""
   );
@@ -511,101 +489,20 @@ const BuyingPage = () => {
       return;
     }
 
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)"
-    ).matches;
-    setIsDarkMode(prefersDark);
+    // const prefersDark = window.matchMedia(
+    //   "(prefers-color-scheme: dark)"
+    // ).matches;
+    // setIsDarkMode(prefersDark);
   }, [navigate]);
 
   useEffect(() => {
-    const appContainer = document.querySelector(".app-container");
-    if (isDarkMode) {
-      appContainer.classList.add("dark");
-    } else {
-      appContainer.classList.remove("dark");
-    }
-  }, [isDarkMode]);
-
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userId");
-    navigate("/login");
-  };
-
-  const handleSearchChange = (e) => {
-    setSearchQuery(e.target.value);
-  };
-
-  const handleSearchSubmit = (e) => {
-    if (e.key === "Enter") {
-      navigate(`/buying?keyword=${encodeURIComponent(searchQuery)}`);
-    }
-  };
+    const params = new URLSearchParams(location.search);
+    setSearchQuery(params.get("keyword") || "");
+  }, [location.search]);
 
   return (
-    <div className="app-container">
-      <div className="sidebar">
-        <img
-          src={DalLogo}
-          alt="Logo"
-          className="buying-logo"
-          onClick={() => navigate("/dashboard")}
-        />
-        <div className="sidebar-icons">
-          <IconButton
-            Icon={LayoutGrid}
-            onClick={() => navigate("/dashboard")}
-          />
-          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton
-            className="LogOut-Icon"
-            Icon={LogOut}
-            onClick={handleLogout}
-          />
-        </div>
-      </div>
-
-      <div className="main-content">
-        <div className="top-bar">
-          <div className="search-container-mpListing">
-            <input
-              type="text"
-              placeholder="Search Here"
-              className="search-input"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onKeyDown={handleSearchSubmit}
-            />
-            <Search className="search-icon" />
-          </div>
-          <div className="top-bar-icons">
-            <CartCounter onClick={() => navigate("/cart")} />
-            <IconButton
-              Icon={Receipt}
-              onClick={() => navigate("/orders")}
-              title="Orders & Receipts"
-            />
-            <IconButton
-              Icon={Bell}
-              onClick={() => navigate("/notifications")}
-            />
-            <IconButton
-              Icon={isDarkMode ? Sun : Moon}
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              darkModeIcon={true}
-            />
-            <img src={smillingWoman} alt="Profile" className="profile-image" />
-          </div>
-        </div>
-
-        <div className="content-wrapper">
-          <ProductGrid isDarkMode={isDarkMode} searchQuery={searchQuery} />
-        </div>
-      </div>
+    <div className="content-wrapper">
+      <ProductGrid searchQuery={searchQuery} />
     </div>
   );
 };

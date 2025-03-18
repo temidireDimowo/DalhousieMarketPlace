@@ -1,40 +1,22 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate} from "react-router-dom";
 import {
-  LayoutGrid,
-  FileText,
-  Heart,
-  User,
-  Settings,
-  ShoppingBag,
-  LogOut,
-  Bell,
-  Moon,
-  Sun,
-  Search,
   Trash2,
   Plus,
   Minus,
-  Receipt,
 } from "lucide-react";
 import "../css/Cart.css";
-import DalLogo from "../assets/Dalhousie Logo.svg";
-import smillingWoman from "../assets/smillingWoman.jpg";
+
 import { BASE_URL } from "../constant_url";
-import CartCounter from "../component/CartCounter";
+import { useDarkMode } from "../pages/DarkModeContext";
 
-const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
-  <button
-    onClick={onClick}
-    className={`icon-button ${darkModeIcon ? "dark-mode-icon" : ""}`}
-  >
-    <Icon className="icon" />
-  </button>
-);
 
-const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
+const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
+
   const [imageUrl, setImageUrl] = useState(null);
   const navigate = useNavigate();
+  const { isDarkMode } = useDarkMode();
+
 
   useEffect(() => {
     const fetchImage = async () => {
@@ -136,7 +118,8 @@ const CartItem = ({ item, onUpdateQuantity, onRemove, isDarkMode }) => {
 
 const Cart = () => {
   const navigate = useNavigate();
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  
+  const { isDarkMode } = useDarkMode();
   const [cartData, setCartData] = useState({
     cartId: null,
     userId: null,
@@ -181,10 +164,6 @@ const Cart = () => {
   }, [navigate]);
 
   useEffect(() => {
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)"
-    ).matches;
-    setIsDarkMode(prefersDark);
     fetchCartItems();
   }, [fetchCartItems]);
 
@@ -252,11 +231,6 @@ const Cart = () => {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userId");
-    navigate("/login");
-  };
 
   const handleCheckout = async () => {
     if (cartData.cartItems.length === 0) {
@@ -334,65 +308,13 @@ const Cart = () => {
   }
 
   return (
-    <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
-      <div className="sidebar">
-        <img src={DalLogo} alt="Logo" className="logo" onClick={() => navigate("/dashboard")} />
-        <div className="sidebar-icons">
-
-
-
-          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
-                          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-                          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
-                          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-                          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
-                          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-                          <IconButton
-                            className="dashboard-logout-icon"
-                            Icon={LogOut}
-                            onClick={handleLogout}
-                          />
-        </div>
-      </div>
-
-      <div className="main-content">
-        <div className="top-bar">
-          <div className="search-container-mpListing">
-            <input
-              type="text"
-              placeholder="Search Here"
-              className="search-input"
-            />
-            <Search className="search-icon" />
-          </div>
-          <div className="top-bar-icons">
-            <CartCounter
-              onClick={() => navigate("/cart")}
-              onCartUpdate={(count) => console.log("Cart updated:", count)}
-            />
-            <IconButton
-              Icon={Receipt}
-              onClick={() => navigate("/orders")}
-              title="Orders & Receipts"
-            />
-            <IconButton
-              Icon={Bell}
-              onClick={() => console.log("Notifications clicked")}
-            />
-            <IconButton
-              Icon={isDarkMode ? Sun : Moon}
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              darkModeIcon={true}
-            />
-            <img src={smillingWoman} alt="Profile" className="profile-image" />
-          </div>
-        </div>
-
-        <div className="cart-content">
+    <div className={`cart-content ${isDarkMode ? "dark" : ""}`}>
           <div className="cart-container">
+
             <h1>Shopping Cart ({cartData.cartItems.length} items)</h1>
 
-            <div className="cart-grid">
+            <div className={`cart-grid ${isDarkMode ? "dark" : ""}`}>
+
               <div className="cart-items">
                 {cartData.cartItems.map((item) => (
                   <CartItem
@@ -405,6 +327,8 @@ const Cart = () => {
                 ))}
               </div>
 
+              {/* <div className={`cart-summary ${isDarkMode ? "dark" : ""}`}> */}
+                
               <div className={`cart-summary ${isDarkMode ? "dark" : ""}`}>
                 <h2>Order Summary</h2>
                 <div className="summary-row">
@@ -426,8 +350,6 @@ const Cart = () => {
             </div>
           </div>
         </div>
-      </div>
-    </div>
   );
 };
 

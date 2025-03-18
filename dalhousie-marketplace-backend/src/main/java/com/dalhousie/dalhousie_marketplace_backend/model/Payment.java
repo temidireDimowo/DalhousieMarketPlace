@@ -9,7 +9,8 @@ import java.time.LocalDateTime;
 public class Payment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "payment_id")
+    @Column(name = "payment_id", nullable = false)
+
     private Long id;
 
     @Column(name = "order_id", nullable = false)

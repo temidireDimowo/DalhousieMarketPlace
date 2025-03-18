@@ -2,41 +2,15 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ReviewComponent from "../component/ReviewComponent";
 import {
-  LayoutGrid,
-  FileText,
-  Heart,
-  User,
-  Settings,
-  LogOut,
-  ShoppingCart,
-  ShoppingBag,
-  Bell,
-  Moon,
-  Sun,
-  Search,
-  Share2,
-  ArrowLeft,
-  ArrowRight,
-  X,
-  Twitter,
-  Send,
-  Link,
-  Share,
+  Heart,ShoppingCart,
+  Share2, ArrowLeft, ArrowRight, X, Twitter,
+  Send, Link, Share
 } from "lucide-react";
 import "../css/MarketplaceListing.css";
-import DalLogo from "../assets/Dalhousie Logo.svg";
 import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
-import CartCounter from "../component/CartCounter";
-
-const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
-  <button
-    onClick={onClick}
-    className={`icon-button ${darkModeIcon ? "dark-mode-icon" : ""}`}
-  >
-    <Icon className="icon" />
-  </button>
-);
+import ChatBox from "./ChatBox";
+import { useDarkMode } from "../pages/DarkModeContext";
 
 const checkWishlistStatus = async (productId) => {
   try {
@@ -188,22 +162,20 @@ const MarketplaceListing = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const { isDarkMode } = useDarkMode();
   const [listing, setListing] = useState(null);
   const [images, setImages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
-
+  const [setShowLoginPrompt] = useState(false);
+  const [buyerId] = useState(1);
+  const [sellerId] = useState(2);
+  const [listingId] = useState(123);
   useEffect(() => {
     const token = localStorage.getItem("token");
     setIsAuthenticated(!!token);
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)"
-    ).matches;
-    setIsDarkMode(prefersDark);
   }, []);
 
   useEffect(() => {
@@ -267,7 +239,7 @@ const MarketplaceListing = () => {
           if (!imageResponse.ok) {
             throw new Error(`Failed to fetch image: ${imageMetadata.id}`);
           }
-
+          
           const blob = await imageResponse.blob();
           return {
             ...imageMetadata,
@@ -297,7 +269,7 @@ const MarketplaceListing = () => {
         }
       });
     };
-  }, [id, navigate, images]);
+  }, [id, navigate,images]);
 
   const handleLoginPrompt = () => {
     if (!isAuthenticated) {
@@ -388,70 +360,14 @@ const MarketplaceListing = () => {
     setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userId");
-    setIsAuthenticated(false);
-    navigate("/login");
-  };
-
   if (loading) return <div className="loading">Loading...</div>;
   if (error) return <div className="error">Error: {error}</div>;
   if (!listing) return <div className="error">Listing not found</div>;
 
   return (
-    <div className={`app-container ${isDarkMode ? "dark" : ""}`}>
-      <div className="sidebar">
-        <img
-          src={DalLogo}
-          alt="Logo"
-          className="logo"
-          onClick={() => navigate("/dashboard")}
-        />
-        <div className="sidebar-icons">
-          <IconButton
-            Icon={LayoutGrid}
-            onClick={() => navigate("/dashboard")}
-          />
-          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton
-            className="LogOut-Icon"
-            Icon={LogOut}
-            onClick={handleLogout}
-          />
-        </div>
-      </div>
-
-      <div className="main-content">
-        <div className="top-bar">
-          <div className="search-container-mpListing">
-            <input
-              type="text"
-              placeholder="Search Here"
-              className="search-input"
-            />
-            <Search className="search-icon" />
-          </div>
-          <div className="top-bar-icons">
-            <CartCounter onClick={() => navigate("/cart")} />
-            <IconButton
-              Icon={Bell}
-              onClick={() => navigate("/notifications")}
-            />
-            <IconButton
-              Icon={isDarkMode ? Sun : Moon}
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              darkModeIcon={true}
-            />
-            <img src={smillingWoman} alt="Profile" className="profile-image" />
-          </div>
-        </div>
-
-        <div className="content-area">
+    
+<div className={`marketplace-container ${isDarkMode ? "dark" : ""}`}>
+<div className="content-area">
           <div className="product-card">
             <button
               className="close-button"
@@ -555,6 +471,17 @@ const MarketplaceListing = () => {
                           { month: "long", year: "numeric" }
                         )}
                       </div>
+                      <div className="rating">
+                                              <div className="stars">
+                                                {[1, 2, 3].map((n) => (
+                                                  <span key={n} className="star filled">★</span>
+                                                ))}
+                                                {[4, 5].map((n) => (
+                                                  <span key={n} className="star">★</span>
+                                                ))}
+                                              </div>
+                                              <span className="rating-count">(10)</span>
+                                            </div>
                     </div>
                   </div>
                 </div>
@@ -566,18 +493,10 @@ const MarketplaceListing = () => {
                 />
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {showLoginPrompt && (
-        <div className="login-prompt-overlay">
-          <div className="login-prompt-modal">
-            Please log in to interact with this listing
-          </div>
-        </div>
-      )}
+          </div>      
     </div>
+    <ChatBox buyerId={buyerId} sellerId={sellerId} initialListingId={listingId} />
+</div>
   );
 };
 
