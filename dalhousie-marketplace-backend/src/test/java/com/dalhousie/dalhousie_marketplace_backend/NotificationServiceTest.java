@@ -23,7 +23,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class) // ✅ Use Mockito for dependency injection
+@ExtendWith(MockitoExtension.class)
 class NotificationServiceTest {
 
     @Mock
@@ -68,7 +68,7 @@ class NotificationServiceTest {
     void testSendNotification() {
         notificationService.sendNotification(testUser, NotificationType.ITEM, "New item added");
 
-        verify(notificationRepository, times(1)).save(any(Notification.class)); // ✅ Ensure save() was called
+        verify(notificationRepository, times(1)).save(any(Notification.class));
         verify(messagingTemplate, times(1))
                 .convertAndSendToUser(eq(testUser.getUserId().toString()), eq("/queue/notifications"), anyString());
     }
@@ -133,4 +133,11 @@ class NotificationServiceTest {
 
         assertEquals("Notification not found", exception.getMessage());
     }
+
+    @Test
+    void testFailingCase_CheckIfPipelineStops() {
+        // This test is intentionally failing to check if the pipeline detects failure
+        assertEquals(1, 2, "This test should fail to check pipeline functionality.");
+    }
+
 }
