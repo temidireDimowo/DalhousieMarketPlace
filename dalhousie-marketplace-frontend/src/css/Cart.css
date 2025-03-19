@@ -41,7 +41,7 @@
 
 .cart-item.dark {
   background-color: #1f2937;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.552);
 }
 
 .cart-item-image {
@@ -221,4 +221,10 @@
     width: 100%;
     margin-top: 16px;
   }
+}
+
+/* Ensure dark mode styles for cart-grid */
+.dark .cart-grid {
+  background-color: #1f2937 !important; /* Dark background */
+  transition: background-color 0.3s ease-in-out;
 }

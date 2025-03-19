@@ -6,6 +6,7 @@ import com.dalhousie.dalhousie_marketplace_backend.model.Payment;
 import com.dalhousie.dalhousie_marketplace_backend.repository.PaymentRepository;
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;
+import com.stripe.model.Charge;
 import com.stripe.model.PaymentIntent;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.checkout.SessionCreateParams;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.Optional;
 
 @Service
 public class PaymentService {
@@ -46,25 +48,16 @@ public class PaymentService {
 
             long amountInCents = order.getTotalPrice().multiply(new BigDecimal("100")).longValue();
 
-            // Create a PaymentIntent first
-            PaymentIntent paymentIntent = PaymentIntent.create(
-                    new HashMap<String, Object>() {{
-                        put("amount", amountInCents);
-                        put("currency", "cad");
-                        put("description", "Order #" + order.getOrderId());
-                        put("automatic_payment_methods", new HashMap<String, Object>() {{
-                            put("enabled", true);
-                        }});
-                    }}
-            );
-
-            // Now create the session with the PaymentIntent
+            // Create the checkout session with properly configured PaymentIntentData
             SessionCreateParams params = SessionCreateParams.builder()
                     .setMode(SessionCreateParams.Mode.PAYMENT)
                     .setSuccessUrl("http://localhost:3000/payment/success?session_id={CHECKOUT_SESSION_ID}")
                     .setCancelUrl("http://localhost:3000/payment/cancel")
+                    .setClientReferenceId(order.getOrderId().toString())  // Add order ID as client reference
                     .setPaymentIntentData(
                             SessionCreateParams.PaymentIntentData.builder()
+                                    .setDescription("Order #" + order.getOrderId())  // Add order ID in description
+                                    .putMetadata("orderId", order.getOrderId().toString())  // Add order ID in metadata
                                     .setSetupFutureUsage(SessionCreateParams.PaymentIntentData.SetupFutureUsage.OFF_SESSION)
                                     .build()
                     )
@@ -82,19 +75,27 @@ public class PaymentService {
 
             Session session = Session.create(params);
 
-            // Create and save payment record with the PaymentIntent ID
-            Payment payment = new Payment();
-            payment.setOrderId(order.getOrderId());
-            payment.setAmount(order.getTotalPrice());
-            payment.setCurrency("CAD");
-            payment.setPaymentMethod(Payment.PaymentMethod.STRIPE);
-            payment.setPaymentStatus(Payment.PaymentStatus.PENDING);
-            payment.setStripePaymentIntentId(paymentIntent.getId());  // Use the PaymentIntent ID directly
-            payment.setCreatedAt(LocalDateTime.now());
+            // Use the payment intent that gets created with the session
+            String paymentIntentId = session.getPaymentIntent();
+            if (paymentIntentId != null) {
+                try {
+                    // Retrieve the payment intent to get its details
+                    PaymentIntent paymentIntent = PaymentIntent.retrieve(paymentIntentId);
 
-            logger.info("Saving payment record with payment intent ID: {}", paymentIntent.getId());
-            paymentRepository.save(payment);
+                    // Create or update payment record
+                    createOrUpdatePaymentFromIntent(paymentIntent, order.getOrderId());
+                    logger.info("Payment record created/updated for order {} and payment intent {}",
+                            order.getOrderId(), paymentIntentId);
+                } catch (Exception e) {
+                    logger.error("Error creating/updating payment record: {}", e.getMessage(), e);
+                    // We'll still continue since the session was created and the payment record
+                    // might be created through the webhook
+                }
+            } else {
+                logger.warn("No payment intent ID returned from session creation");
+            }
 
+            logger.info("Successfully created checkout session for order: {}", order.getOrderId());
             return session.getUrl();
 
         } catch (Exception e) {
@@ -104,40 +105,171 @@ public class PaymentService {
     }
 
     @Transactional
+    public void handleChargeUpdate(Charge charge) {
+        try {
+            logger.info("Processing charge update with ID: {}", charge.getId());
+
+            // Find payment by payment intent ID
+            String paymentIntentId = charge.getPaymentIntent();
+            if (paymentIntentId == null) {
+                logger.warn("Charge has no associated payment intent ID: {}", charge.getId());
+                return;
+            }
+
+            Optional<Payment> paymentOpt = paymentRepository.findByStripePaymentIntentId(paymentIntentId);
+
+            if (paymentOpt.isPresent()) {
+                Payment payment = paymentOpt.get();
+                boolean updated = false;
+
+                // Update receipt URL if it exists in the charge
+                String receiptUrl = charge.getReceiptUrl();
+                if (receiptUrl != null && (payment.getReceiptUrl() == null || !payment.getReceiptUrl().equals(receiptUrl))) {
+                    logger.info("Updating receipt URL for payment: {}", payment.getId());
+                    payment.setReceiptUrl(receiptUrl);
+                    updated = true;
+                }
+
+                // Update transaction ID if not already set
+                if (payment.getTransactionId() == null && charge.getId() != null) {
+                    payment.setTransactionId(charge.getId());
+                    updated = true;
+                }
+
+                // Update payment status based on charge status
+                if ("succeeded".equals(charge.getStatus()) && payment.getPaymentStatus() != Payment.PaymentStatus.COMPLETED) {
+                    payment.setPaymentStatus(Payment.PaymentStatus.COMPLETED);
+                    payment.setUpdatedAt(LocalDateTime.now());
+
+                    Order order = orderService.getOrderById(payment.getOrderId());
+                    order.setOrderStatus(OrderStatus.COMPLETED);
+                    orderService.updateOrder(order);
+
+                    logger.info("Updated payment status to COMPLETED for payment: {}", payment.getId());
+                    updated = true;
+                }
+
+                if (updated) {
+                    paymentRepository.save(payment);
+                    logger.info("Saved updated payment: {}", payment.getId());
+                }
+            } else {
+                logger.warn("No payment found for payment intent: {}", paymentIntentId);
+            }
+        } catch (Exception e) {
+            logger.error("Error processing charge update: {}", e.getMessage(), e);
+            throw new RuntimeException("Error processing charge update: " + e.getMessage());
+        }
+    }
+
+    @Transactional
     public void handleSuccessfulPayment(PaymentIntent paymentIntent) {
         try {
             logger.info("Processing successful payment with intent ID: {}", paymentIntent.getId());
 
-            // Try to find the payment record
-            Payment payment = PaymentRepository.findByStripePaymentIntentId(paymentIntent.getId())
-                    .orElseThrow(() -> {
-                        logger.error("Payment not found for PaymentIntent: {}", paymentIntent.getId());
-                        return new RuntimeException("Payment not found for PaymentIntent: " + paymentIntent.getId());
-                    });
+            Optional<Payment> paymentOpt = paymentRepository.findByStripePaymentIntentId(paymentIntent.getId());
 
-            logger.info("Found payment record for order: {}", payment.getOrderId());
+            if (paymentOpt.isPresent()) {
+                Payment payment = paymentOpt.get();
+                logger.info("Found payment record for order: {}", payment.getOrderId());
 
-            // Update payment status
-            payment.setPaymentStatus(Payment.PaymentStatus.COMPLETED);
-            payment.setUpdatedAt(LocalDateTime.now());
+                // Only update if not already completed
+                if (payment.getPaymentStatus() != Payment.PaymentStatus.COMPLETED) {
+                    payment.setPaymentStatus(Payment.PaymentStatus.COMPLETED);
+                    payment.setUpdatedAt(LocalDateTime.now());
 
-            // Set transaction ID from charge
-            if (paymentIntent.getLatestCharge() != null) {
-                payment.setTransactionId(paymentIntent.getLatestCharge());
-                logger.info("Updated transaction ID: {}", paymentIntent.getLatestCharge());
+                    String chargeId = paymentIntent.getLatestCharge();
+                    if (chargeId != null) {
+                        payment.setTransactionId(chargeId);
+                        logger.info("Updated transaction ID: {}", chargeId);
+
+                        // Retrieve the charge to get the receipt URL
+                        try {
+                            Stripe.apiKey = stripeApiKey;
+                            Charge charge = Charge.retrieve(chargeId);
+                            if (charge.getReceiptUrl() != null) {
+                                payment.setReceiptUrl(charge.getReceiptUrl());
+                                logger.info("Updated receipt URL: {}", charge.getReceiptUrl());
+                            }
+                        } catch (Exception e) {
+                            logger.warn("Could not retrieve charge for receipt URL: {}", e.getMessage());
+                        }
+                    }
+
+                    paymentRepository.save(payment);
+                    logger.info("Saved updated payment status: {}", payment.getPaymentStatus());
+
+                    Order order = orderService.getOrderById(payment.getOrderId());
+                    order.setOrderStatus(OrderStatus.COMPLETED);
+                    orderService.updateOrder(order);
+                    logger.info("Updated order status to COMPLETED for order: {}", order.getOrderId());
+                } else {
+                    logger.info("Payment already marked as completed. Skipping update.");
+                }
+            } else {
+                logger.error("Payment not found for PaymentIntent: {}", paymentIntent.getId());
+
+                // Extract order ID from description
+                String description = paymentIntent.getDescription();
+                Long orderId = null;
+
+                if (description != null && description.startsWith("Order #")) {
+                    try {
+                        orderId = Long.parseLong(description.substring("Order #".length()));
+                        logger.info("Extracted order ID from description: {}", orderId);
+                    } catch (NumberFormatException e) {
+                        logger.error("Failed to parse order ID from description: {}", description);
+                    }
+                }
+
+                // If we couldn't extract an order ID, we can't create a payment record
+                if (orderId == null) {
+                    logger.error("Cannot create fallback payment: Unable to determine order ID from description: {}", description);
+                    return; // Exit early since we can't proceed without an order ID
+                }
+
+                logger.info("Creating fallback payment for intent ID: {} with order ID: {}", paymentIntent.getId(), orderId);
+
+                Payment fallbackPayment = new Payment();
+                fallbackPayment.setStripePaymentIntentId(paymentIntent.getId());
+                fallbackPayment.setPaymentStatus(Payment.PaymentStatus.COMPLETED);
+                fallbackPayment.setOrderId(orderId); // We now guarantee this is not null
+                fallbackPayment.setPaymentMethod(Payment.PaymentMethod.STRIPE);
+                fallbackPayment.setCurrency("CAD");
+                fallbackPayment.setAmount(BigDecimal.valueOf(paymentIntent.getAmount()).divide(BigDecimal.valueOf(100)));
+                fallbackPayment.setCreatedAt(LocalDateTime.now());
+                fallbackPayment.setUpdatedAt(LocalDateTime.now());
+
+                // Try to get receipt URL from the charge
+                if (paymentIntent.getLatestCharge() != null) {
+                    fallbackPayment.setTransactionId(paymentIntent.getLatestCharge());
+
+                    try {
+                        Stripe.apiKey = stripeApiKey;
+                        Charge charge = Charge.retrieve(paymentIntent.getLatestCharge());
+                        if (charge.getReceiptUrl() != null) {
+                            fallbackPayment.setReceiptUrl(charge.getReceiptUrl());
+                            logger.info("Set receipt URL for fallback payment: {}", charge.getReceiptUrl());
+                        }
+                    } catch (Exception e) {
+                        logger.warn("Could not retrieve charge for receipt URL: {}", e.getMessage());
+                    }
+                }
+
+                paymentRepository.save(fallbackPayment);
+
+                // Update order status if we have an order ID
+                try {
+                    Order order = orderService.getOrderById(orderId);
+                    order.setOrderStatus(OrderStatus.COMPLETED);
+                    orderService.updateOrder(order);
+                    logger.info("Updated order status to COMPLETED for order: {}", orderId);
+                } catch (Exception e) {
+                    logger.error("Error updating order status: {}", e.getMessage(), e);
+                }
+
+                logger.info("Created fallback payment record");
             }
-
-            // Save the updated payment
-            payment = paymentRepository.save(payment);
-            logger.info("Saved updated payment status: {}", payment.getPaymentStatus());
-
-            // Update order status
-            Order order = orderService.getOrderById(payment.getOrderId());
-            order.setOrderStatus(OrderStatus.COMPLETED);
-            orderService.updateOrder(order);
-            logger.info("Updated order status to COMPLETED for order: {}", order.getOrderId());
-
-            logger.info("Successfully processed payment for order: {}", payment.getOrderId());
         } catch (Exception e) {
             logger.error("Error processing successful payment: {}", e.getMessage(), e);
             throw new RuntimeException("Error processing payment: " + e.getMessage());
@@ -149,28 +281,184 @@ public class PaymentService {
         try {
             logger.info("Processing failed payment with intent ID: {}", paymentIntent.getId());
 
-            Payment payment = PaymentRepository.findByStripePaymentIntentId(paymentIntent.getId())
-                    .orElseThrow(() -> {
-                        logger.error("Payment not found for PaymentIntent: {}", paymentIntent.getId());
-                        return new RuntimeException("Payment not found for PaymentIntent: " + paymentIntent.getId());
-                    });
+            Optional<Payment> paymentOpt = paymentRepository.findByStripePaymentIntentId(paymentIntent.getId());
 
-            payment.setPaymentStatus(Payment.PaymentStatus.FAILED);
-            payment.setUpdatedAt(LocalDateTime.now());
-            payment.setFailureReason(paymentIntent.getLastPaymentError() != null ?
-                    paymentIntent.getLastPaymentError().getMessage() : "Unknown error");
+            if (paymentOpt.isPresent()) {
+                Payment payment = paymentOpt.get();
 
-            paymentRepository.save(payment);
+                // Only update if not already marked as failed
+                if (payment.getPaymentStatus() != Payment.PaymentStatus.FAILED) {
+                    payment.setPaymentStatus(Payment.PaymentStatus.FAILED);
+                    payment.setUpdatedAt(LocalDateTime.now());
+                    payment.setFailureReason(paymentIntent.getLastPaymentError() != null ?
+                            paymentIntent.getLastPaymentError().getMessage() : "Unknown error");
 
-            Order order = orderService.getOrderById(payment.getOrderId());
-            order.setOrderStatus(OrderStatus.CANCELLED);
-            orderService.updateOrder(order);
+                    paymentRepository.save(payment);
 
-            logger.info("Processed failed payment for order: {}", payment.getOrderId());
+                    Order order = orderService.getOrderById(payment.getOrderId());
+                    order.setOrderStatus(OrderStatus.CANCELLED);
+                    orderService.updateOrder(order);
+
+                    logger.info("Processed failed payment for order: {}", payment.getOrderId());
+                } else {
+                    logger.info("Payment already marked as failed. Skipping update.");
+                }
+            } else {
+                logger.error("Payment not found for PaymentIntent: {}", paymentIntent.getId());
+
+                // Extract order ID from description
+                String description = paymentIntent.getDescription();
+                Long orderId = null;
+
+                if (description != null && description.startsWith("Order #")) {
+                    try {
+                        orderId = Long.parseLong(description.substring("Order #".length()));
+                        logger.info("Extracted order ID from description: {}", orderId);
+                    } catch (NumberFormatException e) {
+                        logger.error("Failed to parse order ID from description: {}", description);
+                    }
+                }
+
+                // If we couldn't extract an order ID, we can't create a payment record
+                if (orderId == null) {
+                    logger.error("Cannot create failed payment record: Unable to determine order ID from description: {}", description);
+                    return; // Exit early since we can't proceed without an order ID
+                }
+
+                // Create a new payment record with failed status
+                Payment newPayment = new Payment();
+                newPayment.setStripePaymentIntentId(paymentIntent.getId());
+                newPayment.setPaymentStatus(Payment.PaymentStatus.FAILED);
+                newPayment.setOrderId(orderId);
+                newPayment.setPaymentMethod(Payment.PaymentMethod.STRIPE);
+                newPayment.setCurrency("CAD");
+                newPayment.setAmount(BigDecimal.valueOf(paymentIntent.getAmount()).divide(BigDecimal.valueOf(100)));
+                newPayment.setCreatedAt(LocalDateTime.now());
+                newPayment.setUpdatedAt(LocalDateTime.now());
+                newPayment.setFailureReason(paymentIntent.getLastPaymentError() != null ?
+                        paymentIntent.getLastPaymentError().getMessage() : "Unknown error");
+
+                paymentRepository.save(newPayment);
+
+                // Update order status
+                try {
+                    Order order = orderService.getOrderById(orderId);
+                    order.setOrderStatus(OrderStatus.CANCELLED);
+                    orderService.updateOrder(order);
+                    logger.info("Updated order status to CANCELLED for order: {}", orderId);
+                } catch (Exception e) {
+                    logger.error("Error updating order status: {}", e.getMessage(), e);
+                }
+
+                logger.info("Created new payment record with failed status for order ID: {}", orderId);
+            }
         } catch (Exception e) {
             logger.error("Error processing failed payment: ", e);
             throw new RuntimeException("Error processing failed payment: " + e.getMessage());
         }
     }
 
+    /**
+     * Creates or updates a payment record based on the payment intent.
+     * This can be called from the webhook to ensure the payment record exists.
+     */
+    @Transactional
+    public Payment createOrUpdatePaymentFromIntent(PaymentIntent paymentIntent, Long orderId) {
+        try {
+            logger.info("Creating or updating payment record for payment intent ID: {}", paymentIntent.getId());
+
+            // First check if there's already a record for this payment intent
+            Optional<Payment> existingByIntentId = paymentRepository.findByStripePaymentIntentId(paymentIntent.getId());
+
+            // Then check if there's a record for this order
+            Optional<Payment> existingByOrderId = paymentRepository.findByOrderId(orderId);
+
+            if (existingByIntentId.isPresent()) {
+                // If we found a record by the payment intent ID, make sure it has the order ID
+                Payment payment = existingByIntentId.get();
+                boolean updated = false;
+
+                if (payment.getOrderId() == null) {
+                    payment.setOrderId(orderId);
+                    updated = true;
+                    logger.info("Updated order ID for existing payment record with payment intent ID: {}",
+                            paymentIntent.getId());
+                }
+
+                // If there's a charge, try to update the receipt URL
+                if (paymentIntent.getLatestCharge() != null && (payment.getReceiptUrl() == null || payment.getReceiptUrl().isEmpty())) {
+                    try {
+                        Stripe.apiKey = stripeApiKey;
+                        Charge charge = Charge.retrieve(paymentIntent.getLatestCharge());
+                        if (charge.getReceiptUrl() != null) {
+                            payment.setReceiptUrl(charge.getReceiptUrl());
+                            updated = true;
+                            logger.info("Updated receipt URL from charge: {}", charge.getReceiptUrl());
+                        }
+                    } catch (Exception e) {
+                        logger.warn("Could not retrieve charge for receipt URL: {}", e.getMessage());
+                    }
+                }
+
+                payment.setUpdatedAt(LocalDateTime.now());
+                return paymentRepository.save(payment);
+            } else if (existingByOrderId.isPresent()) {
+                // If we found a record by order ID but with a different payment intent ID,
+                // update it to use the new payment intent ID
+                Payment payment = existingByOrderId.get();
+                logger.info("Updating payment record for order ID: {} from intent ID: {} to: {}",
+                        orderId, payment.getStripePaymentIntentId(), paymentIntent.getId());
+                payment.setStripePaymentIntentId(paymentIntent.getId());
+
+                // If there's a charge, try to update the receipt URL
+                if (paymentIntent.getLatestCharge() != null && (payment.getReceiptUrl() == null || payment.getReceiptUrl().isEmpty())) {
+                    try {
+                        Stripe.apiKey = stripeApiKey;
+                        Charge charge = Charge.retrieve(paymentIntent.getLatestCharge());
+                        if (charge.getReceiptUrl() != null) {
+                            payment.setReceiptUrl(charge.getReceiptUrl());
+                            logger.info("Updated receipt URL from charge: {}", charge.getReceiptUrl());
+                        }
+                    } catch (Exception e) {
+                        logger.warn("Could not retrieve charge for receipt URL: {}", e.getMessage());
+                    }
+                }
+
+                payment.setUpdatedAt(LocalDateTime.now());
+                return paymentRepository.save(payment);
+            } else {
+                // If no record exists, create a new one
+                Payment newPayment = new Payment();
+                newPayment.setStripePaymentIntentId(paymentIntent.getId());
+                newPayment.setPaymentStatus(Payment.PaymentStatus.PENDING);
+                newPayment.setOrderId(orderId);
+                newPayment.setPaymentMethod(Payment.PaymentMethod.STRIPE);
+                newPayment.setCurrency("CAD");
+                newPayment.setAmount(BigDecimal.valueOf(paymentIntent.getAmount()).divide(BigDecimal.valueOf(100)));
+                newPayment.setCreatedAt(LocalDateTime.now());
+                newPayment.setUpdatedAt(LocalDateTime.now());
+
+                // If there's a charge, try to get the receipt URL
+                if (paymentIntent.getLatestCharge() != null) {
+                    try {
+                        Stripe.apiKey = stripeApiKey;
+                        Charge charge = Charge.retrieve(paymentIntent.getLatestCharge());
+                        if (charge.getReceiptUrl() != null) {
+                            newPayment.setReceiptUrl(charge.getReceiptUrl());
+                            logger.info("Set receipt URL for new payment: {}", charge.getReceiptUrl());
+                        }
+                    } catch (Exception e) {
+                        logger.warn("Could not retrieve charge for receipt URL: {}", e.getMessage());
+                    }
+                }
+
+                logger.info("Created new payment record for order ID: {} with payment intent ID: {}",
+                        orderId, paymentIntent.getId());
+                return paymentRepository.save(newPayment);
+            }
+        } catch (Exception e) {
+            logger.error("Error creating/updating payment record: {}", e.getMessage(), e);
+            throw new RuntimeException("Error creating/updating payment record: " + e.getMessage());
+        }
+    }
 }

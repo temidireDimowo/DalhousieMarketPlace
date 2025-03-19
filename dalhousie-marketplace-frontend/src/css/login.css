@@ -6,7 +6,7 @@
 }
 
 .welcome-header {
-  color: #FFEB3B;
+  color: #0f0f0d;
   font-size: 36px;
   font-weight: bold;
   margin-bottom: 30px;
@@ -58,8 +58,9 @@
 }
 
 .signup-link {
-  margin-top: 30px;
+  margin-top: 15px;
   text-align: center;
+  font-size: 14px;
 }
 
 .signup-link .btn.btn-primary {

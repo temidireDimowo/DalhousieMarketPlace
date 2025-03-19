@@ -1,24 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  LayoutGrid, FileText, Heart, User, Settings, LogOut, Bell,ShoppingBag , Moon, Sun, Search, ChevronDown, DollarSign,
+  Heart,
+  ChevronDown,
+  DollarSign,
 } from "lucide-react";
 import "../css/BuyingPage.css";
-import DalLogo from "../assets/Dalhousie Logo.svg";
-import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
-import CartCounter from "../component/CartCounter";
-import PriceFilter from '../component/PriceFilter';
-
-
-const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
-  <button
-    onClick={onClick}
-    className={`icon-button ${darkModeIcon ? "dark-mode-icon" : ""}`}
-  >
-    <Icon className="icon" />
-  </button>
-);
+import PriceFilter from "../component/PriceFilter";
+import axios from "axios";
 
 const ProductCard = ({ product, onToggleWishlist }) => {
   const [isWishlisted, setIsWishlisted] = useState(false);
@@ -29,9 +19,9 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   useEffect(() => {
     const fetchImage = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem("token");
         if (!token) {
-          navigate('/login');
+          navigate("/login");
           return;
         }
 
@@ -40,24 +30,25 @@ const ProductCard = ({ product, onToggleWishlist }) => {
           `${BASE_URL}/api/listings/${product.id}/images`,
           {
             headers: {
-              'Authorization': `Bearer ${token}`
-            }
+              Authorization: `Bearer ${token}`,
+            },
           }
         );
 
         if (imagesResponse.ok) {
           const imagesData = await imagesResponse.json();
           // Find the primary image or use the first image
-          const primaryImage = imagesData.find(img => img.isPrimary) || imagesData[0];
-          
+          const primaryImage =
+            imagesData.find((img) => img.isPrimary) || imagesData[0];
+
           if (primaryImage) {
             // Fetch the actual image using the URL from the metadata
             const imageResponse = await fetch(
               `${BASE_URL}${primaryImage.url}`,
               {
                 headers: {
-                  'Authorization': `Bearer ${token}`
-                }
+                  Authorization: `Bearer ${token}`,
+                },
               }
             );
 
@@ -72,11 +63,10 @@ const ProductCard = ({ product, onToggleWishlist }) => {
         // Check wishlist status
         const isInWishlist = await checkWishlistStatus(product.id);
         setIsWishlisted(isInWishlist);
-
       } catch (error) {
-        console.error('Error fetching image:', error);
+        console.error("Error fetching image:", error);
         if (error.response?.status === 401) {
-          navigate('/login');
+          navigate("/login");
         }
       }
     };
@@ -93,8 +83,8 @@ const ProductCard = ({ product, onToggleWishlist }) => {
 
   const checkWishlistStatus = async (productId) => {
     try {
-      const token = localStorage.getItem('token');
-      const userId = localStorage.getItem('userId');
+      const token = localStorage.getItem("token");
+      const userId = localStorage.getItem("userId");
 
       if (!token || !userId) {
         return false;
@@ -102,17 +92,21 @@ const ProductCard = ({ product, onToggleWishlist }) => {
 
       const response = await fetch(`${BASE_URL}/api/wishlist/${userId}`, {
         headers: {
-          'Authorization': `Bearer ${token}`
-        }
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (response.ok) {
         const wishlistData = await response.json();
-        return wishlistData.wishlistItems?.some(item => item.listing.id === productId) || false;
+        return (
+          wishlistData.wishlistItems?.some(
+            (item) => item.listing.id === productId
+          ) || false
+        );
       }
       return false;
     } catch (error) {
-      console.error('Error checking wishlist status:', error);
+      console.error("Error checking wishlist status:", error);
       return false;
     }
   };
@@ -120,48 +114,50 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   const handleWishlist = async (e) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('token');
-      const userId = localStorage.getItem('userId');
-  
+      const token = localStorage.getItem("token");
+      const userId = localStorage.getItem("userId");
+
       if (!token || !userId) {
-        navigate('/login');
+        navigate("/login");
         return;
       }
-  
-      const endpoint = isWishlisted 
+
+      const endpoint = isWishlisted
         ? `${BASE_URL}/api/wishlist/${userId}/items/${product.id}`
         : `${BASE_URL}/api/wishlist/${userId}/add/${product.id}`;
-      
+
       const response = await fetch(endpoint, {
-        method: isWishlisted ? 'DELETE' : 'POST',
+        method: isWishlisted ? "DELETE" : "POST",
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
       });
-  
+
       if (response.ok) {
         setIsWishlisted(!isWishlisted);
         onToggleWishlist(product.id);
       } else if (response.status === 401) {
-        navigate('/login');
+        navigate("/login");
       } else {
-        throw new Error(`Failed to ${isWishlisted ? 'remove from' : 'add to'} wishlist`);
+        throw new Error(
+          `Failed to ${isWishlisted ? "remove from" : "add to"} wishlist`
+        );
       }
     } catch (error) {
-      console.error('Error updating wishlist:', error);
+      console.error("Error updating wishlist:", error);
       if (error.response?.status === 401) {
-        navigate('/login');
+        navigate("/login");
       } else {
-        alert('Failed to update wishlist. Please try again.');
+        alert("Failed to update wishlist. Please try again.");
       }
     }
   };
 
   const handleCardClick = (e) => {
     if (
-      e.target.closest('.cart-button') ||
-      e.target.closest('.wishlist-button')
+      e.target.closest(".cart-button") ||
+      e.target.closest(".wishlist-button")
     ) {
       return;
     }
@@ -170,44 +166,47 @@ const ProductCard = ({ product, onToggleWishlist }) => {
 
   const handleAddToCart = async () => {
     if (isAddingToCart) return;
-  
+
     try {
       setIsAddingToCart(true);
-      const token = localStorage.getItem('token');
-      const userId = localStorage.getItem('userId');
-  
+      const token = localStorage.getItem("token");
+      const userId = localStorage.getItem("userId");
+
       if (!token) {
-        navigate('/login');
+        navigate("/login");
         return;
       }
-  
+
       if (!userId) {
-        console.warn('User ID not found. Unable to add item to cart.');
-        alert('Please login again to add items to cart.');
-        navigate('/login');
+        console.warn("User ID not found. Unable to add item to cart.");
+        alert("Please login again to add items to cart.");
+        navigate("/login");
         return;
       }
-  
-      const response = await fetch(`${BASE_URL}/api/cart/${userId}/add/${product.id}?quantity=1`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+
+      const response = await fetch(
+        `${BASE_URL}/api/cart/${userId}/add/${product.id}?quantity=1`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
         }
-      });
-  
+      );
+
       if (response.ok) {
-        window.dispatchEvent(new Event('cartUpdate'));
-        localStorage.setItem('cartLastUpdated', Date.now().toString());
-        alert('Added to cart successfully!');
+        window.dispatchEvent(new Event("cartUpdate"));
+        localStorage.setItem("cartLastUpdated", Date.now().toString());
+        alert("Added to cart successfully!");
       } else if (response.status === 401) {
-        navigate('/login');
+        navigate("/login");
       } else {
-        throw new Error('Failed to add item to cart');
+        throw new Error("Failed to add item to cart");
       }
     } catch (error) {
-      console.error('Error adding to cart:', error);
-      alert('Failed to add item to cart. Please try again.');
+      console.error("Error adding to cart:", error);
+      alert("Failed to add item to cart. Please try again.");
     } finally {
       setIsAddingToCart(false);
     }
@@ -216,7 +215,9 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   return (
     <div className="product-card" onClick={handleCardClick}>
       <button onClick={handleWishlist} className="wishlist-button">
-        <Heart className={`heart-icon ${isWishlisted ? "wishlist-active" : ""}`} />
+        <Heart
+          className={`heart-icon ${isWishlisted ? "wishlist-active" : ""}`}
+        />
       </button>
 
       <div className="product-image-container">
@@ -228,16 +229,20 @@ const ProductCard = ({ product, onToggleWishlist }) => {
       </div>
 
       <div className="product-info">
-        <h3 className="product-title multi-line-description-1">{product.title}</h3>
-        <p className="product-description multi-line-description-2">{product.description}</p>
+        <h3 className="product-title multi-line-description-1">
+          {product.title}
+        </h3>
+        <p className="product-description multi-line-description-2">
+          {product.description}
+        </p>
         <div className="product-price-row">
           <span className="product-price">${product.price}</span>
-          <button 
-            className={`cart-button ${isAddingToCart ? 'disabled' : ''}`}
+          <button
+            className={`cart-button ${isAddingToCart ? "disabled" : ""}`}
             onClick={handleAddToCart}
             disabled={isAddingToCart}
           >
-            {isAddingToCart ? 'Adding...' : 'Add to Cart'}
+            {isAddingToCart ? "Adding..." : "Add to Cart"}
           </button>
         </div>
       </div>
@@ -245,7 +250,11 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   );
 };
 
-const CategoryDropdown = ({ categories, selectedCategory, onSelectCategory }) => {
+const CategoryDropdown = ({
+  categories,
+  selectedCategory,
+  onSelectCategory,
+}) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -288,14 +297,16 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => (
   </div>
 );
 
-const ProductGrid = ({ isDarkMode, searchQuery }) => { 
-  const [selectedCategory, setSelectedCategory] = useState("All");
+const ProductGrid = ({ searchQuery }) => {
+  const [
+    selectedCategory, setSelectedCategory] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [priceRange, setPriceRange] = useState({ min: 0, max: Infinity });
   const navigate = useNavigate();
   const itemsPerPage = 10;
+  const [categories, setCategories] = useState([]);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -306,8 +317,10 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
           return;
         }
 
-        const searchParam = searchQuery ? `?keyword=${encodeURIComponent(searchQuery)}` : "";
-        const response = await fetch(`${BASE_URL}/api/listings${searchParam}`, { 
+        const searchParam = searchQuery
+          ? `?keyword=${encodeURIComponent(searchQuery)}`
+          : "";
+        const response = await fetch(`${BASE_URL}/api/listings${searchParam}`, {
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
@@ -336,30 +349,54 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
 
     fetchProducts();
   }, [navigate, searchQuery]);
+  // Fetching categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await axios.get(`${BASE_URL}/api/categories`);
+        if (response.data && Array.isArray(response.data)) {
+          // Add "All" to the beginning of the categories array
+          setCategories([
+            "All",
+            ...response.data.map((category) => category.name),
+          ]);
+        } else {
+          console.error(
+            "Error: Categories data is missing or not an array",
+            response.data
+          );
+        }
+      } catch (error) {
+        console.error("Error fetching categories:", error);
+      }
+    };
 
-  const categories = [
-    "All",
-    "Electronics",
-    "Furniture",
-    "Clothing",
-    "Books",
-    "Sports",
-    "Toys",
-    "Health & Beauty",
-    "Automotive",
-    "Real Estate",
-    "Others",
-  ];
+    fetchCategories();
+  }, []);
+  // const categories = [
+  //   "All",
+  //   "Electronics",
+  //   "Furniture",
+  //   "Clothing",
+  //   "Books",
+  //   "Sports",
+  //   "Toys",
+  //   "Health & Beauty",
+  //   "Automotive",
+  //   "Real Estate",
+  //   "Others",
+  // ];
 
   const filteredProducts = products.filter((product) => {
     const categoryMatch =
-      selectedCategory === "All" || product.categoryId === categories.indexOf(selectedCategory);
+      selectedCategory === "All" ||
+      product.categoryId === categories.indexOf(selectedCategory);
     const searchMatch =
-      !searchQuery || 
+      !searchQuery ||
       product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.description.toLowerCase().includes(searchQuery.toLowerCase());
     const priceMatch =
-      product.price >= priceRange.min && 
+      product.price >= priceRange.min &&
       (priceRange.max === Infinity || product.price <= priceRange.max);
 
     return categoryMatch && searchMatch && priceMatch;
@@ -386,14 +423,22 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
 
   return (
     <div className="products-section">
-      <div className="products-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 20px' }}>
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+      <div
+        className="products-header"
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "0 20px",
+        }}
+      >
+        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
           <CategoryDropdown
             categories={categories}
             selectedCategory={selectedCategory}
             onSelectCategory={setSelectedCategory}
           />
-          <div style={{ width: '12px' }}></div>
+          <div style={{ width: "12px" }}></div>
           <PriceFilter onPriceChange={handlePriceChange} />
         </div>
         <div className="best-deals">
@@ -405,10 +450,10 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
       <div className="product-grid">
         {filteredProducts.length > 0 ? (
           currentProducts.map((product) => (
-            <ProductCard 
-              key={product.id} 
-              product={product} 
-              onToggleWishlist={handleToggleWishlist} 
+            <ProductCard
+              key={product.id}
+              product={product}
+              onToggleWishlist={handleToggleWishlist}
             />
           ))
         ) : (
@@ -419,10 +464,10 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
       </div>
 
       {totalPages > 1 && (
-        <Pagination 
-          currentPage={currentPage} 
-          totalPages={totalPages} 
-          onPageChange={setCurrentPage} 
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
         />
       )}
     </div>
@@ -431,90 +476,33 @@ const ProductGrid = ({ isDarkMode, searchQuery }) => {
 
 const BuyingPage = () => {
   const navigate = useNavigate();
-  const location = useLocation(); 
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [searchQuery, setSearchQuery] = useState(new URLSearchParams(location.search).get("keyword") || "");
+  const location = useLocation();
+  // const [isDarkMode, setIsDarkMode] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(
+    new URLSearchParams(location.search).get("keyword") || ""
+  );
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem("token");
     if (!token) {
-      navigate('/login');
+      navigate("/login");
       return;
     }
 
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    setIsDarkMode(prefersDark);
+    // const prefersDark = window.matchMedia(
+    //   "(prefers-color-scheme: dark)"
+    // ).matches;
+    // setIsDarkMode(prefersDark);
   }, [navigate]);
 
   useEffect(() => {
-    const appContainer = document.querySelector(".app-container");
-    if (isDarkMode) {
-      appContainer.classList.add("dark");
-    } else {
-      appContainer.classList.remove("dark");
-    }
-  }, [isDarkMode]);
-
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userId');
-    navigate('/login');
-  };
-
-  const handleSearchChange = (e) => {
-    setSearchQuery(e.target.value);
-  };
-
-  const handleSearchSubmit = (e) => {
-    if (e.key === "Enter") {
-      navigate(`/buying?keyword=${encodeURIComponent(searchQuery)}`); 
-    }
-  };
+    const params = new URLSearchParams(location.search);
+    setSearchQuery(params.get("keyword") || "");
+  }, [location.search]);
 
   return (
-    <div className="app-container">
-      <div className="sidebar">
-        <img src={DalLogo} alt="Logo" className="buying-logo" onClick={() => navigate('/dashboard')} />
-        <div className="sidebar-icons">
-          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
-          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton className="LogOut-Icon" Icon={LogOut} onClick={handleLogout} />
-        </div>
-      </div>
-
-      <div className="main-content">
-        <div className="top-bar">
-          <div className="search-container-mpListing">
-            <input
-              type="text"
-              placeholder="Search Here"
-              className="search-input"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onKeyDown={handleSearchSubmit}
-            />
-            <Search className="search-icon" />
-          </div>
-          <div className="top-bar-icons">
-            <CartCounter onClick={() => navigate("/cart")} />
-            <IconButton Icon={Bell} onClick={() => navigate("/notifications")} />
-            <IconButton
-              Icon={isDarkMode ? Sun : Moon}
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              darkModeIcon={true}
-            />
-            <img src={smillingWoman} alt="Profile" className="profile-image" />
-          </div>
-        </div>
-
-        <div className="content-wrapper">
-          <ProductGrid isDarkMode={isDarkMode} searchQuery={searchQuery} />
-        </div>
-      </div>
+    <div className="content-wrapper">
+      <ProductGrid searchQuery={searchQuery} />
     </div>
   );
 };

@@ -126,6 +126,15 @@
   position: relative;
 }
 
+/* .dashboard-search-icon {
+  position: absolute;
+  left: 88%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+} */
 .dashboard-search-input {
   width: 288px;
   padding: 8px 16px 8px 40px;
@@ -147,7 +156,7 @@
 
 .dashboard-search-icon {
   position: absolute;
-  left: 12px;
+  left: 88%;
   top: 50%;
   transform: translateY(-50%);
   width: 20px;

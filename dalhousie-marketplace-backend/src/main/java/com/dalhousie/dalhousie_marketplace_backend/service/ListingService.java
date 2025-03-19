@@ -1,11 +1,8 @@
 
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
-import com.dalhousie.dalhousie_marketplace_backend.model.User;
+import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
-import com.dalhousie.dalhousie_marketplace_backend.model.Category;
-import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
-import com.dalhousie.dalhousie_marketplace_backend.model.ListingImage;
 import com.dalhousie.dalhousie_marketplace_backend.repository.CategoryRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingImageRepository;
@@ -37,6 +34,9 @@ public class ListingService {
     @Autowired
     private ListingImageRepository listingImageRepository;
 
+    @Autowired
+    private NotificationService notificationService;
+
     @Transactional(readOnly = true)
     public List<Listing> getAllListings() {
         return listingRepository.findAll();
@@ -45,9 +45,9 @@ public class ListingService {
     @Transactional(readOnly = true)
     public List<Listing> searchListings(String keyword) {
     if (keyword == null || keyword.trim().isEmpty()) {
-        return listingRepository.findAll(); 
+        return listingRepository.findAll();
     }
-    return listingRepository.searchByKeyword(keyword.trim()); 
+    return listingRepository.searchByKeyword(keyword.trim());
 }
 
     public Listing createListing(Listing listing, String sellerEmail, MultipartFile[] images) throws IOException {
@@ -65,15 +65,15 @@ public class ListingService {
                 .orElseThrow(() -> new RuntimeException("User with email " + sellerEmail + " not found"));
     
         
-        if (!seller.getIsVerified()) {
+        if (!seller.isVerified()) {
             throw new RuntimeException("User is not verified. Please verify your email before posting.");
         }
     
         // Associate seller with listing
         listing.setSeller(seller);
         Listing savedListing = listingRepository.save(listing);
-    
-        // Save multiple images
+        notifyUsersAboutNewListing(savedListing, seller);
+
         if (images != null && images.length > 0) {
             boolean isFirstImage = true;
             for (MultipartFile image : images) {
@@ -86,7 +86,20 @@ public class ListingService {
     
         return savedListing;
     }
+    private void notifyUsersAboutNewListing(Listing listing, User seller) {
+        List<User> usersToNotify = userRepository.findAll();
 
+        for (User user : usersToNotify) {
+            if (!user.equals(seller)) { // Don't notify the seller themselves
+                notificationService.sendNotification(
+                        user,
+                        NotificationType.ITEM,
+                        "New post: " + listing.getTitle()
+
+                );
+            }
+        }
+    }
     @Transactional(readOnly = true)
     public Listing getListingById(Long id) {
         Listing listing = listingRepository.findById(id)
@@ -99,4 +112,14 @@ public class ListingService {
         return listing;
     }
 
+    @Transactional
+    public void updateListingRatingStats(Long listingId, Double averageRating, Integer reviewCount) {
+        Listing listing = listingRepository.findById(listingId)
+                .orElseThrow(() -> new RuntimeException("Listing not found with id: " + listingId));
+
+        listing.setAverageRating(averageRating);
+        listing.setReviewCount(reviewCount);
+
+        listingRepository.save(listing);
+    }
 }
