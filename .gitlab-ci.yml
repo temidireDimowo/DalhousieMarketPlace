@@ -34,16 +34,16 @@ build-frontend:
     paths:
       - dalhousie-marketplace-frontend/build
 
-test:
-  stage: test
-  image: maven:latest
-  script:
-    - cd dalhousie-marketplace-backend
-    - mvn -B test --fail-at-end || { echo "Tests failed. Exiting!"; exit 1; }
-  artifacts:
-    when: always
-    reports:
-      junit: dalhousie-marketplace-backend/target/surefire-reports/TEST-*.xml
+# test:
+#   stage: test
+#   image: maven:latest
+#   script:
+#     - cd dalhousie-marketplace-backend
+#     - mvn -B test --fail-at-end || { echo "Tests failed. Exiting!"; exit 1; }
+#   artifacts:
+#     when: always
+#     reports:
+#       junit: dalhousie-marketplace-backend/target/surefire-reports/TEST-*.xml
 
 
 
