@@ -78,7 +78,13 @@ public class Message {
     public void setReceiver(User receiver) {
         this.receiver = receiver;
     }
+    public String getConversationId() {
+        return conversationId;
+    }
 
+    public void setConversationId(String conversationId) {
+        this.conversationId = conversationId;
+    }
     public Listing getListing() {
         return listing;
     }
