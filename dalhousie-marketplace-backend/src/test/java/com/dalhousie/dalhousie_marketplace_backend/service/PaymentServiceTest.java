@@ -1,4 +1,4 @@
-package com.dalhousie.dalhousie_marketplace_backend;
+package com.dalhousie.dalhousie_marketplace_backend.service;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
@@ -22,6 +22,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+/**
+ * Tests for the PaymentService class.
+ * This test suite verifies payment processing functionality and inventory management.
+ */
 public class PaymentServiceTest {
 
     @Mock
@@ -48,6 +52,10 @@ public class PaymentServiceTest {
     private Listing mockListing;
     private OrderItem mockOrderItem;
 
+    /**
+     * Setup method that runs before each test.
+     * Initializes mock objects and test data.
+     */
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
@@ -97,6 +105,10 @@ public class PaymentServiceTest {
         when(mockPaymentIntent.getAmount()).thenReturn(20000L); // In cents
     }
 
+    /**
+     * Tests that a new payment is created when no existing payment is found.
+     * Verifies the payment repository save method is called with the correct data.
+     */
     @Test
     void createOrUpdatePaymentFromIntent_shouldCreateNewPayment_whenNoExistingPayment() {
         // Arrange
@@ -112,6 +124,10 @@ public class PaymentServiceTest {
         assertEquals(mockPayment, result);
     }
 
+    /**
+     * Tests that an existing payment is updated when found by ID.
+     * Verifies the payment repository save method is called with the updated payment.
+     */
     @Test
     void createOrUpdatePaymentFromIntent_shouldUpdateExistingPayment_whenFoundById() {
         // Arrange
@@ -126,6 +142,10 @@ public class PaymentServiceTest {
         assertEquals(mockPayment, result);
     }
 
+    /**
+     * Tests that a payment's status is updated to COMPLETED upon successful payment.
+     * Verifies both payment and order status updates.
+     */
     @Test
     void handleSuccessfulPayment_shouldUpdatePaymentStatus() {
         // Arrange
@@ -145,6 +165,10 @@ public class PaymentServiceTest {
         ));
     }
 
+    /**
+     * Tests that payment and order status are updated when a payment fails.
+     * Verifies both are marked appropriately (FAILED and CANCELLED).
+     */
     @Test
     void handleFailedPayment_shouldUpdatePaymentAndOrderStatus() {
         // Arrange
@@ -164,6 +188,10 @@ public class PaymentServiceTest {
         ));
     }
 
+    /**
+     * Tests that a listing's stock is reduced after a successful payment.
+     * Verifies the listing repository save method is called with reduced quantity.
+     */
     @Test
     void handleSuccessfulPayment_shouldReduceListingStock() {
         // Arrange
@@ -185,6 +213,10 @@ public class PaymentServiceTest {
         }));
     }
 
+    /**
+     * Tests that a listing is marked as SOLD when its stock reaches zero.
+     * Verifies both quantity update and status change.
+     */
     @Test
     void handleSuccessfulPayment_shouldMarkListingAsSoldWhenStockReachesZero() {
         // Arrange
@@ -211,6 +243,10 @@ public class PaymentServiceTest {
         }));
     }
 
+    /**
+     * Tests that listing update is skipped when order items are null.
+     * Verifies that listingRepository.save() is never called.
+     */
     @Test
     void handleSuccessfulPayment_shouldNotUpdateListingWhenOrderItemsAreNull() {
         // Arrange

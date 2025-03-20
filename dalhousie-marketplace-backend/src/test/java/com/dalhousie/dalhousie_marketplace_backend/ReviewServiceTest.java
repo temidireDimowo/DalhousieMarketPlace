@@ -1,4 +1,4 @@
-package com.dalhousie.dalhousie_marketplace_backend.service;
+package com.dalhousie.dalhousie_marketplace_backend;
 
 import com.dalhousie.dalhousie_marketplace_backend.DTO.ReviewRequest;
 import com.dalhousie.dalhousie_marketplace_backend.DTO.ReviewResponse;
@@ -7,6 +7,8 @@ import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.OrderItemRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ReviewRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
+import com.dalhousie.dalhousie_marketplace_backend.service.ListingService;
+import com.dalhousie.dalhousie_marketplace_backend.service.ReviewService;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
