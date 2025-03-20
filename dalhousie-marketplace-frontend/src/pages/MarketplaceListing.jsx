@@ -200,7 +200,6 @@ const MarketplaceListing = () => {
           return;
         }
 
-        // Fetch listing details
         const listingResponse = await fetch(`${BASE_URL}/api/listings/${id}`, {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -214,7 +213,6 @@ const MarketplaceListing = () => {
         const listingData = await listingResponse.json();
         setListing(listingData);
 
-        // Fetch images metadata
         const imagesResponse = await fetch(
           `${BASE_URL}/api/listings/${id}/images`,
           {
@@ -230,7 +228,6 @@ const MarketplaceListing = () => {
 
         const imagesMetadata = await imagesResponse.json();
 
-        // Fetch each image using its URL
         const imagePromises = imagesMetadata.map(async (imageMetadata) => {
           const imageResponse = await fetch(`${BASE_URL}${imageMetadata.url}`, {
             headers: {
@@ -264,7 +261,6 @@ const MarketplaceListing = () => {
     }
 
     return () => {
-      // Cleanup object URLs
       images.forEach((image) => {
         if (image.url.startsWith("blob:")) {
           URL.revokeObjectURL(image.url);
@@ -489,10 +485,8 @@ const MarketplaceListing = () => {
     </div>
   </div>
 
-  {/* ChatBox and SellerConversations Section */}
   {numericBuyerId && numericSellerId && listingId ? (
     <>
-      {/* Render ChatBox only if the user is NOT the seller */}
       {numericBuyerId !== numericSellerId && (
         <ChatBox
           senderId={numericBuyerId}
@@ -501,7 +495,6 @@ const MarketplaceListing = () => {
         />
       )}
 
-      {/* Render SellerConversations only if the user IS the seller */}
       {numericBuyerId === numericSellerId && (
         <SellerConversations listingId={listingId} sellerId={numericSellerId} />
       )}
