@@ -27,6 +27,16 @@ public class CartService {
         });
     }
 
+    /**
+     * Adds an item to the user's cart
+     * Only active listings can be added to the cart
+     *
+     * @param userId User ID
+     * @param listingId Listing ID
+     * @param quantity Quantity to add
+     * @return Updated cart
+     * @throws RuntimeException If listing is not active or not found
+     */
     public Cart addItemToCart(Long userId, Long listingId, int quantity) {
         Cart cart = getCartByUserId(userId);
         Optional<Listing> listingOpt = listingRepository.findById(listingId);
@@ -36,6 +46,21 @@ public class CartService {
         }
 
         Listing listing = listingOpt.get();
+
+        // Check if listing is active
+        if (listing.getStatus() == Listing.ListingStatus.INACTIVE) {
+            throw new RuntimeException("Cannot add inactive listing to cart");
+        }
+
+        if (listing.getStatus() == Listing.ListingStatus.SOLD) {
+            throw new RuntimeException("Cannot add sold listing to cart");
+        }
+
+        // Check if there's enough quantity available
+        if (listing.getQuantity() < quantity) {
+            throw new RuntimeException("Not enough quantity available. Available: " + listing.getQuantity());
+        }
+
         CartItem cartItem = new CartItem(cart, listing, quantity, BigDecimal.valueOf(listing.getPrice()));
         cart.addCartItem(cartItem);
 
@@ -88,5 +113,6 @@ public class CartService {
 
         return cartRepository.save(cart);
     }
+
 
 }
