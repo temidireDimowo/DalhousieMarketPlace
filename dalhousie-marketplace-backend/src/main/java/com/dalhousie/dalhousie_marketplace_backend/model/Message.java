@@ -17,18 +17,21 @@ public class Message {
 
     @ManyToOne
     @JoinColumn(name = "sender_id", referencedColumnName = "user_id")
-    private User sender; 
-    
+    private User sender;
+
     @ManyToOne
     @JoinColumn(name = "receiver_id", referencedColumnName = "user_id")
-    private User receiver; 
+    private User receiver;
 
     @ManyToOne
     @JoinColumn(name = "listing_id", referencedColumnName = "id", nullable = false)
     private Listing listing;
 
     @Column(nullable = false)
-    private String content; 
+    private String content;
+
+    @Column(nullable = false)
+    private String conversationId;
 
     @Column(nullable = false)
     @Temporal(TemporalType.TIMESTAMP)
@@ -37,6 +40,7 @@ public class Message {
     @PrePersist
     protected void onCreate() {
         this.timestamp = new Date();
+
     }
 
     public Message() {}
