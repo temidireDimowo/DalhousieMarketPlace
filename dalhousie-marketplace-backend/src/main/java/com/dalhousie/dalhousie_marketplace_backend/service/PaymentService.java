@@ -32,6 +32,9 @@ public class PaymentService {
     @Value("${stripe.api.key}")
     private String stripeApiKey;
 
+    @Value("${app.base-url}")
+    private String appBaseUrl;
+
     @Autowired
     private PaymentRepository paymentRepository;
 
@@ -64,8 +67,8 @@ public class PaymentService {
             // Create the checkout session with properly configured PaymentIntentData
             SessionCreateParams params = SessionCreateParams.builder()
                     .setMode(SessionCreateParams.Mode.PAYMENT)
-                    .setSuccessUrl("http://localhost:3000/payment/success?session_id={CHECKOUT_SESSION_ID}")
-                    .setCancelUrl("http://localhost:3000/payment/cancel")
+                    .setSuccessUrl(appBaseUrl+"/payment/success?session_id={CHECKOUT_SESSION_ID}")
+                    .setCancelUrl(appBaseUrl+"/payment/cancel")
                     .setClientReferenceId(order.getOrderId().toString())  // Add order ID as client reference
                     .setPaymentIntentData(
                             SessionCreateParams.PaymentIntentData.builder()
