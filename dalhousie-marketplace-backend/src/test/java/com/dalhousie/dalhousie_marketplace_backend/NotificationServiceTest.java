@@ -70,8 +70,9 @@ class NotificationServiceTest {
 
         verify(notificationRepository, times(1)).save(any(Notification.class));
         verify(messagingTemplate, times(1))
-                .convertAndSendToUser(eq(testUser.getUserId().toString()), eq("/queue/notifications"), anyString());
+                .convertAndSend(eq("/queue/notifications/" + testUser.getUserId()), any(Notification.class));
     }
+
 
     //Test getUnreadNotifications()
     @Test

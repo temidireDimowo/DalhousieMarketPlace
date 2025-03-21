@@ -1,10 +1,12 @@
-package com.dalhousie.dalhousie_marketplace_backend.service;
+package com.dalhousie.dalhousie_marketplace_backend;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.OrderItemRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.OrderRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.PaymentRepository;
+import com.dalhousie.dalhousie_marketplace_backend.service.OrderService;
+import com.dalhousie.dalhousie_marketplace_backend.service.PaymentService;
 import com.stripe.model.PaymentIntent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

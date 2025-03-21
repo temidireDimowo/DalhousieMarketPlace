@@ -1,4 +1,4 @@
-package com.dalhousie.dalhousie_marketplace_backend.service;
+package com.dalhousie.dalhousie_marketplace_backend;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
@@ -6,6 +6,8 @@ import com.dalhousie.dalhousie_marketplace_backend.repository.CategoryRepository
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingImageRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
+import com.dalhousie.dalhousie_marketplace_backend.service.ListingService;
+import com.dalhousie.dalhousie_marketplace_backend.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;

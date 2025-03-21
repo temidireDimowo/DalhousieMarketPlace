@@ -1,14 +1,13 @@
-package com.dalhousie.dalhousie_marketplace_backend.service;
+package com.dalhousie.dalhousie_marketplace_backend;
 
 import com.dalhousie.dalhousie_marketplace_backend.DTO.ConversationDTO;
-import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
-import com.dalhousie.dalhousie_marketplace_backend.model.Message;
-import com.dalhousie.dalhousie_marketplace_backend.model.Notification;
-import com.dalhousie.dalhousie_marketplace_backend.model.User;
+import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.MessageRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.NotificationRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
+import com.dalhousie.dalhousie_marketplace_backend.service.MessageService;
+import com.dalhousie.dalhousie_marketplace_backend.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -38,6 +37,10 @@ public class MessageServiceTest {
 
     @Mock
     private SimpMessagingTemplate messagingTemplate;
+
+    @Mock
+    private NotificationService notificationService;
+
 
     @InjectMocks
     private MessageService messageService;
@@ -93,7 +96,12 @@ public class MessageServiceTest {
         assertEquals(conversationId, result.getConversationId());
 
         verify(messageRepository, times(1)).save(any(Message.class));
-        verify(notificationRepository, times(1)).save(any(Notification.class));
+        verify(notificationService, times(1)).sendNotification(
+                eq(receiver),
+                eq(NotificationType.MESSAGE),
+                contains("Hello, this is a test message.")
+        );
+
     }
 
     @Test

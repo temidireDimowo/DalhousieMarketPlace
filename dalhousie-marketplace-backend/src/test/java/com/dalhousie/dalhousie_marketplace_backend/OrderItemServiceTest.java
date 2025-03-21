@@ -1,8 +1,9 @@
-package com.dalhousie.dalhousie_marketplace_backend.service;
+package com.dalhousie.dalhousie_marketplace_backend;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.OrderItemRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ReviewRepository;
+import com.dalhousie.dalhousie_marketplace_backend.service.OrderItemService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
