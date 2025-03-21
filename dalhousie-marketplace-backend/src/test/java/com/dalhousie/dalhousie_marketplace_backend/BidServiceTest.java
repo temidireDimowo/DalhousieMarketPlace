@@ -4,6 +4,7 @@ import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.BidRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
+import com.dalhousie.dalhousie_marketplace_backend.service.BidService;
 import com.dalhousie.dalhousie_marketplace_backend.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,12 +64,12 @@ public class BidServiceTest {
         buyer = new User();
         buyer.setUserId(1L);
         buyer.setEmail("buyer@example.com");
-        buyer.setUsername("Buyer User");
+        buyer.setusername("Buyer User");
 
         seller = new User();
         seller.setUserId(2L);
         seller.setEmail("seller@example.com");
-        seller.setUsername("Seller User");
+        seller.setusername("Seller User");
 
         listing = new Listing();
         listing.setId(1L);
