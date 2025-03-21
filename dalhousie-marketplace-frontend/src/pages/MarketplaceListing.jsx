@@ -448,28 +448,13 @@ const MarketplaceListing = () => {
             <div className="seller-info">
               <img src={smillingWoman} alt="Seller" className="seller-image" />
               <div>
-                <h3>{listing.sellerName || "Anonymous"}</h3>
+                <h3>{listing.seller.username || "Anonymous"}</h3>
                 <div className="seller-joined">
                   Seller since{" "}
                   {new Date(listing.createdAt).toLocaleDateString("en-US", {
                     month: "long",
                     year: "numeric",
                   })}
-                </div>
-                <div className="rating">
-                  <div className="stars">
-                    {[1, 2, 3].map((n) => (
-                      <span key={n} className="star filled">
-                        ★
-                      </span>
-                    ))}
-                    {[4, 5].map((n) => (
-                      <span key={n} className="star">
-                        ★
-                      </span>
-                    ))}
-                  </div>
-                  <span className="rating-count">(10)</span>
                 </div>
               </div>
             </div>
