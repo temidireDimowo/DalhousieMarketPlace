@@ -1,17 +1,17 @@
-package com.dalhousie.dalhousie_marketplace_backend.service;
+package com.dalhousie.dalhousie_marketplace_backend;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.Cart;
 import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
 import com.dalhousie.dalhousie_marketplace_backend.repository.CartRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
+import com.dalhousie.dalhousie_marketplace_backend.service.CartService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.math.BigDecimal;
 import java.util.Date;
 import java.util.Optional;
 

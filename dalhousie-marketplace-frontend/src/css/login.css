@@ -72,11 +72,17 @@
   font-weight: bold;
 }
 
-.error-message {
+.login-error-message {
   color: red;
-  font-size: 14px;
-  margin-top: 5px;
+  font-size: 13px;
+  margin-top: 3px;
+  margin-bottom: 5px;
+  line-height: 1.2;
+  word-wrap: break-word;
+  max-height: 40px;
+  overflow: hidden;
 }
+
 
 .forgot-password-link {
   color: #007bff;
