@@ -9,8 +9,9 @@ import {
 import "../css/MarketplaceListing.css";
 import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
-import ChatBox from "./ChatBox";
-import { useDarkMode } from "../pages/DarkModeContext";
+import ChatBox from "./ChatBox.jsx";
+import SellerConversations from "./SellerConversations";
+import { useDarkMode } from "../pages/DarkModeContext"; 
 
 const checkWishlistStatus = async (productId) => {
   try {
@@ -170,9 +171,10 @@ const MarketplaceListing = () => {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [setShowLoginPrompt] = useState(false);
-  const [buyerId] = useState(1);
-  const [sellerId] = useState(2);
-  const [listingId] = useState(123);
+  const buyerId = localStorage.getItem("userId");
+  const listingId = id;
+  const sellerId = listing?.seller?.userId;
+  
   useEffect(() => {
     const token = localStorage.getItem("token");
     setIsAuthenticated(!!token);
@@ -198,7 +200,6 @@ const MarketplaceListing = () => {
           return;
         }
 
-        // Fetch listing details
         const listingResponse = await fetch(`${BASE_URL}/api/listings/${id}`, {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -212,7 +213,6 @@ const MarketplaceListing = () => {
         const listingData = await listingResponse.json();
         setListing(listingData);
 
-        // Fetch images metadata
         const imagesResponse = await fetch(
           `${BASE_URL}/api/listings/${id}/images`,
           {
@@ -228,7 +228,6 @@ const MarketplaceListing = () => {
 
         const imagesMetadata = await imagesResponse.json();
 
-        // Fetch each image using its URL
         const imagePromises = imagesMetadata.map(async (imageMetadata) => {
           const imageResponse = await fetch(`${BASE_URL}${imageMetadata.url}`, {
             headers: {
@@ -262,7 +261,6 @@ const MarketplaceListing = () => {
     }
 
     return () => {
-      // Cleanup object URLs
       images.forEach((image) => {
         if (image.url.startsWith("blob:")) {
           URL.revokeObjectURL(image.url);
@@ -363,140 +361,136 @@ const MarketplaceListing = () => {
   if (loading) return <div className="loading">Loading...</div>;
   if (error) return <div className="error">Error: {error}</div>;
   if (!listing) return <div className="error">Listing not found</div>;
+  
+  const numericBuyerId = Number(buyerId);
+  const numericSellerId = Number(sellerId);
+
+  if (!numericBuyerId || !numericSellerId || !listingId) {
+    console.warn("Missing required props for chat functionality:", {
+      buyerId: numericBuyerId,
+      sellerId: numericSellerId,
+      listingId: listingId,
+    });
+  }
 
   return (
     
 <div className={`marketplace-container ${isDarkMode ? "dark" : ""}`}>
-<div className="content-area">
-          <div className="product-card">
-            <button
-              className="close-button"
-              onClick={() => navigate("/buying")}
-            >
-              <X className="w-5 h-5" />
-            </button>
+  <div className="content-area">
+    <div className="product-card">
+      <button className="close-button" onClick={() => navigate("/buying")}>
+        <X className="w-5 h-5" />
+      </button>
 
-            <div className="relative">
-              <div className="image-container">
-                {images.length > 0 && (
-                  <img
-                    src={images[currentImageIndex].url}
-                    alt={listing.title}
-                    className="product-image"
-                  />
-                )}
-                {images.length > 1 && (
-                  <>
-                    <button onClick={previousImage} className="nav-button left">
-                      <ArrowLeft className="w-5 h-5" />
-                    </button>
-                    <button onClick={nextImage} className="nav-button right">
-                      <ArrowRight className="w-5 h-5" />
-                    </button>
-                  </>
-                )}
-              </div>
+      <div className="relative">
+        <div className="image-container">
+          {images.length > 0 && (
+            <img
+              src={images[currentImageIndex].url}
+              alt={listing.title}
+              className="product-image"
+            />
+          )}
+          {images.length > 1 && (
+            <>
+              <button onClick={previousImage} className="nav-button left">
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <button onClick={nextImage} className="nav-button right">
+                <ArrowRight className="w-5 h-5" />
+              </button>
+            </>
+          )}
+        </div>
 
-              <div className="product-info">
-                <div className="product-header">
-                  <div className="product-title">
-                    <h2>
-                      <b>{listing.title}</b>
-                    </h2>
-                    <p className="price">${listing.price}</p>
-                    <p className="listing-date">
-                      Listed -{" "}
-                      {new Date(listing.createdAt).toLocaleDateString()}
-                    </p>
-                  </div>
+        <div className="product-info">
+          <div className="product-header">
+            <div className="product-title">
+              <h2>
+                <b>{listing.title}</b>
+              </h2>
+              <p className="price">${listing.price}</p>
+              <p className="listing-date">
+                Listed - {new Date(listing.createdAt).toLocaleDateString()}
+              </p>
+            </div>
 
-                  <div className="action-buttons">
-                    <SharePopup onShare={() => {}} listing={listing} />
-                    <button
-                      // onClick={handleWishlist}
-                      // // className="action-button heart-button"
-                      // aria-label={
-                      //   isWishlisted
-                      //     ? "Remove from wishlist"
-                      //     : "Add to wishlist"
-                      // }
-                    >
-                      <Heart
-                        onClick={handleWishlist}
-                        aria-label={
-                          isWishlisted
-                            ? "Remove from wishlist"
-                            : "Add to wishlist"
-                        }
-                        className={`heart-icon ${
-                          isWishlisted ? "wishlist-active" : ""
-                        }`}
-                      />
-                    </button>
-                    <button
-                      onClick={handleAddToCart}
-                      className="add-to-cart-button"
-                    >
-                      <ShoppingCart className="w-5 h-5" />
-                      Add to Cart
-                    </button>
-                  </div>
-                </div>
-
-                <div className="product-details">
-                  <p className="condition">
-                    <span className="label">Condition:</span>
-                    <span className="value">
-                      {listing.condition || "Not specified"}
-                    </span>
-                  </p>
-                  <div className="description">
-                    <h2>Description</h2>
-                    <p>{listing.description}</p>
-                  </div>
-                </div>
-                <div className="seller-info-container">
-                  <div className="seller-info">
-                    <img
-                      src={smillingWoman}
-                      alt="Seller"
-                      className="seller-image"
-                    />
-                    <div>
-                      <h3>{listing.sellerName || "Anonymous"}</h3>
-                      <div className="seller-joined">
-                        Seller since{" "}
-                        {new Date(listing.createdAt).toLocaleDateString(
-                          "en-US",
-                          { month: "long", year: "numeric" }
-                        )}
-                      </div>
-                      <div className="rating">
-                                              <div className="stars">
-                                                {[1, 2, 3].map((n) => (
-                                                  <span key={n} className="star filled">★</span>
-                                                ))}
-                                                {[4, 5].map((n) => (
-                                                  <span key={n} className="star">★</span>
-                                                ))}
-                                              </div>
-                                              <span className="rating-count">(10)</span>
-                                            </div>
-                    </div>
-                  </div>
-                </div>
-
-                <ReviewComponent
-                  listingId={id}
-                  isAuthenticated={isAuthenticated}
-                  handleLoginPrompt={handleLoginPrompt}
+            <div className="action-buttons">
+              <SharePopup onShare={() => {}} listing={listing} />
+              <button>
+                <Heart
+                  onClick={handleWishlist}
+                  aria-label={
+                    isWishlisted ? "Remove from wishlist" : "Add to wishlist"
+                  }
+                  className={`heart-icon ${isWishlisted ? "wishlist-active" : ""}`}
                 />
+              </button>
+              <button onClick={handleAddToCart} className="add-to-cart-button">
+                <ShoppingCart className="w-5 h-5" />
+                Add to Cart
+              </button>
+            </div>
+          </div>
+
+          <div className="product-details">
+            <p className="condition">
+              <span className="label">Condition:</span>
+              <span className="value">{listing.condition || "Not specified"}</span>
+            </p>
+            <div className="description">
+              <h2>Description</h2>
+              <p>{listing.description}</p>
+            </div>
+          </div>
+
+          <div className="seller-info-container">
+            <div className="seller-info">
+              <img src={smillingWoman} alt="Seller" className="seller-image" />
+              <div>
+                <h3>{listing.seller.username || "Anonymous"}</h3>
+                <div className="seller-joined">
+                  Seller since{" "}
+                  {new Date(listing.createdAt).toLocaleDateString("en-US", {
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </div>
               </div>
             </div>
-          </div>      
+          </div>
+
+          <ReviewComponent
+            listingId={id}
+            isAuthenticated={isAuthenticated}
+            handleLoginPrompt={handleLoginPrompt}
+          />
+        </div>
+      </div>
     </div>
-    <ChatBox buyerId={buyerId} sellerId={sellerId} initialListingId={listingId} />
+  </div>
+
+  {numericBuyerId && numericSellerId && listingId ? (
+    <>
+      {numericBuyerId !== numericSellerId && (
+        <ChatBox
+          senderId={numericBuyerId}
+          receiverId={numericSellerId}
+          listingId={listingId}
+        />
+      )}
+
+      {numericBuyerId === numericSellerId && (
+        <SellerConversations listingId={listingId} sellerId={numericSellerId} />
+      )}
+    </>
+  ) : (
+    <div className="error-container">
+      <p>Chat unavailable. Missing user or listing information.</p>
+    </div>
+  )}
 </div>
+
   );
 };
 
