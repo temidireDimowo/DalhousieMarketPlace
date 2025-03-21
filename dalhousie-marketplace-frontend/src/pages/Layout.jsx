@@ -49,6 +49,9 @@ const Layout = () => {
     }
     //setIsDarkMode(window.matchMedia("(prefers-color-scheme: dark)").matches);
     // Fetch existing unread notifications
+    console.log("BASE_URL:", BASE_URL);
+console.log("userId:", userId);
+
     fetch(`${BASE_URL}/api/notifications/${userId}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -122,9 +125,14 @@ const Layout = () => {
       method: "POST",
       headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
     }).then(() => {
-      setNotifications(notifications.filter((notif) => notif.id !== id));
+      setNotifications((prevNotifs) => {
+        const updated = prevNotifs.filter((notif) => notif.id !== id);
+        setUnreadNotifications(updated.length); // 👈 update unread count
+        return updated;
+      });
     });
   };
+  
 
   return (
     <div className="dashboard-app-container">
@@ -185,13 +193,14 @@ const Layout = () => {
               <IconButton Icon={Bell} onClick={toggleDropdown} notificationCount={unreadNotifications} />
               {isDropdownOpen && (
                 <div className="notification-dropdown">
+                  <button className="notification-close-btn" onClick={() => setIsDropdownOpen(false)}>✖</button>
                   {notifications.length === 0 ? (
                     <p>No new notifications</p>
                   ) : (
                     notifications.map((notif) => (
                       <div key={notif.id} className="notification-item">
                         <p>{notif.message}</p>
-                        <button onClick={() => markAsRead(notif.id)}>Mark as Read</button>
+                        <button onClick={() => markAsRead(notif.id)}>Read</button>
                       </div>
                     ))
                   )}

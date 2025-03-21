@@ -1,10 +1,7 @@
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
 import com.dalhousie.dalhousie_marketplace_backend.DTO.ConversationDTO;
-import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
-import com.dalhousie.dalhousie_marketplace_backend.model.Message;
-import com.dalhousie.dalhousie_marketplace_backend.model.Notification;
-import com.dalhousie.dalhousie_marketplace_backend.model.User;
+import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.MessageRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.NotificationRepository;
@@ -33,6 +30,8 @@ public class MessageService {
 
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
+    @Autowired
+    private NotificationService notificationService;
 
     /**
      * Overloaded method for backward compatibility (Supports old method calls).
@@ -86,11 +85,12 @@ public class MessageService {
     
         // Save message
         messageRepository.save(message);
-        System.out.println("✅ Message saved successfully with Conversation ID: " + message.getConversationId());
+        System.out.println("Message saved successfully with Conversation ID: " + message.getConversationId());
     
         // Create notification for receiver
-        createNotification(receiverId, sender.getUsername() + " sent you a message: " + content);
-    
+        //createNotification(receiverId, sender.getUsername() + " sent you a message: " + content);
+        notifyUserAboutNewMSG(receiverId, sender.getUsername() + " sent you a message: " + content);
+
         return message;
     }
 
@@ -117,15 +117,26 @@ public class MessageService {
     /**
      * Creates a notification for a user.
      */
-    private void createNotification(Long userId, String messageContent) {
-        Notification notification = new Notification();
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+//    private void createNotification(Long userId, String messageContent) {
+//        Notification notification = new Notification();
+//        User user = userRepository.findById(userId)
+//                .orElseThrow(() -> new RuntimeException("User not found"));
+//
+//        notification.setUser(user);
+//        notification.setMessage(messageContent);
+//        notification.setTimestamp(new Date());
+//        notificationRepository.save(notification);
+//        //notifyUsersAboutNewMSG(notification, userId);
+//    }
+    private void notifyUserAboutNewMSG(Long receiverId, String messageContent) {
+        User receiver = userRepository.findById(receiverId)
+                .orElseThrow(() -> new RuntimeException("Receiver not found"));
 
-        notification.setUser(user);
-        notification.setMessage(messageContent);
-        notification.setTimestamp(new Date());
-        notificationRepository.save(notification);
+        notificationService.sendNotification(
+                receiver,
+                NotificationType.MESSAGE,
+                messageContent
+        );
     }
 
     /**

@@ -160,7 +160,7 @@ const Login = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
-              {emailError && <div className="error-message">{emailError}</div>}
+              {emailError && <div className="login-error-message">{emailError}</div>}
 
               <label htmlFor="password">Password: </label>
               <div className="login-password-container">
@@ -179,7 +179,7 @@ const Login = () => {
                   <FaEye className="login-password-icon" onClick={() => setShowPassword(true)} />
                 )}
               </div>
-              {passwordError && <div className="error-message">{passwordError}</div>}
+              {passwordError && <div className="login-error-message">{passwordError}</div>}
 
               <Link
                 onClick={() => setShowForgotPasswordPopup(true)}
