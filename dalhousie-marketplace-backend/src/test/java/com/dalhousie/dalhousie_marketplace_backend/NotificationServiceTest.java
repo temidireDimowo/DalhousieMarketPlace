@@ -135,10 +135,10 @@ class NotificationServiceTest {
         assertEquals("Notification not found", exception.getMessage());
     }
 
-     @Test
-     void testFailingCase_CheckIfPipelineStops() {
-         // This test is intentionally failing to check if the pipeline detects failure
-         assertEquals(1, 2, "This test should fail to check pipeline functionality.");
-     }
+//     @Test
+//     void testFailingCase_CheckIfPipelineStops() {
+//         // This test is intentionally failing to check if the pipeline detects failure
+//         assertEquals(1, 2, "This test should fail to check pipeline functionality.");
+//     }
 
 }
