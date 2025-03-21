@@ -46,6 +46,13 @@ build-frontend:
 #     reports:
 #       junit: dalhousie-marketplace-backend/target/surefire-reports/TEST-*.xml
 
+test:
+ stage: test
+ image: maven:latest
+ script:
+   - cd backend
+   - mvn test
+
 quality-test:
   stage: quality-test
   image: openjdk:17
