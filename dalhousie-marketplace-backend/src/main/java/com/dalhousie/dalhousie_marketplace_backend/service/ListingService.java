@@ -164,4 +164,9 @@ public class ListingService {
 
         listingRepository.save(listing);
     }
+
+
+    public List<Listing> getBiddableListings() {
+        return listingRepository.findByBiddingAllowedAndStatus(true, Listing.ListingStatus.ACTIVE);
+    }
 }

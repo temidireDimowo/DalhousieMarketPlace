@@ -17,4 +17,6 @@ public interface ListingRepository extends JpaRepository<Listing, Long> {
 
     @Query("SELECT l FROM Listing l WHERE l.status = com.dalhousie.dalhousie_marketplace_backend.model.Listing$ListingStatus.ACTIVE AND (LOWER(l.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(l.description) LIKE LOWER(CONCAT('%', :keyword, '%')))")
     List<Listing> searchByKeyword(@Param("keyword") String keyword);
+
+    List<Listing> findByBiddingAllowedAndStatus(Boolean biddingAllowed, Listing.ListingStatus status);
 }
