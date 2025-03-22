@@ -21,10 +21,10 @@ const Announcements = () => {
   }, [rotateMessage]);
 
   return (
-    <div className="announcements">
+    <div className="dal-announcements">
       <h3>📢 Marketplace Announcements</h3>
       <div 
-        className="announcement-message" 
+        className="dal-announcement-message" 
         onClick={() => setShowFullMessage(!showFullMessage)}
       >
         {showFullMessage ? messages[currentMessageIndex] : messages[currentMessageIndex].split("!")[0] + "!"}

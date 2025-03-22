@@ -13,9 +13,10 @@ import {
   Sun,
   Search,
   DollarSign,
-  PackageOpen,
-  BarChart3,
-  ArrowUpRight
+  Package,
+  TagIcon,
+  BarChart2,
+  TrendingUp
 } from "lucide-react";
 import "../css/Dashboard.css";
 import DalLogo from "../assets/Dalhousie Logo.svg";
@@ -24,10 +25,10 @@ import CartCounter from "../component/CartCounter";
 import Announcements from "./Announcements";
 import { BASE_URL } from "../constant_url";
 
-const DalIconButton = ({ Icon, onClick, darkModeIcon = false }) => (
+const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
   <button
     onClick={onClick}
-    className={`dal-dashboard-icon-button ${darkModeIcon ? "dark-mode-icon" : ""}`}
+    className={`dal-dashboard-icon-button ${darkModeIcon ? "dal-dashboard-dark-mode-icon" : ""}`}
   >
     <Icon className="dal-dashboard-icon" />
   </button>
@@ -37,13 +38,13 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [userStats, setUserStats] = useState({
-    activeListings: 0,
+  const [metrics, setMetrics] = useState({
+    totalSales: 0,
+    totalListings: 0,
     totalBids: 0,
-    activeBids: 0,
-    totalSales: 0
+    activeListings: 0
   });
-  const [loading, setLoading] = useState(true);
+  const [setLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -57,7 +58,7 @@ const Dashboard = () => {
   }, [navigate]);
 
   useEffect(() => {
-    const appContainer = document.querySelector(".dal-dashboard-container");
+    const appContainer = document.querySelector(".dal-dashboard-app-container");
     if (isDarkMode) {
       appContainer?.classList.add("dark");
     } else {
@@ -66,7 +67,7 @@ const Dashboard = () => {
   }, [isDarkMode]);
 
   useEffect(() => {
-    const fetchUserStats = async () => {
+    const fetchMetrics = async () => {
       try {
         const token = localStorage.getItem("token");
         const userId = localStorage.getItem("userId");
@@ -76,65 +77,46 @@ const Dashboard = () => {
           return;
         }
 
-        
-        // Mock API call for active listings
-        const listingsResponse = await fetch(`${BASE_URL}/api/listings/user/${userId}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        }).catch(() => {
-          return { 
-            ok: true, 
-            json: () => Promise.resolve({ activeListings: Math.floor(Math.random() * 10) }) 
-          };
-        });
-
-        // Mock API call for bids
-        const bidsResponse = await fetch(`${BASE_URL}/api/bids/user/${userId}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        }).catch(() => {
-          // Return mock data if endpoint doesn't exist
-          return { 
-            ok: true, 
-            json: () => Promise.resolve({ 
-              totalBids: Math.floor(Math.random() * 25), 
-              activeBids: Math.floor(Math.random() * 10) 
-            }) 
-          };
-        });
-
-        // Mock API call for sales
-        const salesResponse = await fetch(`${BASE_URL}/api/sales/user/${userId}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        }).catch(() => {
-          // Return mock data if endpoint doesn't exist
-          return { 
-            ok: true, 
-            json: () => Promise.resolve({ 
-              totalSales: Math.floor(Math.random() * 10) * 50 
-            }) 
-          };
-        });
-
-        if (listingsResponse.ok && bidsResponse.ok && salesResponse.ok) {
-          const listingsData = await listingsResponse.json();
-          const bidsData = await bidsResponse.json();
-          const salesData = await salesResponse.json();
-
-          setUserStats({
-            activeListings: listingsData.activeListings || 0,
-            totalBids: bidsData.totalBids || 0,
-            activeBids: bidsData.activeBids || 0,
-            totalSales: salesData.totalSales || 0
+        // Try to fetch metrics from the server if the endpoint exists
+        try {
+          const response = await fetch(`${BASE_URL}/api/dashboard/metrics/${userId}`, {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
           });
+          
+          if (response.ok) {
+            const data = await response.json();
+            setMetrics(data);
+          } else {
+            // If the endpoint doesn't exist, simulate demo data
+            simulateDemoMetrics();
+          }
+        } catch (error) {
+          console.log("Metrics API endpoint may not exist yet. Using demo data.");
+          simulateDemoMetrics();
         }
+        
+        setLoading(false);
       } catch (error) {
-        console.error("Error fetching user stats:", error);
-      } finally {
+        console.error("Error fetching metrics:", error);
+        simulateDemoMetrics();
         setLoading(false);
       }
     };
 
-    fetchUserStats();
-  }, [navigate]);
+    const simulateDemoMetrics = () => {
+      // Generate random but realistic demo data
+      setMetrics({
+        totalSales: Math.floor(Math.random() * 5000) + 1000,
+        totalListings: Math.floor(Math.random() * 50) + 10,
+        totalBids: Math.floor(Math.random() * 100) + 20,
+        activeListings: Math.floor(Math.random() * 30) + 5
+      });
+    };
+
+    fetchMetrics();
+  }, [setLoading, navigate]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -152,8 +134,16 @@ const Dashboard = () => {
     }
   };
 
+  const formatCurrency = (value) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 2
+    }).format(value);
+  };
+
   return (
-    <div className="dal-dashboard-container">
+    <div className="dal-dashboard-app-container">
       <div className="dal-dashboard-sidebar">
         <img 
           src={DalLogo} 
@@ -162,13 +152,13 @@ const Dashboard = () => {
           onClick={() => navigate("/dashboard")} 
         />
         <div className="dal-dashboard-sidebar-icons">
-          <DalIconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
-          <DalIconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-          <DalIconButton Icon={FileText} onClick={() => navigate("/selling")} />
-          <DalIconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <DalIconButton Icon={User} onClick={() => navigate("/profilepage")} />
-          <DalIconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <DalIconButton 
+          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
+          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
+          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
+          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
+          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
+          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
+          <IconButton 
             className="dal-dashboard-logout-icon" 
             Icon={LogOut} 
             onClick={handleLogout} 
@@ -191,8 +181,8 @@ const Dashboard = () => {
           </div>
           <div className="dal-dashboard-top-bar-icons">
             <CartCounter onClick={() => navigate("/cart")} />
-            <DalIconButton Icon={Bell} onClick={() => navigate("/notifications")} />
-            <DalIconButton
+            <IconButton Icon={Bell} onClick={() => navigate("/notifications")} />
+            <IconButton
               Icon={isDarkMode ? Sun : Moon}
               onClick={() => setIsDarkMode(!isDarkMode)}
               darkModeIcon={true}
@@ -207,66 +197,64 @@ const Dashboard = () => {
             <p>Find great deals or sell your items easily!</p>
           </div>
 
-          <div className="dal-dashboard-stats-section">
-            <h2 className="dal-dashboard-section-title">Your Marketplace Activity</h2>
-            <div className="dal-dashboard-stats-grid">
-              <div className="dal-dashboard-stat-card blue" onClick={() => navigate("/selling")}>
-                <div className="dal-dashboard-stat-icon">
-                  <PackageOpen size={24} />
-                </div>
-                <div className="dal-dashboard-stat-content">
-                  <h3 className="dal-dashboard-stat-title">Active Listings</h3>
-                  <p className="dal-dashboard-stat-value">{loading ? "Loading..." : userStats.activeListings}</p>
-                  <div className="dal-dashboard-stat-footer">
-                    <span>Current listings</span>
-                    <ArrowUpRight size={16} />
-                  </div>
-                </div>
+          {/* Metrics Section */}
+          <div className="dal-dashboard-metrics-grid">
+            <div className="dal-dashboard-metric-card">
+              <div className="dal-dashboard-metric-icon dal-dashboard-sales-icon">
+                <DollarSign size={24} />
               </div>
-              
-              <div className="dal-dashboard-stat-card green" onClick={() => navigate("/buying")}>
-                <div className="dal-dashboard-stat-icon">
-                  <DollarSign size={24} />
-                </div>
-                <div className="dal-dashboard-stat-content">
-                  <h3 className="dal-dashboard-stat-title">Active Bids</h3>
-                  <p className="dal-dashboard-stat-value">{loading ? "Loading..." : userStats.activeBids}</p>
-                  <div className="dal-dashboard-stat-footer">
-                    <span>Ongoing auctions</span>
-                    <ArrowUpRight size={16} />
-                  </div>
-                </div>
+              <div className="dal-dashboard-metric-content">
+                <h3 className="dal-dashboard-metric-title">Total Sales</h3>
+                <p className="dal-dashboard-metric-value">{formatCurrency(metrics.totalSales)}</p>
+                <p className="dal-dashboard-metric-trend">
+                  <TrendingUp size={16} />
+                  <span>12% Increase</span>
+                </p>
               </div>
-              
-              <div className="dal-dashboard-stat-card purple">
-                <div className="dal-dashboard-stat-icon">
-                  <BarChart3 size={24} />
-                </div>
-                <div className="dal-dashboard-stat-content">
-                  <h3 className="dal-dashboard-stat-title">Total Bids</h3>
-                  <p className="dal-dashboard-stat-value">{loading ? "Loading..." : userStats.totalBids}</p>
-                  <div className="dal-dashboard-stat-footer">
-                    <span>All time</span>
-                  </div>
-                </div>
+            </div>
+
+            <div className="dal-dashboard-metric-card">
+              <div className="dal-dashboard-metric-icon dal-dashboard-listings-icon">
+                <TagIcon size={24} />
               </div>
-              
-              <div className="dal-dashboard-stat-card amber" onClick={() => navigate("/selling")}>
-                <div className="dal-dashboard-stat-icon">
-                  <ShoppingBag size={24} />
-                </div>
-                <div className="dal-dashboard-stat-content">
-                  <h3 className="dal-dashboard-stat-title">Total Sales</h3>
-                  <p className="dal-dashboard-stat-value">{loading ? "Loading..." : `$${userStats.totalSales}`}</p>
-                  <div className="dal-dashboard-stat-footer">
-                    <span>Revenue generated</span>
-                    <ArrowUpRight size={16} />
-                  </div>
-                </div>
+              <div className="dal-dashboard-metric-content">
+                <h3 className="dal-dashboard-metric-title">Total Listings</h3>
+                <p className="dal-dashboard-metric-value">{metrics.totalListings}</p>
+                <p className="dal-dashboard-metric-trend">
+                  <TrendingUp size={16} />
+                  <span>5 New This Week</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="dal-dashboard-metric-card">
+              <div className="dal-dashboard-metric-icon dal-dashboard-bids-icon">
+                <BarChart2 size={24} />
+              </div>
+              <div className="dal-dashboard-metric-content">
+                <h3 className="dal-dashboard-metric-title">Total Bids</h3>
+                <p className="dal-dashboard-metric-value">{metrics.totalBids}</p>
+                <p className="dal-dashboard-metric-trend">
+                  <TrendingUp size={16} />
+                  <span>8 New Today</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="dal-dashboard-metric-card">
+              <div className="dal-dashboard-metric-icon dal-dashboard-active-icon">
+                <Package size={24} />
+              </div>
+              <div className="dal-dashboard-metric-content">
+                <h3 className="dal-dashboard-metric-title">Active Listings</h3>
+                <p className="dal-dashboard-metric-value">{metrics.activeListings}</p>
+                <p className="dal-dashboard-metric-detail">
+                  <span>{Math.round((metrics.activeListings / metrics.totalListings) * 100)}% of Total</span>
+                </p>
               </div>
             </div>
           </div>
-          
+
           <Announcements />
         </div>
       </div>
