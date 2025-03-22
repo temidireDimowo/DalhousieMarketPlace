@@ -14,7 +14,7 @@ import Wishlist from "./pages/Wishlist";
 import Notifications from "./pages/Notifications";
 import MarketplaceListing from "./pages/MarketplaceListing";
 import Cart from "./pages/Cart";
-
+import BiddingPage from "./component/BiddingPage";
 
 function App() {
   return (
@@ -33,7 +33,8 @@ function App() {
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/notifications" element={<Notifications />} /> 
         <Route path="/listing/:id" element={<MarketplaceListing />} />
-        <Route path="/cart" element={<Cart />} /> 
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/bid/:id" element={<BiddingPage />} />
       </Routes>
     </Router>
   );
