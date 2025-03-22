@@ -47,11 +47,16 @@ build-frontend:
 #       junit: dalhousie-marketplace-backend/target/surefire-reports/TEST-*.xml
 
 test:
- stage: test
- image: maven:latest
- script:
-   - cd backend
-   - mvn test
+  stage: test
+  image: maven:latest
+  script:
+    - cd dalhousie-marketplace-backend
+    - mvn clean verify -DskipTests=false -DfailIfNoTests=true || exit 1
+    - ls -lah target/surefire-reports || echo "No test reports found!"
+  artifacts:
+    when: always
+    reports:
+      junit: dalhousie-marketplace-backend/target/surefire-reports/TEST-*.xml
 
 quality-test:
   stage: quality-test
