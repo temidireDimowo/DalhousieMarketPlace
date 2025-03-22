@@ -5,6 +5,8 @@ import com.dalhousie.dalhousie_marketplace_backend.DTO.BidStatusUpdateRequest;
 import com.dalhousie.dalhousie_marketplace_backend.model.Bid;
 import com.dalhousie.dalhousie_marketplace_backend.model.BidStatus;
 import com.dalhousie.dalhousie_marketplace_backend.service.BidService;
+import com.dalhousie.dalhousie_marketplace_backend.service.OrderService;
+import com.dalhousie.dalhousie_marketplace_backend.service.PaymentService;
 import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +27,12 @@ public class BidController {
 
     @Autowired
     private BidService bidService;
+
+    @Autowired
+    private OrderService orderService;
+
+    @Autowired
+    private PaymentService paymentService;
 
     @Autowired
     private JwtUtil jwtUtil;
@@ -165,6 +173,38 @@ public class BidController {
     }
 
     /**
+     * Gets a specific bid by ID.
+     *
+     * @param bidId The ID of the bid
+     * @param authHeader Authorization header with JWT token
+     * @return The bid with the specified ID
+     */
+    @GetMapping("/{bidId}")
+    public ResponseEntity<?> getBidById(
+            @PathVariable Long bidId,
+            @RequestHeader("Authorization") String authHeader) {
+
+        try {
+            // Validate authorization
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body("Missing or invalid authorization token");
+            }
+
+            Bid bid = bidService.getBidById(bidId);
+            if (bid == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("Bid not found with ID: " + bidId);
+            }
+
+            return ResponseEntity.ok(bid);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error retrieving bid: " + e.getMessage());
+        }
+    }
+
+    /**
      * Gets bids for a listing with a specific status.
      *
      * @param listingId The ID of the listing
@@ -282,6 +322,13 @@ public class BidController {
         }
     }
 
+    /**
+     * Initiates payment for an accepted bid.
+     *
+     * @param bidId The ID of the accepted bid
+     * @param authHeader Authorization header with JWT token
+     * @return Checkout URL for payment
+     */
     @PostMapping("/{bidId}/pay")
     public ResponseEntity<?> payForAcceptedBid(
             @PathVariable Long bidId,
