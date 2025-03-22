@@ -46,6 +46,9 @@ public class Bid {
     @Temporal(TemporalType.TIMESTAMP)
     private Date updatedAt;
 
+    @Column(name = "order_id")
+    private Long orderId;
+
     /**
      * Default constructor
      */
@@ -238,5 +241,14 @@ public class Bid {
                 ", proposedPrice=" + proposedPrice +
                 ", status=" + status +
                 '}';
+    }
+
+
+    public Long getOrderId() {
+        return orderId;
+    }
+
+    public void setOrderId(Long orderId) {
+        this.orderId = orderId;
     }
 }

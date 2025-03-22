@@ -12,7 +12,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Controller for handling bid-related API endpoints.
@@ -277,6 +279,54 @@ public class BidController {
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error getting bid count: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/{bidId}/pay")
+    public ResponseEntity<?> payForAcceptedBid(
+            @PathVariable Long bidId,
+            @RequestHeader("Authorization") String authHeader) {
+
+        try {
+            // Validate authorization
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body("Missing or invalid authorization token");
+            }
+
+            String token = authHeader.substring(7);
+            Long userId = jwtUtil.extractUserId(token);
+
+            // Get the bid and verify it's accepted and belongs to this user
+            Bid bid = bidService.getBidById(bidId);
+            if (bid == null || bid.getStatus() != BidStatus.ACCEPTED) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("Invalid bid or bid not accepted");
+            }
+
+            if (!bid.getBuyer().getUserId().equals(userId)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body("You can only pay for your own bids");
+            }
+
+            // Get order ID from bid and initiate payment
+            Long orderId = bid.getOrderId();
+            if (orderId == null) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("No order associated with this bid");
+            }
+
+            // Create checkout session
+            String checkoutUrl = paymentService.createCheckoutSession(
+                    orderService.getOrderById(orderId));
+
+            Map<String, String> response = new HashMap<>();
+            response.put("checkoutUrl", checkoutUrl);
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error processing payment: " + e.getMessage());
         }
     }
 }

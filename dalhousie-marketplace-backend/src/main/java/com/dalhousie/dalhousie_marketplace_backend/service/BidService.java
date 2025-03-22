@@ -4,11 +4,16 @@ import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.BidRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
+import com.dalhousie.dalhousie_marketplace_backend.repository.OrderRepository;
+import com.dalhousie.dalhousie_marketplace_backend.repository.OrderItemRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
@@ -28,6 +33,12 @@ public class BidService {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Autowired
+    private OrderItemRepository orderItemRepository;
 
     @Autowired
     private NotificationService notificationService;
@@ -231,7 +242,18 @@ public class BidService {
     }
 
     /**
-     * Finalizes bidding on a listing by selecting the highest bid as the winner.
+     * Gets a bid by its ID.
+     *
+     * @param bidId The ID of the bid
+     * @return The bid if found, null otherwise
+     */
+    public Bid getBidById(Long bidId) {
+        return bidRepository.findById(bidId).orElse(null);
+    }
+
+    /**
+     * Finalizes bidding on a listing by selecting the highest bid as the winner
+     * and automatically creating an order for the winning bid.
      *
      * @param listingId The ID of the listing
      * @param sellerId The ID of the seller
@@ -259,14 +281,12 @@ public class BidService {
         // Select the highest bid as winner
         Bid winningBid = pendingBids.get(0);
         winningBid.setStatus(BidStatus.ACCEPTED);
-        // First save call
         bidRepository.save(winningBid);
 
         // Reject all other bids - make sure we process and save EACH bid individually
         for (int i = 1; i < pendingBids.size(); i++) {
             Bid otherBid = pendingBids.get(i);
             otherBid.setStatus(BidStatus.REJECTED);
-            // Additional save calls, one for each rejected bid
             bidRepository.save(otherBid);  // This is crucial - must save each rejected bid
 
             // Notify losing bidders
@@ -280,15 +300,40 @@ public class BidService {
 
         // Mark listing as sold
         listing.setStatus(Listing.ListingStatus.SOLD);
-        // Save the listing separately
         listingRepository.save(listing);
+
+        // Create order automatically after bid acceptance
+        Order order = new Order();
+        order.setUserId(winningBid.getBuyer().getUserId());
+        order.setTotalPrice(BigDecimal.valueOf(winningBid.getProposedPrice()));
+        order.setOrderStatus(OrderStatus.PENDING);
+        order.setOrderDate(LocalDateTime.now());
+        order = orderRepository.save(order);
+
+        // Create and save order item
+        OrderItem orderItem = new OrderItem();
+        orderItem.setOrder(order);
+        orderItem.setListing(listing);
+        orderItem.setQuantity(1);
+        orderItem.setPrice(BigDecimal.valueOf(winningBid.getProposedPrice()));
+        orderItemRepository.save(orderItem);
+
+        // Update the list of items in the order
+        List<OrderItem> items = new ArrayList<>();
+        items.add(orderItem);
+        order.setItems(items);
+        orderRepository.save(order);
+
+        // Store order ID in bid for reference
+        winningBid.setOrderId(order.getOrderId());
+        bidRepository.save(winningBid);
 
         // Notify winner
         notificationService.sendNotification(
                 winningBid.getBuyer(),
                 NotificationType.BID,
                 "Your bid has been accepted as the winner for " +
-                        listing.getTitle() + ". Please proceed to checkout."
+                        listing.getTitle() + ". Please proceed to payment."
         );
 
         return winningBid;
