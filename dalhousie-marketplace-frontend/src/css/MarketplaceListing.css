@@ -180,6 +180,40 @@
   transform: translateY(-2px);
 }
 
+/* Bid button styling */
+.bid-button {
+  background-color: #10b981 !important; /* Green color for bid button */
+}
+
+.bid-button:hover {
+  background-color: #059669 !important;
+}
+
+/* Starting bid style in product details */
+.starting-bid {
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+
+.starting-bid .label {
+  margin-right: 8px;
+  color: #6b7280;
+}
+
+.dark .starting-bid .label {
+  color: #9ca3af;
+}
+
+.starting-bid .value {
+  color: #10b981; /* Green color for bid amount */
+  font-weight: 600;
+}
+
+.dark .starting-bid .value {
+  color: #34d399;
+}
+
+/* Message Section */
 .message-form {
   margin-top: 24px;
   border: 1px solid #e5e7eb;
@@ -347,7 +381,36 @@
   100% { transform: rotate(360deg); }
 }
 
+/* Login prompt overlay */
+.login-prompt-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
 
+.login-prompt-modal {
+  background-color: white;
+  padding: 20px;
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  max-width: 400px;
+  width: 100%;
+}
+
+.dark .login-prompt-modal {
+  background-color: #1f2937;
+  color: white;
+}
+
+/* Responsive Design */
 @media (max-width: 1024px) {
   .product-card {
     max-width: 100%;
@@ -665,149 +728,4 @@
 .dark .share-option.whatsapp:hover {
   background-color: #2d3748;
   color: #e2e8f0;
-}
-
-/* Login prompt overlay for guest users */
-.login-prompt-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
-}
-
-.login-prompt-modal {
-  background-color: white;
-  padding: 20px;
-  border-radius: 8px;
-  text-align: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  max-width: 350px;
-  width: 90%;
-  animation: fadeIn 0.3s ease-out;
-}
-
-.dark .login-prompt-modal {
-  background-color: #1f2937;
-  color: white;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Seller information container */
-.seller-info-container {
-  margin-top: 24px;
-  padding: 16px;
-  background-color: #f9fafb;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-}
-
-.dark .seller-info-container {
-  background-color: #374151;
-  border-color: #4b5563;
-}
-
-.seller-joined {
-  font-size: 14px;
-  color: #6b7280;
-  margin-top: 4px;
-}
-
-.dark .seller-joined {
-  color: #9ca3af;
-}
-
-/* Product details section */
-.product-details {
-  margin-top: 24px;
-}
-
-.condition {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.label {
-  color: #6b7280;
-}
-
-.dark .label {
-  color: #9ca3af;
-}
-
-.value {
-  font-weight: 500;
-}
-
-.description h2 {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 12px;
-}
-
-.description p {
-  line-height: 1.6;
-}
-
-.listing-date {
-  font-size: 14px;
-  color: #6b7280;
-  margin-top: 4px;
-}
-
-.dark .listing-date {
-  color: #9ca3af;
-}
-
-
-.action-button.heart-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background-color: rgba(255, 255, 255, 0.9);
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.dark .action-button.heart-button {
-  background-color: rgba(31, 41, 55, 0.9);
-}
-
-.action-button.heart-button:hover {
-  transform: scale(1.1);
-}
-
-.heart-icon {
-  width: 20px;
-  height: 20px;
-  color: #6b7280;
-  transition: all 0.2s ease;
-}
-
-.heart-icon.wishlist-active {
-  fill: #ef4444;
-  color: #ef4444;
-}
-
-.action-button.heart-button:has(.wishlist-active) {
-  background-color: #fee2e2;
-}
-
-.dark .action-button.heart-button:has(.wishlist-active) {
-  background-color: #991b1b;
 }

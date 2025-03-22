@@ -1,18 +1,20 @@
+/* Dashboard.css with unique class names and metrics styling */
 
-.dashboard-app-container {
+/* Base Layout Styles */
+.dal-dashboard-app-container {
   min-height: 100vh;
   background-color: #f5f5f5;
   font-family: Arial, sans-serif;
   transition: background-color 0.3s ease;
 }
 
-.dashboard-app-container.dark {
+.dal-dashboard-app-container.dark {
   background-color: #111827;
   color: #fff;
 }
 
-
-.dashboard-sidebar {
+/* Sidebar Styles */
+.dal-dashboard-sidebar {
   position: fixed;
   display: flex;
   flex-direction: column;
@@ -26,32 +28,32 @@
   z-index: 1000;
 }
 
-.dark .dashboard-sidebar {
+.dark .dal-dashboard-sidebar {
   background-color: #1f2937;
   border-right-color: #374151;
 }
 
-.dashboard-logo {
+.dal-dashboard-logo {
   width: 40px;
   height: 40px;
   margin-bottom: 56px;
   cursor: pointer;
 }
 
-.dashboard-sidebar-icons {
+.dal-dashboard-sidebar-icons {
   display: flex;
   flex-direction: column;
   gap: 48px;
   align-items: center;
 }
 
-.dashboard-logout-icon {
+.dal-dashboard-logout-icon {
   margin-top: auto;
   margin-bottom: 24px;
 }
 
-
-.dashboard-icon-button {
+/* Icon Button Styles */
+.dal-dashboard-icon-button {
   padding: 8px;
   border-radius: 8px;
   background: none;
@@ -63,47 +65,47 @@
   justify-content: center;
 }
 
-.dashboard-icon-button:hover {
+.dal-dashboard-icon-button:hover {
   background-color: #f3f4f6;
 }
 
-.dashboard-icon-button:hover .dashboard-icon {
+.dal-dashboard-icon-button:hover .dal-dashboard-icon {
   color: #eab308;
 }
 
-.dashboard-icon-button.dark-mode-icon:hover .dashboard-icon {
+.dal-dashboard-icon-button.dal-dashboard-dark-mode-icon:hover .dal-dashboard-icon {
   color: #111827;
 }
 
-.dashboard-icon {
+.dal-dashboard-icon {
   width: 24px;
   height: 24px;
   color: #374151;
   transition: color 0.2s ease;
 }
 
-.dark .dashboard-icon {
+.dark .dal-dashboard-icon {
   color: #9ca3af;
 }
 
-.dark .dashboard-icon-button:hover {
+.dark .dal-dashboard-icon-button:hover {
   background-color: #374151;
 }
 
-.dark .dashboard-icon-button:hover .dashboard-icon {
+.dark .dal-dashboard-icon-button:hover .dal-dashboard-icon {
   color: #eab308;
 }
 
-
-.dashboard-main-content {
+/* Main Content Styles */
+.dal-dashboard-main-content {
   margin-left: 80px;
   min-height: 100vh;
   padding: 0;
   position: relative;
 }
 
-
-.dashboard-top-bar {
+/* Top Bar Styles */
+.dal-dashboard-top-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -116,26 +118,17 @@
   z-index: 100;
 }
 
-.dark .dashboard-top-bar {
+.dark .dal-dashboard-top-bar {
   background-color: #1f2937;
   border-bottom-color: #374151;
 }
 
-
-.dashboard-search-container {
+/* Search Container Styles */
+.dal-dashboard-search-container {
   position: relative;
 }
 
-/* .dashboard-search-icon {
-  position: absolute;
-  left: 88%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
-  color: #9ca3af;
-} */
-.dashboard-search-input {
+.dal-dashboard-search-input {
   width: 288px;
   padding: 8px 16px 8px 40px;
   background-color: white;
@@ -144,17 +137,17 @@
   transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
-.dark .dashboard-search-input {
+.dark .dal-dashboard-search-input {
   background-color: #374151;
   border-color: #4b5563;
   color: white;
 }
 
-.dark .dashboard-search-input::placeholder {
+.dark .dal-dashboard-search-input::placeholder {
   color: #9ca3af;
 }
 
-.dashboard-search-icon {
+.dal-dashboard-search-icon {
   position: absolute;
   left: 88%;
   top: 50%;
@@ -164,14 +157,14 @@
   color: #9ca3af;
 }
 
-
-.dashboard-top-bar-icons {
+/* Top Bar Icons Styles */
+.dal-dashboard-top-bar-icons {
   display: flex;
   align-items: center;
   gap: 20px;
 }
 
-.dashboard-profile-image {
+.dal-dashboard-profile-image {
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -179,94 +172,226 @@
   cursor: pointer;
 }
 
-.dashboard-content-wrapper {
+/* Content Wrapper */
+.dal-dashboard-content-wrapper {
   padding: 20px;
   max-width: 1920px;
   margin: 0 auto;
 }
 
-
-.dashboard-welcome-section {
+/* Welcome Section */
+.dal-dashboard-welcome-section {
   text-align: center;
   padding: 40px 20px;
-  background: rgba(255, 255, 255, 0.9);
+  background: white;
   border-radius: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-.dark .dashboard-welcome-section {
-  background: rgba(31, 41, 55, 0.9);
+.dark .dal-dashboard-welcome-section {
+  background: #1f2937;
 }
 
-.dashboard-welcome-section h1 {
+.dal-dashboard-welcome-section h1 {
   font-size: 32px;
   font-weight: 600;
   margin-bottom: 12px;
   color: #111827;
 }
 
-.dark .dashboard-welcome-section h1 {
+.dark .dal-dashboard-welcome-section h1 {
   color: white;
 }
 
-.dashboard-welcome-section p {
+.dal-dashboard-welcome-section p {
   font-size: 18px;
   color: #6b7280;
+  margin: 0;
 }
 
-.dark .dashboard-welcome-section p {
+.dark .dal-dashboard-welcome-section p {
   color: #9ca3af;
 }
 
-
-.dashboard-trending-section {
-  margin-top: 20px;
+/* Metrics Grid */
+.dal-dashboard-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-bottom: 24px;
 }
 
+.dal-dashboard-metric-card {
+  background-color: white;
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dal-dashboard-metric-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.dark .dal-dashboard-metric-card {
+  background-color: #1f2937;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.dal-dashboard-metric-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.dal-dashboard-sales-icon {
+  background-color: #f0fdf4;
+  color: #10b981;
+}
+
+.dark .dal-dashboard-sales-icon {
+  background-color: rgba(16, 185, 129, 0.2);
+}
+
+.dal-dashboard-listings-icon {
+  background-color: #eff6ff;
+  color: #3b82f6;
+}
+
+.dark .dal-dashboard-listings-icon {
+  background-color: rgba(59, 130, 246, 0.2);
+}
+
+.dal-dashboard-bids-icon {
+  background-color: #fef3c7;
+  color: #f59e0b;
+}
+
+.dark .dal-dashboard-bids-icon {
+  background-color: rgba(245, 158, 11, 0.2);
+}
+
+.dal-dashboard-active-icon {
+  background-color: #fdf2f8;
+  color: #ec4899;
+}
+
+.dark .dal-dashboard-active-icon {
+  background-color: rgba(236, 72, 153, 0.2);
+}
+
+.dal-dashboard-metric-content {
+  flex: 1;
+}
+
+.dal-dashboard-metric-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7280;
+  margin: 0 0 4px 0;
+}
+
+.dark .dal-dashboard-metric-title {
+  color: #9ca3af;
+}
+
+.dal-dashboard-metric-value {
+  font-size: 24px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 4px 0;
+}
+
+.dark .dal-dashboard-metric-value {
+  color: white;
+}
+
+.dal-dashboard-metric-trend,
+.dal-dashboard-metric-detail {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: #10b981;
+  margin: 0;
+  gap: 4px;
+}
+
+.dal-dashboard-metric-detail {
+  color: #6b7280;
+}
+
+.dark .dal-dashboard-metric-detail {
+  color: #9ca3af;
+}
+
+/* Trending Section */
+.dal-dashboard-trending-section {
+  margin-top: 24px;
+}
+
+/* Responsive Styles */
+@media (max-width: 1280px) {
+  .dal-dashboard-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
 
 @media (max-width: 1024px) {
-  .dashboard-search-input {
+  .dal-dashboard-search-input {
     width: 200px;
   }
 }
 
 @media (max-width: 768px) {
-  .dashboard-sidebar {
+  .dal-dashboard-sidebar {
     width: 60px;
   }
   
-  .dashboard-main-content {
+  .dal-dashboard-main-content {
     margin-left: 60px;
   }
   
-  .dashboard-top-bar {
+  .dal-dashboard-top-bar {
     padding: 16px;
   }
   
-  .dashboard-search-input {
+  .dal-dashboard-search-input {
     width: 160px;
   }
   
-  .dashboard-welcome-section {
+  .dal-dashboard-welcome-section {
     padding: 20px;
   }
   
-  .dashboard-welcome-section h1 {
+  .dal-dashboard-welcome-section h1 {
     font-size: 24px;
+  }
+
+  .dal-dashboard-metrics-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
   }
 }
 
 @media (max-width: 480px) {
-  .dashboard-search-input {
+  .dal-dashboard-search-input {
     width: 120px;
   }
   
-  .dashboard-welcome-section h1 {
+  .dal-dashboard-welcome-section h1 {
     font-size: 20px;
   }
   
-  .dashboard-welcome-section p {
-    font-size: 16px;
+  .dal-dashboard-welcome-section p {
+    font-size: 14px;
   }
 }

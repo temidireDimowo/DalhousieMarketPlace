@@ -15,12 +15,7 @@ import Wishlist from "./pages/Wishlist";
 // import Notifications from "./pages/Notifications";
 import MarketplaceListing from "./pages/MarketplaceListing";
 import Cart from "./pages/Cart";
-import Orders from "./pages/Orders";
-import PaymentSuccess from "./pages/PaymentSuccess";
-import PaymentCancelled from "./pages/PaymentCancelled";
-import { DarkModeProvider } from "./pages/DarkModeContext";
-import NotificationSettings from "./pages/NotificationSettings";
-
+import BiddingPage from "./component/BiddingPage";
 
 function App() {
   return (
@@ -44,10 +39,7 @@ function App() {
         <Route path="/settings/notifications" element={<NotificationSettings />} /> 
         <Route path="/listing/:id" element={<MarketplaceListing />} />
         <Route path="/cart" element={<Cart />} />
-        <Route path="/orders" element={<Orders />} />
-        <Route path="/payment/success" element={<PaymentSuccess />} />
-        <Route path="/payment/cancel" element={<PaymentCancelled />} />
-        </Route>
+        <Route path="/bid/:id" element={<BiddingPage />} />
       </Routes>
     </Router>
     </DarkModeProvider>
