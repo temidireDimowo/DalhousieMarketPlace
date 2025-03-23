@@ -712,3 +712,95 @@
 .dark .clear-button:hover {
   background: #6b7280;
 }
+/* Bid Filter Styles */
+.bid-filter {
+  position: relative;
+}
+
+.bid-filter-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dark .bid-filter-button {
+  background: #1f2937;
+  border-color: #374151;
+  color: white;
+}
+
+.bid-filter-button:hover {
+  background: #f3f4f6;
+}
+
+.dark .bid-filter-button:hover {
+  background: #374151;
+}
+
+.bid-filter-button.active {
+  background-color: #10b981;
+  color: white;
+  border-color: #059669;
+}
+
+.dark .bid-filter-button.active {
+  background-color: #059669;
+  border-color: #047857;
+}
+
+.bid-filter-button .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Enhanced price filter for mobile responsiveness */
+@media (max-width: 640px) {
+  .filter-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+
+  .bid-filter-button, 
+  .price-filter-button,
+  .dropdown-button {
+    font-size: 13px;
+    padding: 6px 12px;
+  }
+  
+  .bid-filter-button .icon,
+  .price-filter-button .icon,
+  .dropdown-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+/* Add Badge for Biddable Items */
+.biddable-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background-color: #10b981;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 5;
+}
+
+.biddable-badge .gavel-icon {
+  width: 12px;
+  height: 12px;
+}

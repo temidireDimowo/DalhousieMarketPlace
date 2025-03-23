@@ -190,8 +190,10 @@ const BiddingPage = () => {
     setBidError("");
     setBidSuccess("");
     
+    // Parse the bid amount to a number
     const bidValue = parseFloat(bidAmount);
     
+    // Validate the bid amount
     if (isNaN(bidValue) || bidValue <= 0) {
       setBidError("Please enter a valid bid amount.");
       return;
@@ -204,66 +206,54 @@ const BiddingPage = () => {
     
     try {
       const token = localStorage.getItem("token");
-      const userId = localStorage.getItem("userId");
       
-      if (!token || !userId) {
+      if (!token) {
         navigate("/login");
         return;
       }
       
-      // Call bid API endpoint - wrapped in try/catch in case endpoint doesn't exist yet
-      try {
-        const response = await fetch(`${BASE_URL}/api/bids/create`, {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            listingId: id,
-            userId: userId,
-            amount: bidValue
-          })
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          setBidSuccess("Your bid has been placed successfully!");
-          setCurrentHighestBid(bidValue);
-          
-          // Add the new bid to history
-          const newBid = data || {
-            id: Date.now(),
-            userId,
-            username: "You",
-            amount: bidValue,
-            createdAt: new Date().toISOString()
-          };
-          
-          setBidHistory([newBid, ...bidHistory]);
-          setBidAmount("");
-        } else {
-          throw new Error("Failed to place bid");
-        }
-      } catch (apiError) {
-        console.log("Bid API endpoint may not exist yet:", apiError);
-        
-        // For development - simulate successful bid if API doesn't exist
-        setBidSuccess("Your bid has been placed successfully! (Development Mode)");
+      // Now using a fetch API call with proper headers and JSON
+      const url = `${BASE_URL}/api/bids/${id}`;
+      
+      // The exact format expected by Spring Boot's @RequestBody
+      // Including proper Content-Type header and stringifying the object
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          proposedPrice: bidValue  // Exactly matching the Spring Boot entity field
+        })
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setBidSuccess("Your bid has been placed successfully!");
         setCurrentHighestBid(bidValue);
         
         // Add the new bid to history
-        const username = "You";
-        const newBid = {
+        const newBid = data || {
           id: Date.now(),
-          userId,
-          username,
+          userId: localStorage.getItem("userId"),
+          username: "You", 
           amount: bidValue,
           createdAt: new Date().toISOString()
         };
         
         setBidHistory([newBid, ...bidHistory]);
         setBidAmount("");
+      } else {
+        const errorData = await response.text();
+        console.error("Error from server:", errorData);
+        
+        try {
+          const parsedError = JSON.parse(errorData);
+          setBidError(parsedError.message || "Failed to place bid. Please try again.");
+        } catch (e) {
+          setBidError("Failed to place bid. Please try again.");
+        }
       }
     } catch (error) {
       console.error("Error placing bid:", error);

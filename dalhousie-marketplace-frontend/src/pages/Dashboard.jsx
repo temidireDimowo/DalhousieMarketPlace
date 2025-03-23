@@ -1,4 +1,4 @@
-import React, {useEffect } from "react";
+import React, {useEffect, useState} from "react";
 import { useNavigate } from "react-router-dom";
 import {
   LayoutGrid,
@@ -44,7 +44,7 @@ const Dashboard = () => {
     totalBids: 0,
     activeListings: 0
   });
-  const [setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -114,7 +114,7 @@ const Dashboard = () => {
     };
 
     fetchMetrics();
-  }, [setLoading, navigate]);
+  }, [navigate]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
