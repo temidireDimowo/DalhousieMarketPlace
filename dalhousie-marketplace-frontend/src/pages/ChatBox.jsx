@@ -1,115 +1,230 @@
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Client } from "@stomp/stompjs";
+import SockJS from "sockjs-client";
+import axios from "axios";
 import "../css/ChatBox.css";
-import { FaTimes, FaPaperPlane, FaCommentDots } from "react-icons/fa";
 import { BASE_URL } from "../constant_url";
 
-const ChatBox = ({ buyerId = 1, sellerId = 2 }) => {
+const ChatBox = ({ senderId, listingId, receiverId }) => {
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState("");
-  const [isSending, setIsSending] = useState(false);
-  const [isChatVisible, setIsChatVisible] = useState(false);
+  const [isConnected, setIsConnected] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const stompClientRef = useRef(null);
+  const messagesEndRef = useRef(null);
 
-  const fetchMessages = useCallback(async () => {
-    try {
-      const response = await fetch(
-        `${BASE_URL}/api/messages/history/${buyerId}/${sellerId}`
-      );
-      if (!response.ok) {
-        throw new Error("Failed to fetch messages");
-      }
-      const data = await response.json();
-      setMessages(data);
-    } catch (error) {
-      console.error("Error fetching messages:", error);
-    }
-  }, [buyerId, sellerId]); 
+  const fixedSenderId = Number(senderId);
+  const fixedReceiverId = Number(receiverId);
+  const fixedListingId = Number(listingId);
 
   useEffect(() => {
-    if (isChatVisible) {
-      fetchMessages();
+    if (fixedSenderId === fixedReceiverId) {
+      setError("You cannot message yourself");
+    } else {
+      setError(null);
     }
-  }, [isChatVisible, fetchMessages]); 
+  }, [fixedSenderId, fixedReceiverId]);
 
-  const sendMessage = async () => {
-    if (!newMessage.trim()) return;
+  const conversationId = `${Math.min(fixedSenderId, fixedReceiverId)}_${Math.max(fixedSenderId, fixedReceiverId)}_${fixedListingId}`;
 
-    setIsSending(true);
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const fetchMessageHistory = useCallback(async () => {
+    if (!senderId || !receiverId || !listingId || error) return;
+
+    setIsLoading(true);
     try {
-      const response = await fetch(
-        `${BASE_URL}/api/messages/send/${buyerId}/${sellerId}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ content: newMessage }),
-        }
-      );
+      const response = await axios.get(`${BASE_URL}/api/messages/history/${conversationId}`, {
+        withCredentials: true,
+      });
 
-      if (!response.ok) {
-        throw new Error("Failed to send message");
+      if (response.status === 204 || response.data === "") {
+        setMessages([]);
+        return;
       }
 
-      const sentMessage = await response.json();
-      setMessages((prevMessages) => [...prevMessages, sentMessage]);
+      setMessages(response.data);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      setMessages([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [conversationId, senderId, receiverId, listingId, error]);
+
+  const connectWebSocket = useCallback(() => {
+    if (!senderId || !receiverId || !listingId || error || stompClientRef.current) return;
+
+    const socket = new SockJS(`${BASE_URL}/ws`, null, { withCredentials: true });
+    const stompClient = new Client({
+      webSocketFactory: () => socket,
+      reconnectDelay: 5000,
+      debug: (str) => console.log("STOMP Debug:", str),
+      onConnect: () => {
+        setIsConnected(true);
+        stompClient.subscribe(`/topic/messages/${conversationId}`, (message) => {
+          try {
+            const receivedMessage = JSON.parse(message.body);
+
+            setMessages((prev) =>
+              prev.some((m) => m.id === receivedMessage.id) ? prev : [...prev.filter(m => !m.temporary), receivedMessage]
+            );
+          } catch (error) {
+            console.error("Error processing WebSocket message:", error);
+          }
+        });
+      },
+      onStompError: () => {
+        setIsConnected(false);
+      },
+      onWebSocketClose: () => {
+        setIsConnected(false);
+      },
+    });
+
+    stompClient.activate();
+    stompClientRef.current = stompClient;
+  }, [conversationId, senderId, receiverId, listingId, error]);
+
+  useEffect(() => {
+    if (isChatOpen) {
+      fetchMessageHistory();
+      connectWebSocket();
+    }
+
+    return () => {
+      if (stompClientRef.current) {
+        stompClientRef.current.deactivate();
+        stompClientRef.current = null;
+        setIsConnected(false);
+      }
+    };
+  }, [isChatOpen, fetchMessageHistory, connectWebSocket]);
+
+  const sendMessage = async () => {
+    if (!newMessage.trim() || !senderId || !receiverId || !listingId) return;
+
+    if (fixedSenderId === fixedReceiverId) {
+      alert("You cannot message yourself.");
+      return;
+    }
+
+    try {
+      const tempMessage = {
+        id: `temp_${Date.now()}`,
+        content: newMessage,
+        timestamp: new Date().toISOString(),
+        sender: { userId: senderId },
+        temporary: true,
+      };
+
+      setMessages((prev) => [...prev, tempMessage]);
       setNewMessage("");
+
+      await axios.post(`${BASE_URL}/api/messages/send`, {
+        senderId,
+        receiverId,
+        listingId,
+        content: newMessage,
+      }, { withCredentials: true });
+
+      console.log("Message sent successfully");
+
+      setMessages((prev) => prev.filter((msg) => msg.id !== tempMessage.id));
+
     } catch (error) {
       console.error("Error sending message:", error);
-    } finally {
-      setIsSending(false);
+      alert("Failed to send message. Please try again.");
     }
   };
 
-  const closeChatBox = () => {
-    setIsChatVisible(false);
+  const handleCloseChat = () => {
+    setIsChatOpen(false);
   };
 
-  const openChatBox = () => {
-    setIsChatVisible(true);
+  const formatDate = (timestamp) => {
+    return new Date(timestamp).toLocaleDateString(undefined, {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
   };
 
-  if (!isChatVisible) {
-    return (
-      <div className="chat-button" onClick={openChatBox}>
-        <FaCommentDots />
-      </div>
-    );
-  }
+  const formatTime = (timestamp) => {
+    return new Date(timestamp).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
 
   return (
-    <div className="chatbox">
-      <div className="chat-header">
-        <h3>Chat</h3>
-        <button className="close-btn" onClick={closeChatBox}>
-          <FaTimes />
+    <>
+      {!isChatOpen && (
+        <button className="chat-button" onClick={() => setIsChatOpen(true)}>
+          Chat
         </button>
-      </div>
+      )}
 
-      <div className="chat-messages">
-        {messages.map((msg, index) => (
-          <div
-            key={index}
-            className={`message ${msg.senderId === buyerId ? "sent" : "received"}`}
-          >
-            <div className="message-text">{msg.content}</div>
-            <div className="message-timestamp">{new Date(msg.timestamp).toLocaleString()}</div>
+      {isChatOpen && (
+        <div className="chatbox">
+          <div className="chat-header">
+            <span>Chat {isConnected ? "✓" : ""}</span>
+            <button className="close-btn" onClick={handleCloseChat}>✖</button>
           </div>
-        ))}
-      </div>
 
-      <div className="chat-input">
-        <input
-          type="text"
-          placeholder="Type a message..."
-          value={newMessage}
-          onChange={(e) => setNewMessage(e.target.value)}
-        />
-        <button className="send-btn" onClick={sendMessage} disabled={isSending}>
-          <FaPaperPlane />
-        </button>
-      </div>
-    </div>
+          <div className="chat-messages">
+            {isLoading ? (
+              <p>Loading messages...</p>
+            ) : messages.length > 0 ? (
+              messages.reduce((acc, msg, index, array) => {
+                const messageDate = formatDate(msg.timestamp);
+                const prevDate = index > 0 ? formatDate(array[index - 1].timestamp) : null;
+
+                if (messageDate !== prevDate) {
+                  acc.push(
+                    <div key={messageDate} className="date-divider">
+                      <p>{messageDate}</p>
+                    </div>
+                  );
+                }
+
+                acc.push(
+                  <div
+                    key={`${msg.id || index}-${msg.timestamp}`}
+                    className={`message ${Number(msg.sender?.userId) === Number(senderId) ? "sent" : "received"}`}
+                  >
+                    <p>{msg.content}</p>
+                    <span>{formatTime(msg.timestamp)}</span>
+                  </div>
+                );
+
+                return acc;
+              }, [])
+            ) : (
+              <p>No messages yet.</p>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          <div className="chat-input">
+            <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)} />
+            <button className="send-btn" onClick={sendMessage} disabled={!isConnected || !newMessage.trim()}>
+              Send
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 

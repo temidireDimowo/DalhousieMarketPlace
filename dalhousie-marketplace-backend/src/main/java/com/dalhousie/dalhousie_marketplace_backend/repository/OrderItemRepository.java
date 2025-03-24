@@ -24,4 +24,12 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
 
     @Query("SELECT oi FROM OrderItem oi WHERE oi.listing.id = :listingId")
     List<OrderItem> findByListingId(@Param("listingId") Long listingId);
+
+    /**
+     * Find order items for a list of listings
+     * @param listingIds List of listing IDs to search for
+     * @return List of order items for the specified listings
+     */
+    @Query("SELECT oi FROM OrderItem oi WHERE oi.listing.id IN :listingIds")
+    List<OrderItem> findByListingIdIn(@Param("listingIds") List<Long> listingIds);
 }

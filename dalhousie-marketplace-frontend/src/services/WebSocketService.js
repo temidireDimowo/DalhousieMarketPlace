@@ -21,6 +21,8 @@ class WebSocketService {
           const notification = JSON.parse(message.body);
           onMessageReceived(notification);
         });
+        
+        
       },
       onStompError: (error) => {
         console.error("WebSocket error:", error);

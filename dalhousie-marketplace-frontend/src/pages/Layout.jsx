@@ -1,8 +1,19 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import {
-  LayoutGrid, FileText, Heart, User, ShoppingBag,
-  Settings, LogOut, Bell, Moon, Sun, Search,Receipt
+  LayoutGrid,
+  FileText,
+  Heart,
+  User,
+  ShoppingBag,
+  Settings,
+  LogOut,
+  Bell,
+  Moon,
+  Sun,
+  Search,
+  Receipt,
+  Gavel,
 } from "lucide-react";
 import "../css/Dashboard.css";
 import "../css/Notification.css";
@@ -11,21 +22,23 @@ import smillingWoman from "../assets/smillingWoman.jpg";
 import CartCounter from "../component/CartCounter";
 import WebSocketService from "../services/WebSocketService";
 import { BASE_URL } from "../constant_url";
-import { useDarkMode } from "./DarkModeContext"; 
-
-
+import { useDarkMode } from "./DarkModeContext";
 
 const IconButton = ({ Icon, onClick, notificationCount = 0 }) => {
-  const { isDarkMode } = useDarkMode();  
+  const { isDarkMode } = useDarkMode();
 
   return (
-    <button onClick={onClick} className={`dashboard-icon-button ${isDarkMode ? "dark" : ""}`}>
+    <button
+      onClick={onClick}
+      className={`dashboard-icon-button ${isDarkMode ? "dark" : ""}`}
+    >
       <Icon className="dashboard-icon" />
-      {notificationCount > 0 && <span className="notification-badge">{notificationCount}</span>}
+      {notificationCount > 0 && (
+        <span className="notification-badge">{notificationCount}</span>
+      )}
     </button>
   );
 };
-
 
 const Layout = () => {
   const navigate = useNavigate();
@@ -38,7 +51,7 @@ const Layout = () => {
   const userId = localStorage.getItem("userId");
 
   useEffect(() => {
-    document.body.classList.toggle("dark", isDarkMode);  
+    document.body.classList.toggle("dark", isDarkMode);
   }, [isDarkMode]);
 
   useEffect(() => {
@@ -49,28 +62,30 @@ const Layout = () => {
     }
     //setIsDarkMode(window.matchMedia("(prefers-color-scheme: dark)").matches);
     // Fetch existing unread notifications
+    console.log("BASE_URL:", BASE_URL);
+    console.log("userId:", userId);
+
     fetch(`${BASE_URL}/api/notifications/${userId}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
-    .then((res) => res.json())
-    .then((data) => {
+      .then((res) => res.json())
+      .then((data) => {
         console.log("Fetched Notifications:", data);
         if (Array.isArray(data)) {
-        setNotifications(data);
-        const unreadCount = data.filter(notif => !notif.read).length;
-        setUnreadNotifications(unreadCount);
-      } else {
-        console.error("Notifications API returned non-array data:", data);
-        setNotifications([]); // Set empty array to prevent errors
-      }
+          setNotifications(data);
+          const unreadCount = data.filter((notif) => !notif.read).length;
+          setUnreadNotifications(unreadCount);
+        } else {
+          console.error("Notifications API returned non-array data:", data);
+          setNotifications([]); // Set empty array to prevent errors
+        }
       });
-
 
     // Connect WebSocket for real-time updates
     WebSocketService.connect(userId, (newNotification) => {
       setNotifications((prev) => [newNotification, ...prev]);
       if (!newNotification.read) {
-        setUnreadNotifications(prev => prev + 1);
+        setUnreadNotifications((prev) => prev + 1);
       }
     });
 
@@ -102,12 +117,12 @@ const Layout = () => {
   const handleSearchSubmit = (e) => {
     if (e.key === "Enter") {
       const currentPath = window.location.pathname; // Get current URL path
-    const encodedQuery = encodeURIComponent(searchQuery);
-    if (currentPath.includes("/orders")) {
-      navigate(`/orders?search=${encodedQuery}`);
-    } else {
-      navigate(`/buying?keyword=${encodedQuery}`);
-    }
+      const encodedQuery = encodeURIComponent(searchQuery);
+      if (currentPath.includes("/orders")) {
+        navigate(`/orders?search=${encodedQuery}`);
+      } else {
+        navigate(`/buying?keyword=${encodedQuery}`);
+      }
 
       //navigate(`/buying?keyword=${encodeURIComponent(searchQuery)}`);
     }
@@ -122,13 +137,16 @@ const Layout = () => {
       method: "POST",
       headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
     }).then(() => {
-      setNotifications(notifications.filter((notif) => notif.id !== id));
+      setNotifications((prevNotifs) => {
+        const updated = prevNotifs.filter((notif) => notif.id !== id);
+        setUnreadNotifications(updated.length); // 👈 update unread count
+        return updated;
+      });
     });
   };
 
   return (
     <div className="dashboard-app-container">
-
       {/* Sidebar */}
       <div className="dashboard-sidebar">
         <img
@@ -138,12 +156,23 @@ const Layout = () => {
           onClick={() => navigate("/dashboard")}
         />
         <div className="dashboard-sidebar-icons">
-          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
+          <IconButton
+            Icon={LayoutGrid}
+            onClick={() => navigate("/dashboard")}
+          />
           <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
           <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
           <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings/notifications")} />
+          <IconButton
+            Icon={Settings}
+            onClick={() => navigate("/settings/notifications")}
+          />
+          <IconButton
+            Icon={Gavel}
+            onClick={() => navigate("/bids")}
+            title="My Bids"
+          />
           <IconButton
             className="dashboard-logout-icon"
             Icon={LogOut}
@@ -182,16 +211,28 @@ const Layout = () => {
               title="Orders & Receipts"
             />
             <div className="notification-container">
-              <IconButton Icon={Bell} onClick={toggleDropdown} notificationCount={unreadNotifications} />
+              <IconButton
+                Icon={Bell}
+                onClick={toggleDropdown}
+                notificationCount={unreadNotifications}
+              />
               {isDropdownOpen && (
                 <div className="notification-dropdown">
+                  <button
+                    className="notification-close-btn"
+                    onClick={() => setIsDropdownOpen(false)}
+                  >
+                    ✖
+                  </button>
                   {notifications.length === 0 ? (
                     <p>No new notifications</p>
                   ) : (
                     notifications.map((notif) => (
                       <div key={notif.id} className="notification-item">
                         <p>{notif.message}</p>
-                        <button onClick={() => markAsRead(notif.id)}>Mark as Read</button>
+                        <button onClick={() => markAsRead(notif.id)}>
+                          Read
+                        </button>
                       </div>
                     ))
                   )}
@@ -203,10 +244,13 @@ const Layout = () => {
               onClick={() => setIsDarkMode(!isDarkMode)}
               darkModeIcon={true}
             />
-            <img src={smillingWoman} alt="Profile" className="dashboard-profile-image" />
+            <img
+              src={smillingWoman}
+              alt="Profile"
+              className="dashboard-profile-image"
+            />
           </div>
         </div>
-
 
         <div className="dashboard-content-wrapper">
           <Outlet /> {/* page content will be rendered here*/}
