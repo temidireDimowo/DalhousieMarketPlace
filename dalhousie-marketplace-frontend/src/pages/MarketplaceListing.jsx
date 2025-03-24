@@ -473,12 +473,7 @@ const MarketplaceListing = () => {
                       : "Not specified"}
                   </span>
                 </p>
-                <p className="condition">
-                  <span className="label">Condition:</span>
-                  <span className="value">
-                    {listing.condition || "Not specified"}
-                  </span>
-                </p>
+                
                 <div className="description">
                   <h2>Description</h2>
                   <p>{listing.description}</p>
@@ -487,7 +482,9 @@ const MarketplaceListing = () => {
 
               <div className="seller-info-container">
                 <div className="seller-info">
-                  <img src={smillingWoman} alt="Seller" className="seller-image" />
+                  <div className="seller-image-placeholder">
+                    {listing?.seller?.username ? listing.seller.username.charAt(0).toUpperCase() : "?"}
+                  </div>
                   <div>
                     <h3>{listing?.seller?.username || "Anonymous"}</h3>
                     <div className="seller-joined">

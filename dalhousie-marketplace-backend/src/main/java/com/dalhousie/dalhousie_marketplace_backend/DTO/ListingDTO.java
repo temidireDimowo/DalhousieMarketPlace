@@ -12,6 +12,7 @@ public class ListingDTO {
     private String categoryName;
     private Date purchaseDate;
     private Date createdAt;
+    private SellerDTO seller;
 
     // Getters and Setters
     public Long getId() { return id; }
@@ -40,4 +41,7 @@ public class ListingDTO {
 
     public Date getCreatedAt() { return createdAt; }
     public void setCreatedAt(Date createdAt) { this.createdAt = createdAt; }
+
+    public SellerDTO getSeller() { return seller; }
+    public void setSeller(SellerDTO seller) { this.seller = seller; }
 }

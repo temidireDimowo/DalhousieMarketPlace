@@ -1,6 +1,7 @@
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
 import com.dalhousie.dalhousie_marketplace_backend.DTO.ListingDTO;
+import com.dalhousie.dalhousie_marketplace_backend.DTO.SellerDTO;
 import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.CategoryRepository;
@@ -153,7 +154,11 @@ public class ListingService {
         dto.setCreatedAt(listing.getCreatedAt());
         dto.setCategoryId(listing.getCategoryId());
         dto.setCategoryName(category != null ? category.getName() : "Not specified");
-    
+        
+        User seller = listing.getSeller();
+        if (seller != null) {
+        dto.setSeller(new SellerDTO(seller.getUserId(), seller.getUsername()));
+        }
         return dto;
     }
     @Transactional
