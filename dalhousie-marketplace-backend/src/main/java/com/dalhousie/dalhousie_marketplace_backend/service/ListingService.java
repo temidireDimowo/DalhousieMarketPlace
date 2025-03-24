@@ -1,5 +1,7 @@
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
+import com.dalhousie.dalhousie_marketplace_backend.DTO.ListingDTO;
+import com.dalhousie.dalhousie_marketplace_backend.DTO.SellerDTO;
 import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.CategoryRepository;
@@ -95,6 +97,7 @@ public class ListingService {
         }
 
         // Associate seller with listing
+        listing.setPurchaseDate(listing.getPurchaseDate());
         listing.setSeller(seller);
         Listing savedListing = listingRepository.save(listing);
         notifyUsersAboutNewListing(savedListing, seller);
@@ -131,30 +134,33 @@ public class ListingService {
             }
         }
     }
-
-    /**
-     * Get a listing by ID and increment its view count
-     * @param id Listing ID
-     * @return The listing with the specified ID
-     */
-    @Transactional
-    public Listing getListingById(Long id) {
+    @Transactional(readOnly = true)
+    public ListingDTO getListingById(Long id) {
         Listing listing = listingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Listing not found with id: " + id));
-
-        // Increment view count
+            .orElseThrow(() -> new RuntimeException("Listing not found"));
+    
         listing.setViews(listing.getViews() + 1);
         listingRepository.save(listing);
-
-        return listing;
+    
+        Category category = categoryRepository.findById(listing.getCategoryId()).orElse(null);
+    
+        ListingDTO dto = new ListingDTO();
+        dto.setId(listing.getId());
+        dto.setTitle(listing.getTitle());
+        dto.setDescription(listing.getDescription());
+        dto.setPrice(listing.getPrice());
+        dto.setQuantity(listing.getQuantity());
+        dto.setPurchaseDate(listing.getPurchaseDate());
+        dto.setCreatedAt(listing.getCreatedAt());
+        dto.setCategoryId(listing.getCategoryId());
+        dto.setCategoryName(category != null ? category.getName() : "Not specified");
+        
+        User seller = listing.getSeller();
+        if (seller != null) {
+        dto.setSeller(new SellerDTO(seller.getUserId(), seller.getUsername()));
+        }
+        return dto;
     }
-
-    /**
-     * Update listing rating statistics
-     * @param listingId Listing ID
-     * @param averageRating New average rating
-     * @param reviewCount New review count
-     */
     @Transactional
     public void updateListingRatingStats(Long listingId, Double averageRating, Integer reviewCount) {
         Listing listing = listingRepository.findById(listingId)
