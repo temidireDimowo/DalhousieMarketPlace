@@ -98,7 +98,8 @@ public class ListingService {
         listing.setSeller(seller);
         Listing savedListing = listingRepository.save(listing);
         notifyUsersAboutNewListing(savedListing, seller);
-
+        if(listing.getBiddingAllowed())
+            notifyUsersAboutNewBidding(savedListing, seller);
         if (images != null && images.length > 0) {
             boolean isFirstImage = true;
             for (MultipartFile image : images) {
@@ -131,7 +132,20 @@ public class ListingService {
             }
         }
     }
+    private void notifyUsersAboutNewBidding(Listing listing, User seller) {
+        List<User> usersToNotify = userRepository.findAll();
 
+        for (User user : usersToNotify) {
+            if (!user.equals(seller)) { // Don't notify the seller themselves
+                notificationService.sendNotification(
+                        user,
+                        NotificationType.BID,
+                        "New Bidding: " + listing.getTitle()
+
+                );
+            }
+        }
+    }
     /**
      * Get a listing by ID and increment its view count
      * @param id Listing ID

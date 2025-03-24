@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../css/Dashboard.css";
-import TrendingItems from "./TrendingItems";
-import Announcements from "./Announcements";
+// import TrendingItems from "./TrendingItems";
+// import Announcements from "./Announcements";
 import { useDarkMode } from "../pages/DarkModeContext";
 import { BASE_URL } from "../constant_url";
 import {
@@ -208,11 +208,11 @@ const Dashboard = () => {
         </div>
       ) : null}
 
-      <Announcements />
+      {/* <Announcements />
 
       <div className="dashboard-trending-section">
         <TrendingItems />
-      </div>
+      </div> */}
 
       <div className="dashboard-actions">
         <button

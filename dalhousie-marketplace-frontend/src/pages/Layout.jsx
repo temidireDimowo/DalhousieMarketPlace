@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import {
-  LayoutGrid,
+  // LayoutGrid,
   FileText,
   Heart,
   User,
@@ -39,6 +39,7 @@ const IconButton = ({ Icon, onClick, notificationCount = 0 }) => {
     </button>
   );
 };
+
 
 const Layout = () => {
   const navigate = useNavigate();
@@ -145,6 +146,7 @@ const Layout = () => {
     });
   };
 
+
   return (
     <div className="dashboard-app-container">
       {/* Sidebar */}
@@ -156,10 +158,10 @@ const Layout = () => {
           onClick={() => navigate("/dashboard")}
         />
         <div className="dashboard-sidebar-icons">
-          <IconButton
+          {/* <IconButton
             Icon={LayoutGrid}
             onClick={() => navigate("/dashboard")}
-          />
+          /> */}
           <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
           <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
@@ -244,10 +246,13 @@ const Layout = () => {
               onClick={() => setIsDarkMode(!isDarkMode)}
               darkModeIcon={true}
             />
+
             <img
               src={smillingWoman}
               alt="Profile"
               className="dashboard-profile-image"
+              onClick={() => navigate("/profilepage")}
+              style={{ cursor: "pointer" }} // shows pointer on hover
             />
           </div>
         </div>
