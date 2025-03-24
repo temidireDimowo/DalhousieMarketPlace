@@ -9,6 +9,7 @@ import com.dalhousie.dalhousie_marketplace_backend.repository.ListingImageReposi
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -163,5 +164,31 @@ public class ListingService {
         listing.setReviewCount(reviewCount);
 
         listingRepository.save(listing);
+    }
+
+    /**
+     * Get all active listings that allow bidding
+     * @return List of biddable listings
+     */
+    @Transactional(readOnly = true)
+    public List<Listing> getBiddableListings() {
+        return listingRepository.findByBiddingAllowedAndStatus(true, Listing.ListingStatus.ACTIVE);
+    }
+
+    /**
+     * Get all biddable listings for a specific seller
+     *
+     * @param sellerId ID of the seller
+     * @return List of all biddable listings by the seller
+     */
+    @Transactional(readOnly = true)
+    public List<Listing> getBiddingListingsBySeller(Long sellerId) {
+        // Get all listings by this seller
+        List<Listing> sellerListings = listingRepository.findBySellerId(sellerId);
+
+        // Filter for only active listings that allow bidding
+        return sellerListings.stream()
+                .filter(listing -> listing.getBiddingAllowed())
+                .collect(Collectors.toList());
     }
 }

@@ -1,12 +1,9 @@
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
-import com.dalhousie.dalhousie_marketplace_backend.model.Order;
-import com.dalhousie.dalhousie_marketplace_backend.model.OrderItem;
-import com.dalhousie.dalhousie_marketplace_backend.model.OrderStatus;
-import com.dalhousie.dalhousie_marketplace_backend.model.Payment;
-import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
+import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.PaymentRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
+import com.dalhousie.dalhousie_marketplace_backend.repository.BidRepository;
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Charge;
@@ -42,7 +39,13 @@ public class PaymentService {
     private ListingRepository listingRepository;
 
     @Autowired
+    private BidRepository bidRepository;
+
+    @Autowired
     private OrderService orderService;
+
+    @Autowired
+    private NotificationService notificationService;
 
     /**
      * Creates a checkout session for an order using Stripe.
@@ -169,6 +172,12 @@ public class PaymentService {
                     // Update inventory
                     updateListingInventory(order);
 
+                    // Check if this is a bid payment and update accordingly
+                    bidRepository.findByOrderId(payment.getOrderId())
+                            .ifPresent(bid -> {
+                                handleBidPaymentCompletion(payment.getOrderId());
+                            });
+
                     logger.info("Updated payment status to COMPLETED for payment: {}", payment.getId());
                     updated = true;
                 }
@@ -235,7 +244,12 @@ public class PaymentService {
 
                     // Update the listing inventory
                     updateListingInventory(order);
-                    logger.info("Inventory updated for order: {}", order.getOrderId());
+
+                    // Check if this is a bid payment and update bid and listing statuses
+                    bidRepository.findByOrderId(payment.getOrderId())
+                            .ifPresent(bid -> {
+                                handleBidPaymentCompletion(payment.getOrderId());
+                            });
 
                     logger.info("Updated order status to COMPLETED for order: {}", order.getOrderId());
                 } else {
@@ -265,10 +279,13 @@ public class PaymentService {
 
                 logger.info("Creating fallback payment for intent ID: {} with order ID: {}", paymentIntent.getId(), orderId);
 
+                // Create a final copy of orderId for use in lambda
+                final Long finalOrderId = orderId;
+
                 Payment fallbackPayment = new Payment();
                 fallbackPayment.setStripePaymentIntentId(paymentIntent.getId());
                 fallbackPayment.setPaymentStatus(Payment.PaymentStatus.COMPLETED);
-                fallbackPayment.setOrderId(orderId); // We now guarantee this is not null
+                fallbackPayment.setOrderId(finalOrderId); // Using the final copy
                 fallbackPayment.setPaymentMethod(Payment.PaymentMethod.STRIPE);
                 fallbackPayment.setCurrency("CAD");
                 fallbackPayment.setAmount(BigDecimal.valueOf(paymentIntent.getAmount()).divide(BigDecimal.valueOf(100)));
@@ -295,14 +312,20 @@ public class PaymentService {
 
                 // Update order status if we have an order ID
                 try {
-                    Order order = orderService.getOrderById(orderId);
+                    Order order = orderService.getOrderById(finalOrderId);
                     order.setOrderStatus(OrderStatus.COMPLETED);
                     orderService.updateOrder(order);
 
                     // Update the listing inventory
                     updateListingInventory(order);
 
-                    logger.info("Updated order status to COMPLETED for order: {}", orderId);
+                    // Check if this is a bid payment and update accordingly
+                    bidRepository.findByOrderId(finalOrderId)
+                            .ifPresent(bid -> {
+                                handleBidPaymentCompletion(finalOrderId);
+                            });
+
+                    logger.info("Updated order status to COMPLETED for order: {}", finalOrderId);
                 } catch (Exception e) {
                     logger.error("Error updating order status: {}", e.getMessage(), e);
                 }
@@ -344,6 +367,12 @@ public class PaymentService {
                     order.setOrderStatus(OrderStatus.CANCELLED);
                     orderService.updateOrder(order);
 
+                    // For failed bid payments, we need to revert the listing status
+                    bidRepository.findByOrderId(payment.getOrderId())
+                            .ifPresent(bid -> {
+                                handleBidPaymentFailure(payment.getOrderId());
+                            });
+
                     logger.info("Processed failed payment for order: {}", payment.getOrderId());
                 } else {
                     logger.info("Payment already marked as failed. Skipping update.");
@@ -370,11 +399,14 @@ public class PaymentService {
                     return; // Exit early since we can't proceed without an order ID
                 }
 
+                // Create a final copy of orderId for use in lambda
+                final Long finalOrderId = orderId;
+
                 // Create a new payment record with failed status
                 Payment newPayment = new Payment();
                 newPayment.setStripePaymentIntentId(paymentIntent.getId());
                 newPayment.setPaymentStatus(Payment.PaymentStatus.FAILED);
-                newPayment.setOrderId(orderId);
+                newPayment.setOrderId(finalOrderId); // Using the final copy
                 newPayment.setPaymentMethod(Payment.PaymentMethod.STRIPE);
                 newPayment.setCurrency("CAD");
                 newPayment.setAmount(BigDecimal.valueOf(paymentIntent.getAmount()).divide(BigDecimal.valueOf(100)));
@@ -387,15 +419,22 @@ public class PaymentService {
 
                 // Update order status
                 try {
-                    Order order = orderService.getOrderById(orderId);
+                    Order order = orderService.getOrderById(finalOrderId);
                     order.setOrderStatus(OrderStatus.CANCELLED);
                     orderService.updateOrder(order);
-                    logger.info("Updated order status to CANCELLED for order: {}", orderId);
+
+                    // For failed bid payments, we need to revert the listing status
+                    bidRepository.findByOrderId(finalOrderId)
+                            .ifPresent(bid -> {
+                                handleBidPaymentFailure(finalOrderId);
+                            });
+
+                    logger.info("Updated order status to CANCELLED for order: {}", finalOrderId);
                 } catch (Exception e) {
                     logger.error("Error updating order status: {}", e.getMessage(), e);
                 }
 
-                logger.info("Created new payment record with failed status for order ID: {}", orderId);
+                logger.info("Created new payment record with failed status for order ID: {}", finalOrderId);
             }
         } catch (Exception e) {
             logger.error("Error processing failed payment: ", e);
@@ -528,6 +567,13 @@ public class PaymentService {
         for (OrderItem orderItem : order.getItems()) {
             Listing listing = orderItem.getListing();
             if (listing != null) {
+                // Check if this is a bid-related purchase
+                Optional<Bid> bidOpt = bidRepository.findByOrderId(order.getOrderId());
+                if (bidOpt.isPresent()) {
+                    // For bid items, the listing status is updated in handleBidPaymentCompletion
+                    continue;
+                }
+
                 // Calculate new stock quantity
                 int newQuantity = listing.getQuantity() - orderItem.getQuantity();
                 listing.setQuantity(Math.max(newQuantity, 0)); // Ensure we don't go below 0
@@ -543,6 +589,97 @@ public class PaymentService {
                 logger.info("Updated inventory for listing ID: {}, new quantity: {}",
                         listing.getId(), listing.getQuantity());
             }
+        }
+    }
+
+    /**
+     * Handles the completion of a successful bid payment.
+     * Updates the bid status to PAID and listing status to SOLD.
+     *
+     * @param orderId The ID of the order associated with the paid bid
+     */
+    @Transactional
+    public void handleBidPaymentCompletion(Long orderId) {
+        try {
+            // Get the order
+            Order order = orderService.getOrderById(orderId);
+
+            // Find the bid associated with this order
+            Optional<Bid> bidOpt = bidRepository.findByOrderId(orderId);
+
+            if (bidOpt.isPresent()) {
+                Bid bid = bidOpt.get();
+                Listing listing = bid.getListing();
+
+                // Update bid status to PAID
+                bid.setStatus(BidStatus.PAID);
+                bidRepository.save(bid);
+
+                // Now we can mark the listing as SOLD
+                listing.setStatus(Listing.ListingStatus.SOLD);
+                listingRepository.save(listing);
+
+                // Notify both the buyer and seller
+                notificationService.sendNotification(
+                        bid.getBuyer(),
+                        NotificationType.BID,
+                        "Your payment for " + listing.getTitle() + " has been completed."
+                );
+
+                notificationService.sendNotification(
+                        listing.getSeller(),
+                        NotificationType.BID,
+                        "Payment received for your listing: " + listing.getTitle()
+                );
+
+                logger.info("Bid payment completed: Bid ID: {}, Order ID: {}, Listing ID: {}",
+                        bid.getId(), orderId, listing.getId());
+            }
+        } catch (Exception e) {
+            logger.error("Error handling bid payment completion: ", e);
+            throw new RuntimeException("Failed to process bid payment: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Handles the failure of a bid payment.
+     * Reverts the listing status to ACTIVE so other bids can be accepted.
+     *
+     * @param orderId The ID of the order associated with the failed bid payment
+     */
+    @Transactional
+    public void handleBidPaymentFailure(Long orderId) {
+        try {
+            // Find the bid associated with this order
+            Optional<Bid> bidOpt = bidRepository.findByOrderId(orderId);
+
+            if (bidOpt.isPresent()) {
+                Bid bid = bidOpt.get();
+                Listing listing = bid.getListing();
+
+                // Keep bid status as ACCEPTED but revert listing to ACTIVE
+                listing.setStatus(Listing.ListingStatus.ACTIVE);
+                listingRepository.save(listing);
+
+                // Notify both the buyer and seller
+                notificationService.sendNotification(
+                        bid.getBuyer(),
+                        NotificationType.BID,
+                        "Your payment for " + listing.getTitle() + " has failed. Please try again."
+                );
+
+                notificationService.sendNotification(
+                        listing.getSeller(),
+                        NotificationType.BID,
+                        "Payment failed for your listing: " + listing.getTitle() + ". The item is now available again."
+                );
+
+                logger.info("Bid payment failed: Bid ID: {}, Order ID: {}, Listing ID: {}",
+                        bid.getId(), orderId, listing.getId());
+            }
+        } catch (Exception e) {
+            logger.error("Error handling bid payment failure: ", e);
+            throw new RuntimeException("Failed to process bid payment failure: " + e.getMessage());
         }
     }
 }
