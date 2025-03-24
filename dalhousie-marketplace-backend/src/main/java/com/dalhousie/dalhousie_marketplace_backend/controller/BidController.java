@@ -4,9 +4,8 @@ import com.dalhousie.dalhousie_marketplace_backend.DTO.BidRequest;
 import com.dalhousie.dalhousie_marketplace_backend.DTO.BidStatusUpdateRequest;
 import com.dalhousie.dalhousie_marketplace_backend.model.Bid;
 import com.dalhousie.dalhousie_marketplace_backend.model.BidStatus;
+import com.dalhousie.dalhousie_marketplace_backend.service.BidPaymentService;
 import com.dalhousie.dalhousie_marketplace_backend.service.BidService;
-import com.dalhousie.dalhousie_marketplace_backend.service.OrderService;
-import com.dalhousie.dalhousie_marketplace_backend.service.PaymentService;
 import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,10 +28,7 @@ public class BidController {
     private BidService bidService;
 
     @Autowired
-    private OrderService orderService;
-
-    @Autowired
-    private PaymentService paymentService;
+    private BidPaymentService bidPaymentService;
 
     @Autowired
     private JwtUtil jwtUtil;
@@ -324,6 +320,7 @@ public class BidController {
 
     /**
      * Initiates payment for an accepted bid.
+     * Creates an order for the bid if one doesn't exist and redirects to Stripe checkout.
      *
      * @param bidId The ID of the accepted bid
      * @param authHeader Authorization header with JWT token
@@ -344,28 +341,8 @@ public class BidController {
             String token = authHeader.substring(7);
             Long userId = jwtUtil.extractUserId(token);
 
-            // Get the bid and verify it's accepted and belongs to this user
-            Bid bid = bidService.getBidById(bidId);
-            if (bid == null || bid.getStatus() != BidStatus.ACCEPTED) {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("Invalid bid or bid not accepted");
-            }
-
-            if (!bid.getBuyer().getUserId().equals(userId)) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body("You can only pay for your own bids");
-            }
-
-            // Get order ID from bid and initiate payment
-            Long orderId = bid.getOrderId();
-            if (orderId == null) {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("No order associated with this bid");
-            }
-
-            // Create checkout session
-            String checkoutUrl = paymentService.createCheckoutSession(
-                    orderService.getOrderById(orderId));
+            // Use the BidPaymentService to handle payment
+            String checkoutUrl = bidPaymentService.createBidCheckoutSession(bidId, userId);
 
             Map<String, String> response = new HashMap<>();
             response.put("checkoutUrl", checkoutUrl);
@@ -374,6 +351,85 @@ public class BidController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error processing payment: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Rejects a single bid.
+     * Only the seller of the listing can reject a bid.
+     *
+     * @param bidId The ID of the bid to reject
+     * @param authHeader Authorization header with JWT token
+     * @return Response with status message
+     */
+    @PostMapping("/{bidId}/reject")
+    public ResponseEntity<?> rejectSingleBid(
+            @PathVariable Long bidId,
+            @RequestHeader("Authorization") String authHeader) {
+
+        try {
+            // Validate authorization
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body("Missing or invalid authorization token");
+            }
+
+            String token = authHeader.substring(7);
+            Long userId = jwtUtil.extractUserId(token);
+
+            // Use the existing update status functionality but force REJECTED status
+            Bid rejectedBid = bidService.updateBidStatus(
+                    bidId,
+                    userId,
+                    BidStatus.REJECTED
+            );
+
+            return ResponseEntity.ok(Map.of(
+                    "message", "Bid successfully rejected",
+                    "bid", rejectedBid
+            ));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error rejecting bid: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Accepts a single bid and automatically rejects all other bids for the same listing.
+     *
+     * @param bidId The ID of the bid to accept
+     * @param authHeader Authorization header with JWT token
+     * @return Response with status message
+     */
+    @PostMapping("/{bidId}/accept")
+    public ResponseEntity<?> acceptSingleBid(
+            @PathVariable Long bidId,
+            @RequestHeader("Authorization") String authHeader) {
+
+        try {
+            // Validate authorization
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body("Missing or invalid authorization token");
+            }
+
+            String token = authHeader.substring(7);
+            Long userId = jwtUtil.extractUserId(token);
+
+            // Use a new service method to handle the acceptance of a single bid
+            // and automatic rejection of others
+            Bid acceptedBid = bidService.acceptSingleBid(
+                    bidId,
+                    userId
+            );
+
+            return ResponseEntity.ok(Map.of(
+                    "message", "Bid successfully accepted. All other bids for this listing were rejected.",
+                    "bid", acceptedBid
+            ));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error accepting bid: " + e.getMessage());
         }
     }
 }

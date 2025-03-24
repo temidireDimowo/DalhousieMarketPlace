@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Repository interface for Bid entity operations.
@@ -81,4 +82,30 @@ public interface BidRepository extends JpaRepository<Bid, Long> {
      */
     @Query("SELECT b FROM Bid b WHERE b.listing.id = :listingId AND b.buyer.userId = :buyerId ORDER BY b.createdAt DESC")
     List<Bid> findLatestBidByListingIdAndBuyerId(@Param("listingId") Long listingId, @Param("buyerId") Long buyerId);
+
+    /**
+     * Finds a bid associated with a specific order.
+     *
+     * @param orderId The ID of the order
+     * @return The bid associated with the order, if any
+     */
+    Optional<Bid> findByOrderId(Long orderId);
+
+    /**
+     * Finds all accepted and paid bids for listings created by a seller.
+     *
+     * @param sellerId The ID of the seller
+     * @return List of accepted and paid bids for the seller's listings
+     */
+    @Query("SELECT b FROM Bid b WHERE b.listing.seller.userId = :sellerId AND b.status IN ('ACCEPTED', 'PAID')")
+    List<Bid> findAcceptedAndPaidBidsBySellerId(@Param("sellerId") Long sellerId);
+
+    /**
+     * Finds all bids for a list of listings (useful for getting all bids a seller has received).
+     *
+     * @param listingIds List of listing IDs
+     * @return List of bids for the specified listings
+     */
+    @Query("SELECT b FROM Bid b WHERE b.listing.id IN :listingIds")
+    List<Bid> findBySellerListings(@Param("listingIds") List<Long> listingIds);
 }

@@ -151,6 +151,121 @@ public class BidService {
     }
 
     /**
+     * Accepts a single bid and automatically rejects all other bids for the same listing.
+     * Also creates an order for the accepted bid.
+     *
+     * @param bidId The ID of the bid to accept
+     * @param sellerId The ID of the seller accepting the bid
+     * @return The accepted bid
+     * @throws RuntimeException if validation fails
+     */
+    @Transactional
+    public Bid acceptSingleBid(Long bidId, Long sellerId) {
+        // Find the bid
+        Bid bid = bidRepository.findById(bidId)
+                .orElseThrow(() -> new RuntimeException("Bid not found"));
+
+        // Verify that only the seller can accept bids
+        if (!bid.getListing().getSeller().getUserId().equals(sellerId)) {
+            throw new RuntimeException("Only the seller can accept bids");
+        }
+
+        // Verify the bid is in a state that can be accepted
+        if (bid.getStatus() != BidStatus.PENDING && bid.getStatus() != BidStatus.COUNTERED) {
+            throw new RuntimeException("Only pending or countered bids can be accepted");
+        }
+
+        // Get the listing ID to find other bids
+        Long listingId = bid.getListing().getId();
+
+        // Accept this bid and update its status
+        bid.setStatus(BidStatus.ACCEPTED);
+        Bid acceptedBid = bidRepository.save(bid);
+
+        // Get all other pending bids for this listing
+        List<Bid> otherPendingBids = bidRepository.findByListingIdAndStatus(listingId, BidStatus.PENDING);
+
+        // Get all other countered bids for this listing
+        List<Bid> otherCounteredBids = bidRepository.findByListingIdAndStatus(listingId, BidStatus.COUNTERED);
+
+        // Combine the lists
+        List<Bid> allOtherActiveBids = new ArrayList<>();
+        allOtherActiveBids.addAll(otherPendingBids);
+        allOtherActiveBids.addAll(otherCounteredBids);
+
+        // Remove the accepted bid from the list if it's somehow present
+        allOtherActiveBids.removeIf(b -> b.getId().equals(bidId));
+
+        // Reject all other bids
+        for (Bid otherBid : allOtherActiveBids) {
+            otherBid.setStatus(BidStatus.REJECTED);
+            bidRepository.save(otherBid);
+
+            // Notify each rejected bidder
+            notificationService.sendNotification(
+                    otherBid.getBuyer(),
+                    NotificationType.BID,
+                    "Your bid of $" + otherBid.getProposedPrice() + " for " +
+                            bid.getListing().getTitle() + " was not selected."
+            );
+
+            // Send real-time update via WebSocket for each rejected bid
+            messagingTemplate.convertAndSend("/topic/bids/" + listingId, otherBid);
+        }
+
+        // Update listing status to INACTIVE to prevent further bids
+        Listing listing = bid.getListing();
+        listing.setStatus(Listing.ListingStatus.INACTIVE);
+        listingRepository.save(listing);
+
+        // Create order for the accepted bid
+        Order order = new Order();
+        order.setUserId(bid.getBuyer().getUserId());
+        order.setTotalPrice(BigDecimal.valueOf(bid.getProposedPrice()));
+        order.setOrderStatus(OrderStatus.PENDING);
+        order.setOrderDate(LocalDateTime.now());
+        Order savedOrder = orderRepository.save(order);
+
+        // Create and save order item
+        OrderItem orderItem = new OrderItem();
+        orderItem.setOrder(savedOrder);
+        orderItem.setListing(listing);
+        orderItem.setQuantity(1);
+        orderItem.setPrice(BigDecimal.valueOf(bid.getProposedPrice()));
+        orderItemRepository.save(orderItem);
+
+        // Update the list of items in the order
+        List<OrderItem> items = new ArrayList<>();
+        items.add(orderItem);
+        savedOrder.setItems(items);
+        orderRepository.save(savedOrder);
+
+        // Store order ID in bid for reference
+        acceptedBid.setOrderId(savedOrder.getOrderId());
+        bidRepository.save(acceptedBid);
+
+        // Notify the buyer about winning bid
+        notificationService.sendNotification(
+                bid.getBuyer(),
+                NotificationType.BID,
+                "Your bid has been accepted for " +
+                        listing.getTitle() + ". Please proceed to payment."
+        );
+
+        // Notify the seller about accepting a bid
+        notificationService.sendNotification(
+                listing.getSeller(),
+                NotificationType.BID,
+                "You've accepted a bid of $" + bid.getProposedPrice() + " for your listing: " + listing.getTitle()
+        );
+
+        // Send real-time update via WebSocket for the accepted bid
+        messagingTemplate.convertAndSend("/topic/bids/" + listingId, acceptedBid);
+
+        return acceptedBid;
+    }
+
+    /**
      * Gets all bids for a specific listing.
      *
      * @param listingId The ID of the listing
@@ -287,8 +402,7 @@ public class BidService {
         for (int i = 1; i < pendingBids.size(); i++) {
             Bid otherBid = pendingBids.get(i);
             otherBid.setStatus(BidStatus.REJECTED);
-            bidRepository.save(otherBid);  // This is crucial - must save each rejected bid
-
+            bidRepository.save(otherBid);
             // Notify losing bidders
             notificationService.sendNotification(
                     otherBid.getBuyer(),
@@ -298,8 +412,7 @@ public class BidService {
             );
         }
 
-        // Mark listing as sold
-        listing.setStatus(Listing.ListingStatus.SOLD);
+        listing.setStatus(Listing.ListingStatus.INACTIVE);
         listingRepository.save(listing);
 
         // Create order automatically after bid acceptance
