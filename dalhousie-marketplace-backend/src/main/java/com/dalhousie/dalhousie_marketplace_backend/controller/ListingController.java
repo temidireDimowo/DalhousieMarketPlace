@@ -202,4 +202,10 @@ public class ListingController {
         public Boolean getIsPrimary() { return isPrimary; }
         public String getUrl() { return url; }
     }
+
+    @GetMapping("/biddable")
+    public ResponseEntity<List<Listing>> getBiddableListings() {
+        List<Listing> biddableListings = listingService.getBiddableListings();
+        return ResponseEntity.ok(biddableListings);
+    }
 }

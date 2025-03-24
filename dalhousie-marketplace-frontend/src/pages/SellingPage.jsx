@@ -23,7 +23,7 @@ const Items = () => {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
-  const [categories, setCategories] = useState([]);
+  const [setCategories] = useState([]);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -38,7 +38,7 @@ const Items = () => {
       setCategories(response.data.categories || response.data || []); // Ensure it's an array
     })
     .catch(error => console.error("Error fetching categories:", error));
-  }, [navigate]);
+  }, [navigate, setCategories]);
 
   useEffect(() => {
     const appContainer = document.querySelector(".items-app-container");
@@ -205,7 +205,7 @@ const Items = () => {
 
               <div className="items-form-group">
                 <label>Category</label>
-                {/* <select 
+                <select 
                   name="categoryId" 
                   value={formData.categoryId} 
                   onChange={handleChange}
@@ -221,23 +221,8 @@ const Items = () => {
                   <option value="8">Automotive</option>
                   <option value="9">Real Estate</option>
                   <option value="10">Others</option>
-                </select> */}
-
-                <select
-                  name="categoryId"
-                  value={formData.categoryId}
-                  onChange={handleChange}
-                >
-                  <option value="" disabled>
-                    Select a Category
-                  </option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
                 </select>
-                {errors.categoryId && (
+               {errors.categoryId && (
                   <p className="items-validation-error">{errors.categoryId}</p>
                 )}
               </div>

@@ -20,6 +20,8 @@ import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentCancelled from "./pages/PaymentCancelled";
 import { DarkModeProvider } from "./pages/DarkModeContext";
 import NotificationSettings from "./pages/NotificationSettings";
+import Bids from "./pages/Bids";
+
 
 
 function App() {
@@ -47,6 +49,7 @@ function App() {
         <Route path="/orders" element={<Orders />} />
         <Route path="/payment/success" element={<PaymentSuccess />} />
         <Route path="/payment/cancel" element={<PaymentCancelled />} />
+        <Route path="/bids" element={<Bids/>} />
         </Route>
       </Routes>
     </Router>
