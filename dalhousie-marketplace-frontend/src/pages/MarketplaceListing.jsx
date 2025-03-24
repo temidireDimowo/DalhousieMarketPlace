@@ -14,7 +14,6 @@ import {
   Share,
 } from "lucide-react";
 import "../css/MarketplaceListing.css";
-import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
 import ChatBox from "./ChatBox.jsx";
 import SellerConversations from "./SellerConversations";
