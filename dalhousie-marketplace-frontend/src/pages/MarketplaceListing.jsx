@@ -434,9 +434,21 @@ const MarketplaceListing = () => {
           </div>
 
           <div className="product-details">
-            <p className="condition">
-              <span className="label">Condition:</span>
-              <span className="value">{listing.condition || "Not specified"}</span>
+            <p className="category">
+            <span className="label">Category:</span>
+              <span className="value">{listing.categoryName || "Not specified"}</span>
+            </p>
+            <p className="quantity">
+              <span className="label">Quantity:</span>
+              <span className="value">{listing.quantity || "Not specified"}</span>
+            </p>
+            <p className="purchase-date">
+              <span className="label">Purchased On:</span>
+              <span className="value">
+              {listing.purchaseDate
+                ? new Date(listing.purchaseDate).toLocaleDateString()
+                : "Not specified"}
+              </span>
             </p>
             <div className="description">
               <h2>Description</h2>

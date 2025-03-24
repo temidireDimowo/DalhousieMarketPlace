@@ -1,6 +1,7 @@
 
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
+import com.dalhousie.dalhousie_marketplace_backend.DTO.ListingDTO;
 import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.CategoryRepository;
@@ -70,6 +71,7 @@ public class ListingService {
         }
     
         // Associate seller with listing
+        listing.setPurchaseDate(listing.getPurchaseDate());
         listing.setSeller(seller);
         Listing savedListing = listingRepository.save(listing);
         notifyUsersAboutNewListing(savedListing, seller);
@@ -101,16 +103,30 @@ public class ListingService {
         }
     }
     @Transactional(readOnly = true)
-    public Listing getListingById(Long id) {
-        Listing listing = listingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Listing not found with id: " + id));
+    public ListingDTO getListingById(Long id) {
+    Listing listing = listingRepository.findById(id)
+        .orElseThrow(() -> new RuntimeException("Listing not found"));
 
-        // Increment view count
-        listing.setViews(listing.getViews() + 1);
-        listingRepository.save(listing);
+    listing.setViews(listing.getViews() + 1);
+    listingRepository.save(listing);
 
-        return listing;
+    Category category = categoryRepository.findById(listing.getCategoryId()).orElse(null);
+
+    ListingDTO dto = new ListingDTO();
+        dto.setId(listing.getId());
+        dto.setTitle(listing.getTitle());
+        dto.setDescription(listing.getDescription());
+        dto.setPrice(listing.getPrice());
+        dto.setQuantity(listing.getQuantity());
+        dto.setPurchaseDate(listing.getPurchaseDate());
+        dto.setCreatedAt(listing.getCreatedAt());
+        dto.setCategoryId(listing.getCategoryId());
+        dto.setCategoryName(category != null ? category.getName() : "Not specified");
+
+    // Optional: set seller name/email only if needed
+    return dto;
     }
+
 
     @Transactional
     public void updateListingRatingStats(Long listingId, Double averageRating, Integer reviewCount) {
