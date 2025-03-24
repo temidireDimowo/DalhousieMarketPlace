@@ -4,78 +4,12 @@ import {
   Heart,
   ChevronDown,
   DollarSign,
-  Gavel
 } from "lucide-react";
 import "../css/BuyingPage.css";
 import { BASE_URL } from "../constant_url";
 import PriceFilter from "../component/PriceFilter";
 import axios from "axios";
 
-// CategoryDropdown component definition
-const CategoryDropdown = ({
-  categories,
-  selectedCategory,
-  onSelectCategory,
-}) => {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <div className="category-dropdown">
-      <button className="dropdown-button" onClick={() => setIsOpen(!isOpen)}>
-        {selectedCategory || "All Categories"}
-        <ChevronDown className="dropdown-icon" />
-      </button>
-      {isOpen && (
-        <div className="dropdown-content">
-          {categories.map((category) => (
-            <button
-              key={category}
-              onClick={() => {
-                onSelectCategory(category);
-                setIsOpen(false);
-              }}
-              className="dropdown-item"
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
-// Pagination component definition
-const Pagination = ({ currentPage, totalPages, onPageChange }) => (
-  <div className="pagination">
-    {[...Array(totalPages)].map((_, index) => (
-      <button
-        key={index}
-        onClick={() => onPageChange(index + 1)}
-        className={`page-button ${currentPage === index + 1 ? "active" : ""}`}
-      >
-        {index + 1}
-      </button>
-    ))}
-  </div>
-);
-
-// Add a new BidFilter component
-const BidFilter = ({ onBidFilterChange, biddableOnly }) => {
-  return (
-    <div className="bid-filter">
-      <button 
-        onClick={() => onBidFilterChange(!biddableOnly)}
-        className={`bid-filter-button ${biddableOnly ? 'active' : ''}`}
-      >
-        <Gavel className="icon" />
-        <span>{biddableOnly ? 'All Items' : 'Biddable Only'}</span>
-      </button>
-    </div>
-  );
-};
-
-// ProductCard component definition
 const ProductCard = ({ product, onToggleWishlist }) => {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [imageUrl, setImageUrl] = useState(null);
@@ -232,12 +166,6 @@ const ProductCard = ({ product, onToggleWishlist }) => {
 
   const handleAddToCart = async () => {
     if (isAddingToCart) return;
-    
-    // If product is biddable, navigate to listing page
-    if (product.biddingAllowed) {
-      navigate(`/listing/${product.id}`);
-      return;
-    }
 
     try {
       setIsAddingToCart(true);
@@ -285,19 +213,12 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   };
 
   return (
-    <div className="product-card-buying" onClick={handleCardClick}>
+    <div className="product-card" onClick={handleCardClick}>
       <button onClick={handleWishlist} className="wishlist-button">
         <Heart
           className={`heart-icon ${isWishlisted ? "wishlist-active" : ""}`}
         />
       </button>
-
-      {product.biddingAllowed && (
-        <div className="biddable-badge">
-          <Gavel className="gavel-icon" />
-          Biddable
-        </div>
-      )}
 
       <div className="product-image-container">
         <img
@@ -315,27 +236,13 @@ const ProductCard = ({ product, onToggleWishlist }) => {
           {product.description}
         </p>
         <div className="product-price-row">
-          {product.biddingAllowed ? (
-            <span className="product-price">From ${product.startingBid}</span>
-          ) : (
-            <span className="product-price">${product.price}</span>
-          )}
-          
+          <span className="product-price">${product.price}</span>
           <button
             className={`cart-button ${isAddingToCart ? "disabled" : ""}`}
             onClick={handleAddToCart}
             disabled={isAddingToCart}
           >
-            {product.biddingAllowed ? (
-              <>
-                <Gavel className="w-4 h-4" />
-                Bid Now
-              </>
-            ) : (
-              <>
-                {isAddingToCart ? "Adding..." : "Add to Cart"}
-              </>
-            )}
+            {isAddingToCart ? "Adding..." : "Add to Cart"}
           </button>
         </div>
       </div>
@@ -343,14 +250,60 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   );
 };
 
-// ProductGrid component
+const CategoryDropdown = ({
+  categories,
+  selectedCategory,
+  onSelectCategory,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div className="category-dropdown">
+      <button className="dropdown-button" onClick={() => setIsOpen(!isOpen)}>
+        {selectedCategory || "All Categories"}
+        <ChevronDown className="dropdown-icon" />
+      </button>
+      {isOpen && (
+        <div className="dropdown-content">
+          {categories.map((category) => (
+            <button
+              key={category}
+              onClick={() => {
+                onSelectCategory(category);
+                setIsOpen(false);
+              }}
+              className="dropdown-item"
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const Pagination = ({ currentPage, totalPages, onPageChange }) => (
+  <div className="pagination">
+    {[...Array(totalPages)].map((_, index) => (
+      <button
+        key={index}
+        onClick={() => onPageChange(index + 1)}
+        className={`page-button ${currentPage === index + 1 ? "active" : ""}`}
+      >
+        {index + 1}
+      </button>
+    ))}
+  </div>
+);
+
 const ProductGrid = ({ searchQuery }) => {
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [
+    selectedCategory, setSelectedCategory] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [priceRange, setPriceRange] = useState({ min: 0, max: Infinity });
-  const [biddableOnly, setBiddableOnly] = useState(false); // New state for bid filter
   const navigate = useNavigate();
   const itemsPerPage = 10;
   const [categories, setCategories] = useState([]);
@@ -364,16 +317,10 @@ const ProductGrid = ({ searchQuery }) => {
           return;
         }
 
-        // Use different endpoint if biddable only is selected
-        const endpoint = biddableOnly 
-          ? `${BASE_URL}/api/listings/biddable` 
-          : `${BASE_URL}/api/listings`;
-          
         const searchParam = searchQuery
           ? `?keyword=${encodeURIComponent(searchQuery)}`
           : "";
-          
-        const response = await fetch(`${endpoint}${searchParam}`, {
+        const response = await fetch(`${BASE_URL}/api/listings${searchParam}`, {
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
@@ -401,8 +348,7 @@ const ProductGrid = ({ searchQuery }) => {
     };
 
     fetchProducts();
-  }, [navigate, searchQuery, biddableOnly]); // Added biddableOnly to dependencies
-
+  }, [navigate, searchQuery]);
   // Fetching categories
   useEffect(() => {
     const fetchCategories = async () => {
@@ -427,16 +373,19 @@ const ProductGrid = ({ searchQuery }) => {
 
     fetchCategories();
   }, []);
-
-  const handlePriceChange = (newPriceRange) => {
-    setPriceRange(newPriceRange);
-    setCurrentPage(1); // Reset to first page when filter changes
-  };
-
-  const handleBidFilterChange = (newValue) => {
-    setBiddableOnly(newValue);
-    setCurrentPage(1); // Reset to first page when filter changes
-  };
+  // const categories = [
+  //   "All",
+  //   "Electronics",
+  //   "Furniture",
+  //   "Clothing",
+  //   "Books",
+  //   "Sports",
+  //   "Toys",
+  //   "Health & Beauty",
+  //   "Automotive",
+  //   "Real Estate",
+  //   "Others",
+  // ];
 
   const filteredProducts = products.filter((product) => {
     const categoryMatch =
@@ -452,6 +401,11 @@ const ProductGrid = ({ searchQuery }) => {
 
     return categoryMatch && searchMatch && priceMatch;
   });
+
+  const handlePriceChange = (newPriceRange) => {
+    setPriceRange(newPriceRange);
+    setCurrentPage(1); // Reset to first page when filter changes
+  };
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const currentProducts = filteredProducts.slice(
@@ -478,17 +432,14 @@ const ProductGrid = ({ searchQuery }) => {
           padding: "0 20px",
         }}
       >
-        <div className="filter-container">
+        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
           <CategoryDropdown
             categories={categories}
             selectedCategory={selectedCategory}
             onSelectCategory={setSelectedCategory}
           />
+          <div style={{ width: "12px" }}></div>
           <PriceFilter onPriceChange={handlePriceChange} />
-          <BidFilter 
-            onBidFilterChange={handleBidFilterChange}
-            biddableOnly={biddableOnly}
-          />
         </div>
         <div className="best-deals">
           <DollarSign className="dollar-icon" />
@@ -526,6 +477,7 @@ const ProductGrid = ({ searchQuery }) => {
 const BuyingPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  // const [isDarkMode, setIsDarkMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState(
     new URLSearchParams(location.search).get("keyword") || ""
   );
@@ -536,6 +488,11 @@ const BuyingPage = () => {
       navigate("/login");
       return;
     }
+
+    // const prefersDark = window.matchMedia(
+    //   "(prefers-color-scheme: dark)"
+    // ).matches;
+    // setIsDarkMode(prefersDark);
   }, [navigate]);
 
   useEffect(() => {

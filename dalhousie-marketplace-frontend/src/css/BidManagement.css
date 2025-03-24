@@ -1,696 +1,366 @@
-/* BidManagement.css - Unique class names with dalmp- prefix to avoid conflicts */
+/* BidManagement.css */
 
-/* Base Container */
-.dalmp-bid-management {
+.bid-management {
+    background-color: white;
+    border-radius: 8px;
     padding: 24px;
-    max-width: 900px;
-    margin: 0 auto;
-    font-family: Arial, sans-serif;
-  }
-  
-  .dalmp-bid-management.dalmp-dark {
-    color: white;
-  }
-  
-  /* Header Section */
-  .dalmp-bid-management-header {
-    margin-bottom: 24px;
-  }
-  
-  .dalmp-back-button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: none;
-    border: none;
-    padding: 8px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background-color 0.2s;
-    margin-bottom: 16px;
-    color: #4b5563;
-  }
-  
-  .dalmp-back-button:hover {
-    background-color: #f3f4f6;
-  }
-  
-  .dalmp-dark .dalmp-back-button {
-    color: #9ca3af;
-  }
-  
-  .dalmp-dark .dalmp-back-button:hover {
-    background-color: #374151;
-  }
-  
-  .dalmp-bid-management-title {
-    font-size: 24px;
-    font-weight: 600;
-    margin-bottom: 16px;
-    color: #111827;
-  }
-  
-  .dalmp-dark .dalmp-bid-management-title {
-    color: white;
-  }
-  
-  .dalmp-listing-info {
-    background-color: #f9fafb;
-    border-radius: 8px;
-    padding: 16px;
-    margin-bottom: 24px;
-  }
-  
-  .dalmp-dark .dalmp-listing-info {
-    background-color: #1f2937;
-  }
-  
-  .dalmp-listing-info h2 {
-    font-size: 18px;
-    margin: 0 0 12px 0;
-    color: #111827;
-  }
-  
-  .dalmp-dark .dalmp-listing-info h2 {
-    color: white;
-  }
-  
-  .dalmp-listing-details {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-  
-  .dalmp-listing-price,
-  .dalmp-listing-categories {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #4b5563;
-  }
-  
-  .dalmp-dark .dalmp-listing-price,
-  .dalmp-dark .dalmp-listing-categories {
-    color: #9ca3af;
-  }
-  
-  /* Filters Section */
-  .dalmp-bid-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 20px;
-  }
-  
-  .dalmp-filter-button {
-    padding: 8px 16px;
+    margin-top: 28px;
     border: 1px solid #e5e7eb;
-    border-radius: 6px;
-    background-color: white;
-    cursor: pointer;
-    font-size: 14px;
-    color: #4b5563;
-    transition: all 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
   }
   
-  .dalmp-filter-button:hover {
-    background-color: #f9fafb;
-  }
-  
-  .dalmp-filter-button.dalmp-active {
-    background-color: #fbbf24;
-    border-color: #f59e0b;
-    color: #111827;
-    font-weight: 500;
-  }
-  
-  .dalmp-dark .dalmp-filter-button {
+  .dark .bid-management {
     background-color: #1f2937;
     border-color: #374151;
-    color: #9ca3af;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   }
   
-  .dalmp-dark .dalmp-filter-button:hover {
-    background-color: #374151;
-  }
-  
-  .dalmp-dark .dalmp-filter-button.dalmp-active {
-    background-color: #d97706;
-    border-color: #b45309;
-    color: white;
-  }
-  
-  /* Seller Actions */
-  .dalmp-seller-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-bottom: 20px;
-  }
-  
-  .dalmp-finalize-button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    border-radius: 6px;
-    background-color: #10b981;
-    color: white;
-    font-weight: 500;
-    border: none;
-    cursor: pointer;
-    transition: background-color 0.2s;
-  }
-  
-  .dalmp-finalize-button:hover {
-    background-color: #059669;
-  }
-  
-  .dalmp-finalize-button:disabled {
-    background-color: #d1d5db;
-    cursor: not-allowed;
-  }
-  
-  .dalmp-dark .dalmp-finalize-button:disabled {
-    background-color: #4b5563;
-    color: #9ca3af;
-  }
-  
-  .dalmp-refresh-button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    border-radius: 6px;
-    border: 1px solid #e5e7eb;
-    background-color: white;
-    color: #4b5563;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  
-  .dalmp-refresh-button:hover {
-    background-color: #f9fafb;
-  }
-  
-  .dalmp-dark .dalmp-refresh-button {
-    background-color: #1f2937;
-    border-color: #374151;
-    color: #9ca3af;
-  }
-  
-  .dalmp-dark .dalmp-refresh-button:hover {
-    background-color: #374151;
-  }
-  
-  /* Bids Container */
-  .dalmp-bids-container {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  
-  /* Individual Bid Item */
-  .dalmp-bid-item {
-    background-color: white;
-    border-radius: 8px;
-    border: 1px solid #e5e7eb;
-    padding: 16px;
-    transition: transform 0.2s, box-shadow 0.2s;
-  }
-  
-  .dalmp-bid-item:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-  }
-  
-  .dalmp-dark .dalmp-bid-item {
-    background-color: #1f2937;
-    border-color: #374151;
-  }
-  
-  .dalmp-dark .dalmp-bid-item:hover {
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-  }
-  
-  .dalmp-bid-header {
+  /* Header section */
+  .bid-management-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 12px;
-  }
-  
-  .dalmp-bid-info {
-    display: flex;
-    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
     gap: 16px;
   }
   
-  .dalmp-bid-user {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  
-  .dalmp-bid-username {
+  .bid-management h3 {
+    font-size: 20px;
     font-weight: 600;
+    margin: 0;
     color: #111827;
   }
   
-  .dalmp-dark .dalmp-bid-username {
-    color: white;
+  .dark .bid-management h3 {
+    color: #f9fafb;
   }
   
-  .dalmp-bid-you-tag {
-    font-size: 12px;
-    background-color: #eff6ff;
-    color: #3b82f6;
-    padding: 2px 6px;
-    border-radius: 10px;
-  }
-  
-  .dalmp-dark .dalmp-bid-you-tag {
-    background-color: #1e3a8a;
-    color: #93c5fd;
-  }
-  
-  .dalmp-bid-amount {
+  .bid-management-actions {
     display: flex;
+    gap: 16px;
     align-items: center;
-    gap: 4px;
-    font-weight: 600;
-    color: #fbbf24;
-    font-size: 18px;
-  }
-  
-  /* Bid Status Badge */
-  .dalmp-bid-status-badge {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
-    border-radius: 16px;
-    font-size: 12px;
-    font-weight: 500;
-  }
-  
-  .dalmp-bid-status-pending {
-    background-color: #fffbeb;
-    color: #d97706;
-  }
-  
-  .dalmp-dark .dalmp-bid-status-pending {
-    background-color: rgba(217, 119, 6, 0.2);
-    color: #fbbf24;
-  }
-  
-  .dalmp-bid-status-accepted {
-    background-color: #ecfdf5;
-    color: #059669;
-  }
-  
-  .dalmp-dark .dalmp-bid-status-accepted {
-    background-color: rgba(5, 150, 105, 0.2);
-    color: #10b981;
-  }
-  
-  .dalmp-bid-status-rejected {
-    background-color: #fef2f2;
-    color: #dc2626;
-  }
-  
-  .dalmp-dark .dalmp-bid-status-rejected {
-    background-color: rgba(220, 38, 38, 0.2);
-    color: #ef4444;
-  }
-  
-  .dalmp-bid-status-countered {
-    background-color: #eff6ff;
-    color: #3b82f6;
-  }
-  
-  .dalmp-dark .dalmp-bid-status-countered {
-    background-color: rgba(59, 130, 246, 0.2);
-    color: #60a5fa;
-  }
-  
-  .dalmp-bid-status-withdrawn {
-    background-color: #f3f4f6;
-    color: #6b7280;
-  }
-  
-  .dalmp-dark .dalmp-bid-status-withdrawn {
-    background-color: rgba(107, 114, 128, 0.2);
-    color: #9ca3af;
-  }
-  
-  .dalmp-bid-status-expired {
-    background-color: #fef3c7;
-    color: #92400e;
-  }
-  
-  .dalmp-dark .dalmp-bid-status-expired {
-    background-color: rgba(146, 64, 14, 0.2);
-    color: #fbbf24;
-  }
-  
-  .dalmp-bid-status-winner {
-    background-color: #dcfce7;
-    color: #047857;
-  }
-  
-  .dalmp-dark .dalmp-bid-status-winner {
-    background-color: rgba(4, 120, 87, 0.3);
-    color: #34d399;
-  }
-  
-  /* Bid Details Section */
-  .dalmp-bid-details {
-    margin-bottom: 16px;
-  }
-  
-  .dalmp-bid-timestamp {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #6b7280;
-    font-size: 12px;
-    margin-bottom: 8px;
-  }
-  
-  .dalmp-dark .dalmp-bid-timestamp {
-    color: #9ca3af;
-  }
-  
-  .dalmp-bid-message {
-    font-style: italic;
-    color: #6b7280;
-    background-color: #f9fafb;
-    border-radius: 6px;
-    padding: 10px;
-    margin-top: 8px;
-  }
-  
-  .dalmp-dark .dalmp-bid-message {
-    color: #9ca3af;
-    background-color: #374151;
-  }
-  
-  /* Bid Actions Section */
-  .dalmp-bid-actions {
-    display: flex;
     flex-wrap: wrap;
-    gap: 8px;
   }
   
-  .dalmp-bid-action-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 500;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  
-  .dalmp-bid-action-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  
-  .dalmp-bid-action-btn.dalmp-accept {
-    background-color: #ecfdf5;
-    color: #059669;
-  }
-  
-  .dalmp-bid-action-btn.dalmp-accept:hover:not(:disabled) {
-    background-color: #d1fae5;
-  }
-  
-  .dalmp-dark .dalmp-bid-action-btn.dalmp-accept {
-    background-color: rgba(5, 150, 105, 0.2);
-    color: #10b981;
-  }
-  
-  .dalmp-dark .dalmp-bid-action-btn.dalmp-accept:hover:not(:disabled) {
-    background-color: rgba(5, 150, 105, 0.3);
-  }
-  
-  .dalmp-bid-action-btn.dalmp-reject {
-    background-color: #fef2f2;
-    color: #dc2626;
-  }
-  
-  .dalmp-bid-action-btn.dalmp-reject:hover:not(:disabled) {
-    background-color: #fee2e2;
-  }
-  
-  .dalmp-dark .dalmp-bid-action-btn.dalmp-reject {
-    background-color: rgba(220, 38, 38, 0.2);
-    color: #ef4444;
-  }
-  
-  .dalmp-dark .dalmp-bid-action-btn.dalmp-reject:hover:not(:disabled) {
-    background-color: rgba(220, 38, 38, 0.3);
-  }
-  
-  .dalmp-bid-action-btn.dalmp-counter {
-    background-color: #eff6ff;
-    color: #3b82f6;
-  }
-  
-  .dalmp-bid-action-btn.dalmp-counter:hover:not(:disabled) {
-    background-color: #dbeafe;
-  }
-  
-  .dalmp-dark .dalmp-bid-action-btn.dalmp-counter {
-    background-color: rgba(59, 130, 246, 0.2);
-    color: #60a5fa;
-  }
-  
-  .dalmp-dark .dalmp-bid-action-btn.dalmp-counter:hover:not(:disabled) {
-    background-color: rgba(59, 130, 246, 0.3);
-  }
-  
-  .dalmp-bid-action-btn.dalmp-withdraw {
-    background-color: #f3f4f6;
-    color: #6b7280;
-  }
-  
-  .dalmp-bid-action-btn.dalmp-withdraw:hover:not(:disabled) {
-    background-color: #e5e7eb;
-  }
-  
-  .dalmp-dark .dalmp-bid-action-btn.dalmp-withdraw {
-    background-color: rgba(107, 114, 128, 0.2);
-    color: #9ca3af;
-  }
-  
-  .dalmp-dark .dalmp-bid-action-btn.dalmp-withdraw:hover:not(:disabled) {
-    background-color: rgba(107, 114, 128, 0.3);
-  }
-  
-  .dalmp-bid-action-btn.dalmp-pay {
+  /* Finalize button */
+  .finalize-bidding-button {
+    padding: 10px 16px;
     background-color: #fbbf24;
     color: #111827;
-  }
-  
-  .dalmp-bid-action-btn.dalmp-pay:hover:not(:disabled) {
-    background-color: #f59e0b;
-  }
-  
-  .dalmp-dark .dalmp-bid-action-btn.dalmp-pay {
-    background-color: #f59e0b;
-    color: #111827;
-  }
-  
-  .dalmp-dark .dalmp-bid-action-btn.dalmp-pay:hover:not(:disabled) {
-    background-color: #d97706;
-  }
-  
-  /* Counter Offer Form */
-  .dalmp-counter-offer-form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-    width: 100%;
-  }
-  
-  .dalmp-counter-offer-form input {
-    flex: 1;
-    min-width: 150px;
-    padding: 8px 12px;
-    border: 1px solid #e5e7eb;
+    border: none;
     border-radius: 6px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+  }
+  
+  .finalize-bidding-button:hover {
+    background-color: #f59e0b;
+    transform: translateY(-1px);
+  }
+  
+  .finalize-bidding-button:disabled {
+    background-color: #d1d5db;
+    color: #6b7280;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  .dark .finalize-bidding-button:disabled {
+    background-color: #4b5563;
+    color: #9ca3af;
+  }
+  
+  /* Filter controls */
+  .bid-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .bid-filter label {
+    font-size: 14px;
+    color: #4b5563;
+  }
+  
+  .dark .bid-filter label {
+    color: #d1d5db;
+  }
+  
+  .bid-filter select {
+    padding: 8px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background-color: white;
+    color: #111827;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  
+  .dark .bid-filter select {
+    background-color: #374151;
+    border-color: #4b5563;
+    color: #f9fafb;
+  }
+  
+  /* Table styles */
+  .bids-table-container {
+    overflow-x: auto;
+    margin-bottom: 16px;
+  }
+  
+  .bids-table {
+    width: 100%;
+    border-collapse: collapse;
     font-size: 14px;
   }
   
-  .dalmp-dark .dalmp-counter-offer-form input {
-    background-color: #374151;
-    border-color: #4b5563;
-    color: white;
+  .bids-table th,
+  .bids-table td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid #e5e7eb;
   }
   
-  .dalmp-counter-offer-btn {
-    padding: 8px 16px;
-    background-color: #3b82f6;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.2s;
+  .dark .bids-table th,
+  .dark .bids-table td {
+    border-bottom-color: #374151;
   }
   
-  .dalmp-counter-offer-btn:hover:not(:disabled) {
-    background-color: #2563eb;
-  }
-  
-  .dalmp-counter-offer-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  
-  .dalmp-counter-offer-cancel {
-    padding: 8px 16px;
-    background-color: #f3f4f6;
+  .bids-table th {
+    font-weight: 600;
     color: #6b7280;
-    border: 1px solid #e5e7eb;
-    border-radius: 6px;
-    font-weight: 500;
+    background-color: #f9fafb;
+  }
+  
+  .dark .bids-table th {
+    color: #d1d5db;
+    background-color: #111827;
+  }
+  
+  .bids-table tbody tr:hover {
+    background-color: #f3f4f6;
+  }
+  
+  .dark .bids-table tbody tr:hover {
+    background-color: #242b36;
+  }
+  
+  /* Make columns sortable */
+  .sortable {
     cursor: pointer;
-    transition: all 0.2s;
+    position: relative;
+    user-select: none;
+    white-space: nowrap;
   }
   
-  .dalmp-counter-offer-cancel:hover:not(:disabled) {
-    background-color: #e5e7eb;
+  .sortable:hover {
+    background-color: #f3f4f6;
   }
   
-  .dalmp-counter-offer-cancel:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  .dark .sortable:hover {
+    background-color: #242b36;
   }
   
-  .dalmp-dark .dalmp-counter-offer-cancel {
-    background-color: #374151;
-    border-color: #4b5563;
-    color: #9ca3af;
+  /* Status styling */
+  .status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
   }
   
-  .dalmp-dark .dalmp-counter-offer-cancel:hover:not(:disabled) {
-    background-color: #4b5563;
+  .status-column {
+    min-width: 120px;
   }
   
-  /* No Bids Message */
-  .dalmp-no-bids {
-    text-align: center;
+  .status-pending {
+    background-color: #fef3c7;
+    color: #b45309;
+  }
+  
+  .status-accepted {
+    background-color: #d1fae5;
+    color: #065f46;
+  }
+  
+  .status-rejected {
+    background-color: #fee2e2;
+    color: #b91c1c;
+  }
+  
+  .dark .status-pending {
+    background-color: rgba(251, 191, 36, 0.2);
+    color: #fbbf24;
+  }
+  
+  .dark .status-accepted {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: #10b981;
+  }
+  
+  .dark .status-rejected {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+  }
+  
+  /* Inline action buttons */
+  .inline-actions {
+    display: flex;
+    gap: 4px;
+    margin-left: 8px;
+  }
+  
+  /* Table row styling based on status */
+  tr.status-accepted {
+    background-color: rgba(209, 250, 229, 0.2);
+  }
+  
+  tr.status-rejected {
+    background-color: rgba(254, 226, 226, 0.1);
+  }
+  
+  .dark tr.status-accepted {
+    background-color: rgba(16, 185, 129, 0.05);
+  }
+  
+  .dark tr.status-rejected {
+    background-color: rgba(239, 68, 68, 0.05);
+  }
+  
+  /* Cell-specific styling */
+  .price-cell {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  
+  .terms-cell {
+    max-width: 250px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  /* Action buttons */
+  .accept-bid-button,
+  .reject-bid-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  
+  .accept-bid-button {
+    background-color: #d1fae5;
+    color: #065f46;
+  }
+  
+  .accept-bid-button:hover {
+    background-color: #a7f3d0;
+  }
+  
+  .reject-bid-button {
+    background-color: #fee2e2;
+    color: #b91c1c;
+  }
+  
+  .reject-bid-button:hover {
+    background-color: #fecaca;
+  }
+  
+  .dark .accept-bid-button {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: #10b981;
+  }
+  
+  .dark .accept-bid-button:hover {
+    background-color: rgba(16, 185, 129, 0.3);
+  }
+  
+  .dark .reject-bid-button {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+  }
+  
+  .dark .reject-bid-button:hover {
+    background-color: rgba(239, 68, 68, 0.3);
+  }
+  
+  /* No bids message */
+  .no-bids-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     padding: 40px 20px;
+    text-align: center;
+    color: #6b7280;
     background-color: #f9fafb;
     border-radius: 8px;
+    border: 1px dashed #d1d5db;
+  }
+  
+  .dark .no-bids-message {
+    color: #9ca3af;
+    background-color: #111827;
+    border-color: #374151;
+  }
+  
+  .no-bids-message p {
+    margin-top: 12px;
+  }
+  
+  /* Loading and error states */
+  .bid-management-loading,
+  .bid-management-error {
+    padding: 20px;
+    text-align: center;
     color: #6b7280;
   }
   
-  .dalmp-dark .dalmp-no-bids {
-    background-color: #1f2937;
+  .dark .bid-management-loading,
+  .dark .bid-management-error {
     color: #9ca3af;
   }
   
-  .dalmp-no-bids p {
-    margin: 0 0 8px 0;
+  .bid-management-error {
+    color: #ef4444;
   }
   
-  .dalmp-no-bids p:last-child {
-    margin-bottom: 0;
+  .dark .bid-management-error {
+    color: #f87171;
   }
   
-  /* Loading State */
-  .dalmp-bid-management-loading {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 60px;
-    text-align: center;
-  }
-  
-  .dalmp-loading-spinner {
-    border: 4px solid #f3f4f6;
-    border-top: 4px solid #fbbf24;
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    animation: dalmp-spin 1s linear infinite;
-    margin-bottom: 16px;
-  }
-  
-  @keyframes dalmp-spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
-  
-  /* Error State */
-  .dalmp-bid-management-error {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 60px;
-    text-align: center;
-    color: #dc2626;
-  }
-  
-  .dalmp-bid-management-error svg {
-    margin-bottom: 16px;
-  }
-  
-  .dalmp-bid-management-error p {
-    margin-bottom: 24px;
-    font-size: 16px;
-  }
-  
-  /* Responsive Adjustments */
+  /* Responsive adjustments */
   @media (max-width: 768px) {
-    .dalmp-bid-management {
-      padding: 16px;
-    }
-    
-    .dalmp-bid-info {
+    .bid-management-header {
       flex-direction: column;
       align-items: flex-start;
-      gap: 8px;
     }
-    
-    .dalmp-bid-header {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    
-    .dalmp-bid-filters {
-      overflow-x: auto;
-      padding-bottom: 8px;
-      display: flex;
-      flex-wrap: nowrap;
-      white-space: nowrap;
-    }
-    
-    .dalmp-filter-button {
-      flex-shrink: 0;
-    }
-  }
   
-  @media (max-width: 480px) {
-    .dalmp-seller-actions {
-      flex-direction: column;
+    .bid-management-actions {
       width: 100%;
+      justify-content: space-between;
     }
     
-    .dalmp-finalize-button,
-    .dalmp-refresh-button {
-      width: 100%;
+    .bids-table th,
+    .bids-table td {
+      padding: 8px 10px;
+    }
+    
+    .terms-cell {
+      max-width: 100px;
     }
   }

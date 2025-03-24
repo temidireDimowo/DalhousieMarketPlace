@@ -1,592 +1,390 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { 
-  ArrowLeft, 
-  AlertCircle, 
-  CheckCircle, 
-  XCircle, 
-  Clock, 
-  DollarSign,
-  Tag,
-  CornerDownRight,
-  RefreshCw
-} from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { Check, X, AlertCircle, ArrowUp, ArrowDown } from "lucide-react";
 import { BASE_URL } from "../constant_url";
 import "../css/BidManagement.css";
-import { useDarkMode } from "../pages/DarkModeContext";
 
-const BidStatusBadge = ({ status }) => {
-  const getBadgeStyle = () => {
-    switch (status) {
-      case "PENDING":
-        return "dalmp-bid-status-pending";
-      case "ACCEPTED":
-        return "dalmp-bid-status-accepted";
-      case "REJECTED":
-        return "dalmp-bid-status-rejected";
-      case "COUNTERED":
-        return "dalmp-bid-status-countered";
-      case "WITHDRAWN":
-        return "dalmp-bid-status-withdrawn";
-      case "EXPIRED":
-        return "dalmp-bid-status-expired";
-      case "WINNER":
-        return "dalmp-bid-status-winner";
-      default:
-        return "dalmp-bid-status-pending";
-    }
-  };
-
-  const getStatusIcon = () => {
-    switch (status) {
-      case "PENDING":
-        return <Clock size={16} />;
-      case "ACCEPTED":
-        return <CheckCircle size={16} />;
-      case "REJECTED":
-        return <XCircle size={16} />;
-      case "COUNTERED":
-        return <CornerDownRight size={16} />;
-      case "WITHDRAWN":
-        return <XCircle size={16} />;
-      case "EXPIRED":
-        return <AlertCircle size={16} />;
-      case "WINNER":
-        return <CheckCircle size={16} />;
-      default:
-        return <Clock size={16} />;
-    }
-  };
-
-  return (
-    <div className={`dalmp-bid-status-badge ${getBadgeStyle()}`}>
-      {getStatusIcon()}
-      <span>{status}</span>
-    </div>
-  );
-};
-
-const BidItem = ({ bid, isSellerView, onAction, onRefresh, listingOwnerId }) => {
-  const [isLoading, setIsLoading] = useState(false);
-  const [counterOfferAmount, setCounterOfferAmount] = useState("");
-  const [showCounterOffer, setShowCounterOffer] = useState(false);
-  const { isDarkMode } = useDarkMode();
-  const loggedInUserId = localStorage.getItem("userId");
-  const isBidOwner = bid.userId === Number(loggedInUserId);
-  const isListingOwner = listingOwnerId === Number(loggedInUserId);
-
-  const formatDate = (dateString) => {
-    const options = { 
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    };
-    return new Date(dateString).toLocaleDateString(undefined, options);
-  };
-
-  const handleAcceptBid = async () => {
-    setIsLoading(true);
-    try {
-      await onAction(bid.id, "ACCEPTED");
-      setTimeout(() => {
-        onRefresh();
-      }, 500);
-    } catch (error) {
-      console.error("Error accepting bid:", error);
-      alert("Failed to accept bid");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleRejectBid = async () => {
-    setIsLoading(true);
-    try {
-      await onAction(bid.id, "REJECTED");
-      setTimeout(() => {
-        onRefresh();
-      }, 500);
-    } catch (error) {
-      console.error("Error rejecting bid:", error);
-      alert("Failed to reject bid");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleCounterOffer = async () => {
-    if (!counterOfferAmount || parseFloat(counterOfferAmount) <= 0) {
-      alert("Please enter a valid counter offer amount");
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const token = localStorage.getItem("token");
-      
-      const response = await fetch(`${BASE_URL}/api/bids/${bid.id}/counter`, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ amount: parseFloat(counterOfferAmount) })
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to submit counter offer");
-      }
-
-      setShowCounterOffer(false);
-      setCounterOfferAmount("");
-      setTimeout(() => {
-        onRefresh();
-      }, 500);
-    } catch (error) {
-      console.error("Error submitting counter offer:", error);
-      alert("Failed to submit counter offer");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleWithdrawBid = async () => {
-    if (!window.confirm("Are you sure you want to withdraw your bid?")) {
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      await onAction(bid.id, "WITHDRAWN");
-      setTimeout(() => {
-        onRefresh();
-      }, 500);
-    } catch (error) {
-      console.error("Error withdrawing bid:", error);
-      alert("Failed to withdraw bid");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handlePayment = async () => {
-    setIsLoading(true);
-    try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`${BASE_URL}/api/bids/${bid.id}/pay`, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Content-Type": "application/json"
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to initiate payment");
-      }
-
-      const paymentData = await response.json();
-      
-      if (paymentData.checkoutUrl) {
-        window.location.href = paymentData.checkoutUrl;
-      } else {
-        throw new Error("No checkout URL received");
-      }
-    } catch (error) {
-      console.error("Error initiating payment:", error);
-      alert("Failed to initiate payment");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-  
-  return (
-    <div className={`dalmp-bid-item ${isDarkMode ? "dalmp-dark" : ""}`}>
-      <div className="dalmp-bid-header">
-        <div className="dalmp-bid-info">
-          <div className="dalmp-bid-user">
-            <span className="dalmp-bid-username">{bid.username || "Anonymous"}</span>
-            {isBidOwner && <span className="dalmp-bid-you-tag">(You)</span>}
-          </div>
-          <div className="dalmp-bid-amount">
-            <DollarSign size={16} />
-            <span>${bid.amount.toFixed(2)}</span>
-          </div>
-        </div>
-        <BidStatusBadge status={bid.status || "PENDING"} />
-      </div>
-      
-      <div className="dalmp-bid-details">
-        <div className="dalmp-bid-timestamp">
-          <Clock size={14} />
-          <span>{formatDate(bid.createdAt)}</span>
-        </div>
-        
-        {bid.message && (
-          <div className="dalmp-bid-message">
-            <p>"{bid.message}"</p>
-          </div>
-        )}
-      </div>
-      
-      <div className="dalmp-bid-actions">
-        {isSellerView && bid.status === "PENDING" && (
-          <>
-            <button 
-              className="dalmp-bid-action-btn dalmp-accept" 
-              onClick={handleAcceptBid}
-              disabled={isLoading}
-            >
-              <CheckCircle size={16} />
-              Accept
-            </button>
-            
-            <button 
-              className="dalmp-bid-action-btn dalmp-reject" 
-              onClick={handleRejectBid}
-              disabled={isLoading}
-            >
-              <XCircle size={16} />
-              Reject
-            </button>
-            
-            <button 
-              className="dalmp-bid-action-btn dalmp-counter" 
-              onClick={() => setShowCounterOffer(!showCounterOffer)}
-              disabled={isLoading}
-            >
-              <CornerDownRight size={16} />
-              Counter
-            </button>
-          </>
-        )}
-        
-        {!isSellerView && isBidOwner && bid.status === "PENDING" && (
-          <button 
-            className="dalmp-bid-action-btn dalmp-withdraw" 
-            onClick={handleWithdrawBid}
-            disabled={isLoading}
-          >
-            <XCircle size={16} />
-            Withdraw
-          </button>
-        )}
-        
-        {!isSellerView && isBidOwner && bid.status === "ACCEPTED" && (
-          <button 
-            className="dalmp-bid-action-btn dalmp-pay" 
-            onClick={handlePayment}
-            disabled={isLoading}
-          >
-            <DollarSign size={16} />
-            Pay Now
-          </button>
-        )}
-        
-        {showCounterOffer && (
-          <div className="dalmp-counter-offer-form">
-            <input
-              type="number"
-              placeholder="Enter counter offer amount"
-              value={counterOfferAmount}
-              onChange={(e) => setCounterOfferAmount(e.target.value)}
-              min="0.01"
-              step="0.01"
-            />
-            <button 
-              className="dalmp-counter-offer-btn" 
-              onClick={handleCounterOffer}
-              disabled={isLoading}
-            >
-              Submit
-            </button>
-            <button 
-              className="dalmp-counter-offer-cancel" 
-              onClick={() => setShowCounterOffer(false)}
-              disabled={isLoading}
-            >
-              Cancel
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const BidManagement = () => {
-  const { id: listingId } = useParams();
-  const navigate = useNavigate();
-  const { isDarkMode } = useDarkMode();
+/**
+ * Component for sellers to manage bids on their listings
+ * Shows all received bids and allows accepting/rejecting/finalizing
+ */
+const BidManagement = ({ listingId, listingTitle, isSeller }) => {
   const [bids, setBids] = useState([]);
-  const [listing, setListing] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const loggedInUserId = localStorage.getItem("userId");
-  const [filter, setFilter] = useState("ALL");
-  
-  const fetchBids = useCallback(async () => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        navigate("/login");
-        return;
-      }
+  const [actionInProgress, setActionInProgress] = useState(false);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState("desc");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const navigate = useNavigate();
 
-      // Fetch listing details first
-      const listingResponse = await fetch(`${BASE_URL}/api/listings/${listingId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!listingResponse.ok) {
-        throw new Error("Failed to fetch listing details");
-      }
-
-      const listingData = await listingResponse.json();
-      setListing(listingData);
-
-      // Fetch bids for this listing
-      const bidsResponse = await fetch(`${BASE_URL}/api/bids/listing/${listingId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!bidsResponse.ok) {
-        throw new Error("Failed to fetch bids");
-      }
-
-      const bidsData = await bidsResponse.json();
-      setBids(bidsData);
-      setLoading(false);
-    } catch (error) {
-      console.error("Error fetching bids:", error);
-      setError(error.message || "Failed to load bids");
-      setLoading(false);
-    }
-  }, [listingId, navigate]);
-
+  // Fetch all bids for this listing
   useEffect(() => {
-    fetchBids();
-  }, [fetchBids]);
+    const fetchBids = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) {
+          navigate("/login");
+          return;
+        }
 
-  const handleBidAction = async (bidId, status) => {
+        const response = await fetch(`${BASE_URL}/api/bids/listing/${listingId}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          if (response.status === 403) {
+            setError("You don't have permission to view these bids");
+          } else if (response.status === 404) {
+            setError("No bids found for this listing");
+          } else {
+            throw new Error("Failed to fetch bids");
+          }
+          setBids([]);
+        } else {
+          const data = await response.json();
+          console.log("Fetched bids:", data); // Debug log
+          setBids(data);
+        }
+      } catch (err) {
+        console.error("Error fetching bids:", err);
+        setError(err.message || "Failed to load bids");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (isSeller && listingId) {
+      fetchBids();
+    }
+  }, [listingId, navigate, isSeller]);
+
+  // Handle sorting of bids
+  const getSortedBids = () => {
+    // First apply the status filter
+    let filteredBids = [...bids];
+    if (statusFilter !== "ALL") {
+      filteredBids = filteredBids.filter(bid => bid.status === statusFilter);
+    }
+
+    // Then sort the filtered bids
+    return filteredBids.sort((a, b) => {
+      let comparison = 0;
+      
+      if (sortBy === "proposedPrice") {
+        comparison = a.proposedPrice - b.proposedPrice;
+      } else if (sortBy === "createdAt") {
+        comparison = new Date(a.createdAt) - new Date(b.createdAt);
+      } else if (sortBy === "status") {
+        comparison = a.status.localeCompare(b.status);
+      } else if (sortBy === "bidder") {
+        // Handle potential null/undefined values
+        const usernameA = a.buyer?.username || "";
+        const usernameB = b.buyer?.username || "";
+        comparison = usernameA.localeCompare(usernameB);
+      }
+      
+      return sortOrder === "asc" ? comparison : -comparison;
+    });
+  };
+
+  // Handle accepting a bid
+  const handleAcceptBid = async (bidId) => {
+    if (actionInProgress) return;
+    
+    if (!window.confirm("Are you sure you want to accept this bid? All other bids will be automatically rejected, and the listing will be marked as inactive.")) {
+      return;
+    }
+    
+    setActionInProgress(true);
+
     try {
       const token = localStorage.getItem("token");
-      if (!token) {
-        navigate("/login");
-        return;
-      }
-
-      const response = await fetch(`${BASE_URL}/api/bids/${bidId}/status`, {
-        method: "PUT",
+      const response = await fetch(`${BASE_URL}/api/bids/${bidId}/accept`, {
+        method: "POST",
         headers: {
-          "Authorization": `Bearer ${token}`,
-          "Content-Type": "application/json"
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify({ status })
       });
 
-      if (!response.ok) {
-        throw new Error(`Failed to update bid status to ${status}`);
+      if (response.ok) {
+        const data = await response.json();
+        
+        // Update the bid status in the UI
+        setBids(prevBids =>
+          prevBids.map(bid =>
+            bid.id === bidId
+              ? { ...bid, status: "ACCEPTED", orderId: data.bid.orderId }
+              : { ...bid, status: bid.status === "PENDING" ? "REJECTED" : bid.status }
+          )
+        );
+        
+        alert("Bid accepted successfully! The buyer can now proceed to checkout.");
+        
+        // Refresh the listing page to show the updated status
+        window.location.reload();
+      } else {
+        const data = await response.json();
+        throw new Error(data.message || "Failed to accept bid");
       }
-
-      // Update the local state
-      setBids(prevBids =>
-        prevBids.map(bid =>
-          bid.id === bidId ? { ...bid, status } : bid
-        )
-      );
-
-      return true;
-    } catch (error) {
-      console.error(`Error updating bid status to ${status}:`, error);
-      throw error;
+    } catch (err) {
+      console.error("Error accepting bid:", err);
+      alert(err.message || "An error occurred while accepting the bid");
+    } finally {
+      setActionInProgress(false);
     }
   };
 
-  const finalizeBidding = async () => {
-    if (!window.confirm("Are you sure you want to finalize bidding? This will end the auction and select a winner.")) {
+  // Handle rejecting a bid
+  const handleRejectBid = async (bidId) => {
+    if (actionInProgress) return;
+    
+    if (!window.confirm("Are you sure you want to reject this bid?")) {
+      return;
+    }
+    
+    setActionInProgress(true);
+
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch(`${BASE_URL}/api/bids/${bidId}/reject`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.ok) {
+        await response.json(); // Still parse but don't assign to unused variable
+        
+        // Update the bid status in the UI
+        setBids(prevBids =>
+          prevBids.map(bid =>
+            bid.id === bidId ? { ...bid, status: "REJECTED" } : bid
+          )
+        );
+        alert("Bid rejected successfully");
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to reject bid");
+      }
+    } catch (err) {
+      console.error("Error rejecting bid:", err);
+      alert(err.message || "An error occurred while rejecting the bid");
+    } finally {
+      setActionInProgress(false);
+    }
+  };
+
+  // Handle finalizing the bidding process
+  const handleFinalizeBidding = async () => {
+    if (actionInProgress) return;
+    
+    const pendingBids = bids.filter(bid => bid.status === "PENDING");
+    if (pendingBids.length === 0) {
+      alert("There are no pending bids to finalize");
       return;
     }
 
-    setLoading(true);
+    if (!window.confirm("Are you sure you want to finalize the bidding? This will automatically accept the highest bid and reject all others.")) {
+      return;
+    }
+
+    setActionInProgress(true);
+
     try {
       const token = localStorage.getItem("token");
       const response = await fetch(`${BASE_URL}/api/bids/listing/${listingId}/finalize`, {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${token}`,
-          "Content-Type": "application/json"
-        }
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
       });
 
-      if (!response.ok) {
-        throw new Error("Failed to finalize bidding");
+      if (response.ok) {
+        const result = await response.json();
+        
+        // Check if the response contains the expected data
+        if (result && result.acceptedBid && result.acceptedBid.proposedPrice) {
+          alert(`Bidding finalized! The highest bid of $${result.acceptedBid.proposedPrice} was accepted.`);
+        } else {
+          // Handle the case where the response structure isn't as expected
+          alert("Bidding finalized successfully! Refreshing bid data...");
+          console.log("Finalize response:", result);
+        }
+        
+        // Refresh bids after finalizing
+        const refreshResponse = await fetch(`${BASE_URL}/api/bids/listing/${listingId}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        
+        if (refreshResponse.ok) {
+          const refreshedBids = await refreshResponse.json();
+          setBids(refreshedBids);
+        }
+        
+        // Reload the page to reflect the changes
+        window.location.reload();
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to finalize bidding");
       }
-
-      // Refresh bids to show the winner
-      await fetchBids();
-      alert("Bidding has been finalized successfully!");
-    } catch (error) {
-      console.error("Error finalizing bidding:", error);
-      alert("Failed to finalize bidding");
+    } catch (err) {
+      console.error("Error finalizing bidding:", err);
+      alert(err.message || "An error occurred while finalizing the bidding");
     } finally {
-      setLoading(false);
+      setActionInProgress(false);
     }
   };
 
-  const filteredBids = filter === "ALL" 
-    ? bids 
-    : bids.filter(bid => bid.status === filter);
+  // Handle sorting changes
+  const handleSort = (field) => {
+    if (sortBy === field) {
+      // Toggle sort order if clicking on the same field
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    } else {
+      // Set new sort field and default to descending
+      setSortBy(field);
+      setSortOrder("desc");
+    }
+  };
 
-  const isSellerView = listing && Number(loggedInUserId) === listing.seller?.userId;
+  // Format date to be more readable
+  const formatDate = (dateString) => {
+    try {
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) {
+        return "Invalid Date";
+      }
+      return date.toLocaleString();
+    } catch (error) {
+      console.error("Error formatting date:", error);
+      return "Invalid Date";
+    }
+  };
+
+  if (!isSeller) {
+    return null;
+  }
 
   if (loading) {
-    return (
-      <div className="dalmp-bid-management-loading">
-        <div className="dalmp-loading-spinner"></div>
-        <p>Loading bids...</p>
-      </div>
-    );
+    return <div className="bid-management-loading">Loading bids...</div>;
   }
 
   if (error) {
-    return (
-      <div className="dalmp-bid-management-error">
-        <AlertCircle size={24} />
-        <p>Error: {error}</p>
-        <button onClick={() => window.location.reload()} className="dalmp-refresh-button">
-          <RefreshCw size={16} />
-          Try Again
-        </button>
-      </div>
-    );
+    return <div className="bid-management-error">{error}</div>;
   }
 
-  if (!listing) {
-    return (
-      <div className="dalmp-bid-management-error">
-        <AlertCircle size={24} />
-        <p>Listing not found</p>
-        <button onClick={() => navigate("/buying")} className="dalmp-back-button">
-          <ArrowLeft size={16} />
-          Back to Browse
-        </button>
-      </div>
-    );
-  }
+  const sortedBids = getSortedBids();
 
   return (
-    <div className={`dalmp-bid-management ${isDarkMode ? "dalmp-dark" : ""}`}>
-      <div className="dalmp-bid-management-header">
-        <button className="dalmp-back-button" onClick={() => navigate(`/listing/${listingId}`)}>
-          <ArrowLeft size={16} />
-          Back to Listing
-        </button>
-        
-        <h1 className="dalmp-bid-management-title">
-          {isSellerView ? "Manage Bids" : "View Bids"}
-        </h1>
-        
-        <div className="dalmp-listing-info">
-          <h2>{listing.title}</h2>
-          <div className="dalmp-listing-details">
-            <div className="dalmp-listing-price">
-              <DollarSign size={16} />
-              <span>Starting at ${listing.startingBid?.toFixed(2)}</span>
-            </div>
-            <div className="dalmp-listing-categories">
-              <Tag size={16} />
-              <span>{listing.category?.name || "Uncategorized"}</span>
-            </div>
+    <div className="bid-management">
+      <div className="bid-management-header">
+        <h3>Manage Bids for "{listingTitle}"</h3>
+        <div className="bid-management-actions">
+          <button 
+            className="finalize-bidding-button"
+            onClick={handleFinalizeBidding}
+            disabled={actionInProgress || bids.filter(b => b.status === "PENDING").length === 0}
+          >
+            Finalize Bidding
+          </button>
+          <div className="bid-filter">
+            <label htmlFor="status-filter">Filter by Status:</label>
+            <select 
+              id="status-filter" 
+              value={statusFilter} 
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="ALL">All Bids</option>
+              <option value="PENDING">Pending</option>
+              <option value="ACCEPTED">Accepted</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
           </div>
         </div>
       </div>
-      
-      <div className="dalmp-bid-management-content">
-        <div className="dalmp-bid-filters">
-          <button 
-            className={`dalmp-filter-button ${filter === "ALL" ? "dalmp-active" : ""}`}
-            onClick={() => setFilter("ALL")}
-          >
-            All Bids
-          </button>
-          <button 
-            className={`dalmp-filter-button ${filter === "PENDING" ? "dalmp-active" : ""}`}
-            onClick={() => setFilter("PENDING")}
-          >
-            Pending
-          </button>
-          <button 
-            className={`dalmp-filter-button ${filter === "ACCEPTED" ? "dalmp-active" : ""}`}
-            onClick={() => setFilter("ACCEPTED")}
-          >
-            Accepted
-          </button>
-          <button 
-            className={`dalmp-filter-button ${filter === "REJECTED" ? "dalmp-active" : ""}`}
-            onClick={() => setFilter("REJECTED")}
-          >
-            Rejected
-          </button>
-          <button 
-            className={`dalmp-filter-button ${filter === "COUNTERED" ? "dalmp-active" : ""}`}
-            onClick={() => setFilter("COUNTERED")}
-          >
-            Countered
-          </button>
+
+      {sortedBids.length === 0 ? (
+        <div className="no-bids-message">
+          <AlertCircle size={24} />
+          <p>No bids {statusFilter !== "ALL" ? `with status ${statusFilter}` : ""} have been placed on this listing yet.</p>
         </div>
-        
-        {isSellerView && (
-          <div className="dalmp-seller-actions">
-            <button 
-              className="dalmp-finalize-button" 
-              onClick={finalizeBidding}
-              disabled={loading || bids.length === 0}
-            >
-              <CheckCircle size={16} />
-              Finalize Bidding
-            </button>
-            <button 
-              className="dalmp-refresh-button"
-              onClick={fetchBids}
-              disabled={loading}
-            >
-              <RefreshCw size={16} />
-              Refresh
-            </button>
-          </div>
-        )}
-        
-        <div className="dalmp-bids-container">
-          {filteredBids.length > 0 ? (
-            filteredBids.map(bid => (
-              <BidItem 
-                key={bid.id} 
-                bid={bid} 
-                isSellerView={isSellerView}
-                onAction={handleBidAction}
-                onRefresh={fetchBids}
-                listingOwnerId={listing.seller?.userId}
-              />
-            ))
-          ) : (
-            <div className="dalmp-no-bids">
-              <p>No bids found for this listing.</p>
-              {isSellerView ? (
-                <p>Wait for buyers to place bids on your listing.</p>
-              ) : (
-                <p>Be the first to place a bid!</p>
-              )}
-            </div>
-          )}
+      ) : (
+        <div className="bids-table-container">
+          <table className="bids-table">
+            <thead>
+              <tr>
+                <th className="sortable" onClick={() => handleSort("bidder")}>
+                  Bidder
+                  {sortBy === "bidder" && (
+                    sortOrder === "asc" ? <ArrowUp size={16} /> : <ArrowDown size={16} />
+                  )}
+                </th>
+                <th className="sortable" onClick={() => handleSort("proposedPrice")}>
+                  Offered Price
+                  {sortBy === "proposedPrice" && (
+                    sortOrder === "asc" ? <ArrowUp size={16} /> : <ArrowDown size={16} />
+                  )}
+                </th>
+                <th>Additional Terms</th>
+                <th className="sortable" onClick={() => handleSort("createdAt")}>
+                  Date
+                  {sortBy === "createdAt" && (
+                    sortOrder === "asc" ? <ArrowUp size={16} /> : <ArrowDown size={16} />
+                  )}
+                </th>
+                <th className="sortable status-column" onClick={() => handleSort("status")}>
+                  Status
+                  {sortBy === "status" && (
+                    sortOrder === "asc" ? <ArrowUp size={16} /> : <ArrowDown size={16} />
+                  )}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {sortedBids.map((bid) => (
+                <tr key={bid.id} className={`status-${bid.status.toLowerCase()}`}>
+                  <td>{bid.buyer?.username || "Anonymous"}</td>
+                  <td className="price-cell">${bid.proposedPrice.toFixed(2)}</td>
+                  <td className="terms-cell">{bid.additionalTerms || "—"}</td>
+                  <td>{formatDate(bid.createdAt)}</td>
+                  <td className={`status status-${bid.status.toLowerCase()}`}>
+                    {bid.status}
+                    {bid.status === "PENDING" && (
+                      <div className="inline-actions">
+                        <button
+                          className="accept-bid-button"
+                          onClick={() => handleAcceptBid(bid.id)}
+                          disabled={actionInProgress}
+                          title="Accept Bid"
+                        >
+                          <Check size={16} />
+                        </button>
+                        <button
+                          className="reject-bid-button"
+                          onClick={() => handleRejectBid(bid.id)}
+                          disabled={actionInProgress}
+                          title="Reject Bid"
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </div>
+      )}
     </div>
   );
 };

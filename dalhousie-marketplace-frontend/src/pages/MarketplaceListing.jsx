@@ -2,9 +2,16 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ReviewComponent from "../component/ReviewComponent";
 import {
-  Heart, ShoppingCart,
-  Share2, ArrowLeft, ArrowRight, X, Twitter,
-  Send, Link, Share, DollarSign, Eye, Clock
+  Heart,
+  ShoppingCart,
+  Share2,
+  ArrowLeft,
+  ArrowRight,
+  X,
+  Twitter,
+  Send,
+  Link,
+  Share,
 } from "lucide-react";
 import "../css/MarketplaceListing.css";
 import smillingWoman from "../assets/smillingWoman.jpg";
@@ -12,7 +19,8 @@ import { BASE_URL } from "../constant_url";
 import ChatBox from "./ChatBox.jsx";
 import SellerConversations from "./SellerConversations";
 import { useDarkMode } from "../pages/DarkModeContext";
-import BidForm from "../component/BidForm.jsx";
+import BidComponent from "../component/BidComponent";
+import BidManagement from "../component/BidManagement";
 
 const checkWishlistStatus = async (productId) => {
   try {
@@ -136,8 +144,8 @@ const SharePopup = ({ onShare, listing }) => {
                 className="share-option twitter"
               >
                 <Twitter className="w-5 h-5" />
-                  <span>Twitter</span>
-                </button>
+                <span>Twitter</span>
+              </button>
               <button
                 onClick={() => handleShare("whatsapp")}
                 className="share-option whatsapp"
@@ -171,15 +179,11 @@ const MarketplaceListing = () => {
   const [error, setError] = useState(null);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
-  const [currentHighestBid, setCurrentHighestBid] = useState(0);
-  const [bidCount, setBidCount] = useState(0);
-  const [refreshCounter, setRefreshCounter] = useState(0);
-  
+  const [setShowLoginPrompt] = useState(false);
   const buyerId = localStorage.getItem("userId");
   const listingId = id;
   const sellerId = listing?.seller?.userId;
-  
+
   useEffect(() => {
     const token = localStorage.getItem("token");
     setIsAuthenticated(!!token);
@@ -243,7 +247,7 @@ const MarketplaceListing = () => {
           if (!imageResponse.ok) {
             throw new Error(`Failed to fetch image: ${imageMetadata.id}`);
           }
-          
+
           const blob = await imageResponse.blob();
           return {
             ...imageMetadata,
@@ -253,47 +257,6 @@ const MarketplaceListing = () => {
 
         const resolvedImages = await Promise.all(imagePromises);
         setImages(resolvedImages);
-        
-        // If bidding is allowed, fetch the current highest bid and bid count
-        if (listingData.biddingAllowed) {
-          try {
-            // Fetch highest bid
-            const bidsResponse = await fetch(`${BASE_URL}/api/bids/listing/${id}`, {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            });
-            
-            if (bidsResponse.ok) {
-              const bidsData = await bidsResponse.json();
-              // Find the highest bid amount
-              if (bidsData && bidsData.length > 0) {
-                const highestBid = Math.max(...bidsData.map(bid => bid.amount));
-                setCurrentHighestBid(highestBid);
-              } else {
-                // If no bids, use the starting bid
-                setCurrentHighestBid(listingData.startingBid || 0);
-              }
-            }
-            
-            // Fetch bid count
-            const bidCountResponse = await fetch(`${BASE_URL}/api/bids/listing/${id}/count`, {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            });
-            
-            if (bidCountResponse.ok) {
-              const countData = await bidCountResponse.json();
-              setBidCount(countData.count || 0);
-            }
-          } catch (bidError) {
-            console.error("Error fetching bid information:", bidError);
-            // Default to starting bid if bid info can't be fetched
-            setCurrentHighestBid(listingData.startingBid || 0);
-          }
-        }
-        
         setLoading(false);
       } catch (error) {
         console.error("Error fetching listing:", error);
@@ -313,7 +276,7 @@ const MarketplaceListing = () => {
         }
       });
     };
-  }, [id, navigate, images, refreshCounter]);
+  }, [id, navigate, images]);
 
   const handleLoginPrompt = () => {
     if (!isAuthenticated) {
@@ -395,11 +358,6 @@ const MarketplaceListing = () => {
       alert("Failed to add item to cart. Please try again.");
     }
   };
-  
-  const handleBidPlaced = () => {
-    // Refresh the listing to show updated bid information
-    setRefreshCounter(prev => prev + 1);
-  };
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % images.length);
@@ -408,20 +366,13 @@ const MarketplaceListing = () => {
   const previousImage = () => {
     setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
   };
-  
-  const viewBids = () => {
-    navigate(`/bids/${id}`);
-  };
 
   if (loading) return <div className="loading">Loading...</div>;
   if (error) return <div className="error">Error: {error}</div>;
   if (!listing) return <div className="error">Listing not found</div>;
-  
+
   const numericBuyerId = Number(buyerId);
   const numericSellerId = Number(sellerId);
-
-  // Check if current user is the seller
-  const isUserSeller = numericBuyerId === numericSellerId;
 
   if (!numericBuyerId || !numericSellerId || !listingId) {
     console.warn("Missing required props for chat functionality:", {
@@ -466,27 +417,7 @@ const MarketplaceListing = () => {
                   <h2>
                     <b>{listing.title}</b>
                   </h2>
-                  
-                  {/* Display price differently based on whether bidding is allowed */}
-                  {listing.biddingAllowed ? (
-                    <div className="bidding-enabled">
-                      <p className="starting-bid">
-                        <span className="label">Starting Bid:</span>
-                        <span className="value">${listing.startingBid?.toFixed(2)}</span>
-                      </p>
-                      <p className="current-bid">
-                        <span className="label">Current Highest Bid:</span>
-                        <span className="value">${currentHighestBid?.toFixed(2)}</span>
-                      </p>
-                      <p className="bid-count">
-                        <Clock className="w-4 h-4" />
-                        <span>{bidCount} active {bidCount === 1 ? 'bid' : 'bids'}</span>
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="price">${listing.price}</p>
-                  )}
-                  
+                  <p className="price">${listing.price}</p>
                   <p className="listing-date">
                     Listed - {new Date(listing.createdAt).toLocaleDateString()}
                   </p>
@@ -498,53 +429,54 @@ const MarketplaceListing = () => {
                     <Heart
                       onClick={handleWishlist}
                       aria-label={
-                        isWishlisted ? "Remove from wishlist" : "Add to wishlist"
+                        isWishlisted
+                          ? "Remove from wishlist"
+                          : "Add to wishlist"
                       }
-                      className={`heart-icon ${isWishlisted ? "wishlist-active" : ""}`}
+                      className={`heart-icon ${
+                        isWishlisted ? "wishlist-active" : ""
+                      }`}
                     />
                   </button>
-                  
-                  {/* Show different buttons based on bidding status */}
-                  {listing.biddingAllowed ? (
-                    <>
-                      <button onClick={viewBids} className="bid-button">
-                        <Eye className="w-5 h-5" />
-                        {isUserSeller ? "Manage Bids" : "View Bids"}
-                      </button>
-                    </>
-                  ) : (
-                    <button onClick={handleAddToCart} className="add-to-cart-button">
-                      <ShoppingCart className="w-5 h-5" />
-                      Add to Cart
-                    </button>
-                  )}
+                  <button
+                    onClick={handleAddToCart}
+                    className="add-to-cart-button"
+                    // Hide button if user is the seller OR if bidding is enabled and user is not seller
+                    style={{
+                      display:
+                        numericBuyerId === numericSellerId ||
+                        (listing.biddingAllowed &&
+                          numericBuyerId !== numericSellerId)
+                          ? "none"
+                          : "flex",
+                    }}
+                  >
+                    <ShoppingCart className="w-5 h-5" />
+                    Add to Cart
+                  </button>
                 </div>
               </div>
 
               <div className="product-details">
                 <p className="condition">
                   <span className="label">Condition:</span>
-                  <span className="value">{listing.condition || "Not specified"}</span>
+                  <span className="value">
+                    {listing.condition || "Not specified"}
+                  </span>
                 </p>
                 <div className="description">
                   <h2>Description</h2>
                   <p>{listing.description}</p>
                 </div>
               </div>
-              
-              {/* Bid Form Section */}
-              {listing.biddingAllowed && !isUserSeller && (
-                <BidForm 
-                  listingId={id}
-                  startingBid={listing.startingBid || 0}
-                  currentHighestBid={currentHighestBid || 0}
-                  onBidPlaced={handleBidPlaced}
-                />
-              )}
 
               <div className="seller-info-container">
                 <div className="seller-info">
-                  <img src={smillingWoman} alt="Seller" className="seller-image" />
+                  <img
+                    src={smillingWoman}
+                    alt="Seller"
+                    className="seller-image"
+                  />
                   <div>
                     <h3>{listing.seller.username || "Anonymous"}</h3>
                     <div className="seller-joined">
@@ -563,6 +495,27 @@ const MarketplaceListing = () => {
                 isAuthenticated={isAuthenticated}
                 handleLoginPrompt={handleLoginPrompt}
               />
+
+              {listing &&
+                listing.biddingAllowed &&
+                numericBuyerId !== numericSellerId && (
+                  <BidComponent
+                    listingId={id}
+                    listingTitle={listing.title}
+                    startingBid={listing.startingBid}
+                    currentPrice={listing.price}
+                  />
+                )}
+
+              {listing &&
+                listing.biddingAllowed &&
+                numericBuyerId === numericSellerId && (
+                  <BidManagement
+                    listingId={id}
+                    listingTitle={listing.title}
+                    isSeller={true}
+                  />
+                )}
             </div>
           </div>
         </div>
@@ -579,21 +532,15 @@ const MarketplaceListing = () => {
           )}
 
           {numericBuyerId === numericSellerId && (
-            <SellerConversations listingId={listingId} sellerId={numericSellerId} />
+            <SellerConversations
+              listingId={listingId}
+              sellerId={numericSellerId}
+            />
           )}
         </>
       ) : (
         <div className="error-container">
           <p>Chat unavailable. Missing user or listing information.</p>
-        </div>
-      )}
-      
-      {showLoginPrompt && (
-        <div className="login-prompt-overlay">
-          <div className="login-prompt-modal">
-            <p>Please log in to continue</p>
-            <p>Redirecting to login page...</p>
-          </div>
         </div>
       )}
     </div>

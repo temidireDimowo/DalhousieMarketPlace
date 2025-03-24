@@ -1,4 +1,4 @@
-.dal-announcements {
+.announcements {
   background: rgba(255, 255, 255, 0.2);
   padding: 15px;
   border-radius: 10px;
@@ -8,22 +8,22 @@
   transition: 0.3s;
 }
 
-.dal-announcements h3 {
+.announcements h3 {
   margin-bottom: 10px;
 }
 
-.dal-announcement-message {
+.announcement-message {
   font-size: 16px;
   font-weight: bold;
   color: yellow;
-  animation: dal-fadeIn 1s ease-in-out;
+  animation: fadeIn 1s ease-in-out;
 }
 
-.dal-announcement-message:hover {
+.announcement-message:hover {
   color: orange;
 }
 
-@keyframes dal-fadeIn {
+@keyframes fadeIn {
   from {
     opacity: 0;
   }
