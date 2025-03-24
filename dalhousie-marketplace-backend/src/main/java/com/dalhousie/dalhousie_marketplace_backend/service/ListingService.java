@@ -1,4 +1,3 @@
-
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
 import com.dalhousie.dalhousie_marketplace_backend.DTO.ListingDTO;
@@ -38,21 +37,47 @@ public class ListingService {
     @Autowired
     private NotificationService notificationService;
 
+    /**
+     * Get all listings regardless of status
+     * @return List of all listings
+     */
     @Transactional(readOnly = true)
     public List<Listing> getAllListings() {
         return listingRepository.findAll();
     }
 
+    /**
+     * Get all active listings only
+     * @return List of active listings
+     */
+    @Transactional(readOnly = true)
+    public List<Listing> getActiveListings() {
+        return listingRepository.findByStatus(Listing.ListingStatus.ACTIVE);
+    }
+
+    /**
+     * Search listings by keyword
+     * @param keyword Search term
+     * @return List of matching listings
+     */
     @Transactional(readOnly = true)
     public List<Listing> searchListings(String keyword) {
-    if (keyword == null || keyword.trim().isEmpty()) {
-        return listingRepository.findAll();
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return listingRepository.findByStatus(Listing.ListingStatus.ACTIVE);
+        }
+        return listingRepository.searchByKeyword(keyword.trim());
     }
-    return listingRepository.searchByKeyword(keyword.trim());
-}
 
+    /**
+     * Create a new listing
+     * @param listing Listing to create
+     * @param sellerEmail Email of the seller
+     * @param images Images for the listing
+     * @return Created listing
+     * @throws IOException If image processing fails
+     */
     public Listing createListing(Listing listing, String sellerEmail, MultipartFile[] images) throws IOException {
-       
+
         if (listing.getCategoryId() == null || listing.getCategoryId() <= 0) {
             throw new IllegalArgumentException("Category ID is required and must be valid.");
         }
@@ -60,16 +85,15 @@ public class ListingService {
         if (!category.isPresent()) {
             throw new RuntimeException("Category with ID " + listing.getCategoryId() + " does not exist.");
         }
-    
 
         User seller = userRepository.findByEmail(sellerEmail)
                 .orElseThrow(() -> new RuntimeException("User with email " + sellerEmail + " not found"));
-    
-        
+
+
         if (!seller.isVerified()) {
             throw new RuntimeException("User is not verified. Please verify your email before posting.");
         }
-    
+
         // Associate seller with listing
         listing.setPurchaseDate(listing.getPurchaseDate());
         listing.setSeller(seller);
@@ -81,13 +105,19 @@ public class ListingService {
             for (MultipartFile image : images) {
                 if (!image.isEmpty()) {
                     listingImageService.saveImage(savedListing.getId(), image, seller.getUserId(), isFirstImage);
-                    isFirstImage = false;  
+                    isFirstImage = false;
                 }
             }
         }
-    
+
         return savedListing;
     }
+
+    /**
+     * Notify users about a new listing
+     * @param listing The new listing
+     * @param seller The seller who created the listing
+     */
     private void notifyUsersAboutNewListing(Listing listing, User seller) {
         List<User> usersToNotify = userRepository.findAll();
 
@@ -104,15 +134,15 @@ public class ListingService {
     }
     @Transactional(readOnly = true)
     public ListingDTO getListingById(Long id) {
-    Listing listing = listingRepository.findById(id)
-        .orElseThrow(() -> new RuntimeException("Listing not found"));
-
-    listing.setViews(listing.getViews() + 1);
-    listingRepository.save(listing);
-
-    Category category = categoryRepository.findById(listing.getCategoryId()).orElse(null);
-
-    ListingDTO dto = new ListingDTO();
+        Listing listing = listingRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Listing not found"));
+    
+        listing.setViews(listing.getViews() + 1);
+        listingRepository.save(listing);
+    
+        Category category = categoryRepository.findById(listing.getCategoryId()).orElse(null);
+    
+        ListingDTO dto = new ListingDTO();
         dto.setId(listing.getId());
         dto.setTitle(listing.getTitle());
         dto.setDescription(listing.getDescription());
@@ -122,12 +152,9 @@ public class ListingService {
         dto.setCreatedAt(listing.getCreatedAt());
         dto.setCategoryId(listing.getCategoryId());
         dto.setCategoryName(category != null ? category.getName() : "Not specified");
-
-    // Optional: set seller name/email only if needed
-    return dto;
+    
+        return dto;
     }
-
-
     @Transactional
     public void updateListingRatingStats(Long listingId, Double averageRating, Integer reviewCount) {
         Listing listing = listingRepository.findById(listingId)

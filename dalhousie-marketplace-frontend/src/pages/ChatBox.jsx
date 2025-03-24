@@ -11,7 +11,7 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [isChatOpen, setIsChatOpen] = useState(false); 
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const stompClientRef = useRef(null);
   const messagesEndRef = useRef(null);
 
@@ -42,10 +42,9 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
 
     setIsLoading(true);
     try {
-      const response = await axios.get(
-        `${BASE_URL}/api/messages/history/${conversationId}`,
-        { withCredentials: true }
-      );
+      const response = await axios.get(`${BASE_URL}/api/messages/history/${conversationId}`, {
+        withCredentials: true,
+      });
 
       if (response.status === 204 || response.data === "") {
         setMessages([]);
@@ -148,7 +147,24 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
   };
 
   const handleCloseChat = () => {
-    setIsChatOpen(false); 
+    setIsChatOpen(false);
+  };
+
+  const formatDate = (timestamp) => {
+    return new Date(timestamp).toLocaleDateString(undefined, {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  };
+
+  const formatTime = (timestamp) => {
+    return new Date(timestamp).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
   };
 
   return (
@@ -170,23 +186,30 @@ const ChatBox = ({ senderId, listingId, receiverId }) => {
             {isLoading ? (
               <p>Loading messages...</p>
             ) : messages.length > 0 ? (
-              messages.map((msg, index) => {
-                const formattedTime = new Date(msg.timestamp).toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hour12: true,
-                });
+              messages.reduce((acc, msg, index, array) => {
+                const messageDate = formatDate(msg.timestamp);
+                const prevDate = index > 0 ? formatDate(array[index - 1].timestamp) : null;
 
-                return (
+                if (messageDate !== prevDate) {
+                  acc.push(
+                    <div key={messageDate} className="date-divider">
+                      <p>{messageDate}</p>
+                    </div>
+                  );
+                }
+
+                acc.push(
                   <div
                     key={`${msg.id || index}-${msg.timestamp}`}
                     className={`message ${Number(msg.sender?.userId) === Number(senderId) ? "sent" : "received"}`}
                   >
                     <p>{msg.content}</p>
-                    <span>{formattedTime}</span>
+                    <span>{formatTime(msg.timestamp)}</span>
                   </div>
                 );
-              })
+
+                return acc;
+              }, [])
             ) : (
               <p>No messages yet.</p>
             )}

@@ -70,8 +70,9 @@ class NotificationServiceTest {
 
         verify(notificationRepository, times(1)).save(any(Notification.class));
         verify(messagingTemplate, times(1))
-                .convertAndSendToUser(eq(testUser.getUserId().toString()), eq("/queue/notifications"), anyString());
+                .convertAndSend(eq("/queue/notifications/" + testUser.getUserId()), any(Notification.class));
     }
+
 
     //Test getUnreadNotifications()
     @Test
@@ -134,10 +135,10 @@ class NotificationServiceTest {
         assertEquals("Notification not found", exception.getMessage());
     }
 
-    @Test
-    void testFailingCase_CheckIfPipelineStops() {
-        // This test is intentionally failing to check if the pipeline detects failure
-        assertEquals(1, 2, "This test should fail to check pipeline functionality.");
-    }
+    // @Test
+    // void testFailingCase_CheckIfPipelineStops() {
+    //     // This test is intentionally failing to check if the pipeline detects failure
+    //     assertEquals(1, 2, "This test should fail to check pipeline functionality.");
+    // }
 
 }

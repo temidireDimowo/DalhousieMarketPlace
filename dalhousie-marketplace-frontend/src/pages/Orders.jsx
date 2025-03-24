@@ -463,7 +463,7 @@ const Orders = () => {
         }
         
         // Fetch payments data for the current user
-        const response = await fetch(`${BASE_URL}/api/orders/user/${userId}/payments`, {
+        const response = await fetch(`${BASE_URL}/api/orders/user/${userId}`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },

@@ -1,9 +1,12 @@
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.Order;
+import com.dalhousie.dalhousie_marketplace_backend.model.OrderItem;
 import com.dalhousie.dalhousie_marketplace_backend.model.OrderStatus;
 import com.dalhousie.dalhousie_marketplace_backend.model.Payment;
+import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
 import com.dalhousie.dalhousie_marketplace_backend.repository.PaymentRepository;
+import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Charge;
@@ -29,12 +32,25 @@ public class PaymentService {
     @Value("${stripe.api.key}")
     private String stripeApiKey;
 
+    @Value("${app.base-url}")
+    private String appBaseUrl;
+
     @Autowired
     private PaymentRepository paymentRepository;
 
     @Autowired
+    private ListingRepository listingRepository;
+
+    @Autowired
     private OrderService orderService;
 
+    /**
+     * Creates a checkout session for an order using Stripe.
+     *
+     * @param order The order to create a checkout session for
+     * @return The URL of the checkout session
+     * @throws StripeException If there's an error creating the session
+     */
     public String createCheckoutSession(Order order) throws StripeException {
         try {
             logger.info("Creating checkout session for order ID: {} with total price: {}",
@@ -51,8 +67,8 @@ public class PaymentService {
             // Create the checkout session with properly configured PaymentIntentData
             SessionCreateParams params = SessionCreateParams.builder()
                     .setMode(SessionCreateParams.Mode.PAYMENT)
-                    .setSuccessUrl("http://localhost:3000/payment/success?session_id={CHECKOUT_SESSION_ID}")
-                    .setCancelUrl("http://localhost:3000/payment/cancel")
+                    .setSuccessUrl(appBaseUrl+"/payment/success?session_id={CHECKOUT_SESSION_ID}")
+                    .setCancelUrl(appBaseUrl+"/payment/cancel")
                     .setClientReferenceId(order.getOrderId().toString())  // Add order ID as client reference
                     .setPaymentIntentData(
                             SessionCreateParams.PaymentIntentData.builder()
@@ -104,6 +120,11 @@ public class PaymentService {
         }
     }
 
+    /**
+     * Handles updates to a charge.
+     *
+     * @param charge The Stripe charge to process
+     */
     @Transactional
     public void handleChargeUpdate(Charge charge) {
         try {
@@ -145,6 +166,9 @@ public class PaymentService {
                     order.setOrderStatus(OrderStatus.COMPLETED);
                     orderService.updateOrder(order);
 
+                    // Update inventory
+                    updateListingInventory(order);
+
                     logger.info("Updated payment status to COMPLETED for payment: {}", payment.getId());
                     updated = true;
                 }
@@ -162,6 +186,12 @@ public class PaymentService {
         }
     }
 
+    /**
+     * Handles a successful payment.
+     * Updates payment status, order status, and inventory.
+     *
+     * @param paymentIntent The Stripe payment intent
+     */
     @Transactional
     public void handleSuccessfulPayment(PaymentIntent paymentIntent) {
         try {
@@ -202,6 +232,11 @@ public class PaymentService {
                     Order order = orderService.getOrderById(payment.getOrderId());
                     order.setOrderStatus(OrderStatus.COMPLETED);
                     orderService.updateOrder(order);
+
+                    // Update the listing inventory
+                    updateListingInventory(order);
+                    logger.info("Inventory updated for order: {}", order.getOrderId());
+
                     logger.info("Updated order status to COMPLETED for order: {}", order.getOrderId());
                 } else {
                     logger.info("Payment already marked as completed. Skipping update.");
@@ -263,6 +298,10 @@ public class PaymentService {
                     Order order = orderService.getOrderById(orderId);
                     order.setOrderStatus(OrderStatus.COMPLETED);
                     orderService.updateOrder(order);
+
+                    // Update the listing inventory
+                    updateListingInventory(order);
+
                     logger.info("Updated order status to COMPLETED for order: {}", orderId);
                 } catch (Exception e) {
                     logger.error("Error updating order status: {}", e.getMessage(), e);
@@ -276,6 +315,12 @@ public class PaymentService {
         }
     }
 
+    /**
+     * Handles a failed payment.
+     * Updates payment status and order status.
+     *
+     * @param paymentIntent The Stripe payment intent
+     */
     @Transactional
     public void handleFailedPayment(PaymentIntent paymentIntent) {
         try {
@@ -361,6 +406,10 @@ public class PaymentService {
     /**
      * Creates or updates a payment record based on the payment intent.
      * This can be called from the webhook to ensure the payment record exists.
+     *
+     * @param paymentIntent The Stripe payment intent
+     * @param orderId The order ID
+     * @return The created or updated payment
      */
     @Transactional
     public Payment createOrUpdatePaymentFromIntent(PaymentIntent paymentIntent, Long orderId) {
@@ -459,6 +508,41 @@ public class PaymentService {
         } catch (Exception e) {
             logger.error("Error creating/updating payment record: {}", e.getMessage(), e);
             throw new RuntimeException("Error creating/updating payment record: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Updates the listing inventory after a successful payment.
+     * Reduces the stock quantity and marks listings as SOLD when stock reaches zero.
+     *
+     * @param order The order containing items to update inventory for
+     */
+    private void updateListingInventory(Order order) {
+        if (order.getItems() == null || order.getItems().isEmpty()) {
+            logger.info("No items to update inventory for order ID: {}", order.getOrderId());
+            return;
+        }
+
+        logger.info("Updating inventory for order ID: {}", order.getOrderId());
+
+        for (OrderItem orderItem : order.getItems()) {
+            Listing listing = orderItem.getListing();
+            if (listing != null) {
+                // Calculate new stock quantity
+                int newQuantity = listing.getQuantity() - orderItem.getQuantity();
+                listing.setQuantity(Math.max(newQuantity, 0)); // Ensure we don't go below 0
+
+                // If no more stock, mark the listing as sold
+                if (listing.getQuantity() <= 0) {
+                    listing.setStatus(Listing.ListingStatus.SOLD);
+                    logger.info("Listing ID: {} is now SOLD (out of stock)", listing.getId());
+                }
+
+                // Save the updated listing
+                listingRepository.save(listing);
+                logger.info("Updated inventory for listing ID: {}, new quantity: {}",
+                        listing.getId(), listing.getQuantity());
+            }
         }
     }
 }

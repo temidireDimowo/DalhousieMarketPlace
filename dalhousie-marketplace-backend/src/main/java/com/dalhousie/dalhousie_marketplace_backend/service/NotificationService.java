@@ -34,9 +34,11 @@ public class NotificationService {
         notificationRepository.save(notification);
 
         // Send real-time notification via WebSocket
-        messagingTemplate.convertAndSendToUser(
-                user.getUserId().toString(), "/queue/notifications", content
+        messagingTemplate.convertAndSend(
+                "/queue/notifications/" + user.getUserId(),
+                notification // send full notification object instead of just message
         );
+
     }
 
     public List<Notification> getUnreadNotifications(Long userId) {
@@ -60,6 +62,9 @@ public class NotificationService {
 
         return notifications.stream()
                 .filter(notif -> {
+                    if (notif.getType() == null) {
+                        return false; // skip if type is missing/null
+                    }
                     switch (notif.getType()) {
                         case MESSAGE:
                             return preferences.isReceiveMessages();

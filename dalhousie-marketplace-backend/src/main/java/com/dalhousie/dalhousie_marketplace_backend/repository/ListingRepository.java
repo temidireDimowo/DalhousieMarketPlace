@@ -8,6 +8,13 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface ListingRepository extends JpaRepository<Listing, Long> {
-    @Query("SELECT l FROM Listing l WHERE LOWER(l.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(l.description) LIKE LOWER(CONCAT('%', :keyword, '%'))")
+    /**
+     * Find listings by status
+     * @param status The listing status to filter by
+     * @return List of listings with the specified status
+     */
+    List<Listing> findByStatus(Listing.ListingStatus status);
+
+    @Query("SELECT l FROM Listing l WHERE l.status = com.dalhousie.dalhousie_marketplace_backend.model.Listing$ListingStatus.ACTIVE AND (LOWER(l.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(l.description) LIKE LOWER(CONCAT('%', :keyword, '%')))")
     List<Listing> searchByKeyword(@Param("keyword") String keyword);
 }
