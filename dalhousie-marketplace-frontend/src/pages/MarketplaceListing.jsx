@@ -14,7 +14,6 @@ import {
   Share,
 } from "lucide-react";
 import "../css/MarketplaceListing.css";
-import smillingWoman from "../assets/smillingWoman.jpg";
 import { BASE_URL } from "../constant_url";
 import ChatBox from "./ChatBox.jsx";
 import SellerConversations from "./SellerConversations";
@@ -441,7 +440,6 @@ const MarketplaceListing = () => {
                   <button
                     onClick={handleAddToCart}
                     className="add-to-cart-button"
-                    // Hide button if user is the seller OR if bidding is enabled and user is not seller
                     style={{
                       display:
                         numericBuyerId === numericSellerId ||
@@ -458,12 +456,23 @@ const MarketplaceListing = () => {
               </div>
 
               <div className="product-details">
-                <p className="condition">
-                  <span className="label">Condition:</span>
+                <p className="category">
+                  <span className="label">Category:</span>
+                  <span className="value">{listing.categoryName || "Not specified"}</span>
+                </p>
+                <p className="quantity">
+                  <span className="label">Quantity:</span>
+                  <span className="value">{listing.quantity || "Not specified"}</span>
+                </p>
+                <p className="purchase-date">
+                  <span className="label">Purchased On:</span>
                   <span className="value">
-                    {listing.condition || "Not specified"}
+                    {listing.purchaseDate
+                      ? new Date(listing.purchaseDate).toLocaleDateString()
+                      : "Not specified"}
                   </span>
                 </p>
+                
                 <div className="description">
                   <h2>Description</h2>
                   <p>{listing.description}</p>
@@ -472,13 +481,11 @@ const MarketplaceListing = () => {
 
               <div className="seller-info-container">
                 <div className="seller-info">
-                  <img
-                    src={smillingWoman}
-                    alt="Seller"
-                    className="seller-image"
-                  />
+                  <div className="seller-image-placeholder">
+                    {listing?.seller?.username ? listing.seller.username.charAt(0).toUpperCase() : "?"}
+                  </div>
                   <div>
-                    <h3>{listing.seller.username || "Anonymous"}</h3>
+                    <h3>{listing?.seller?.username || "Anonymous"}</h3>
                     <div className="seller-joined">
                       Seller since{" "}
                       {new Date(listing.createdAt).toLocaleDateString("en-US", {

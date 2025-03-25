@@ -1,5 +1,6 @@
 package com.dalhousie.dalhousie_marketplace_backend.controller;
 
+import com.dalhousie.dalhousie_marketplace_backend.DTO.ListingDTO;
 import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
 import com.dalhousie.dalhousie_marketplace_backend.model.ListingImage;
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
@@ -62,11 +63,16 @@ public class ListingController {
     @GetMapping("/{id}")
     public ResponseEntity<?> getListingById(@PathVariable Long id) {
         try {
-            Listing listing = listingService.getListingById(id);
+            ListingDTO listing = listingService.getListingById(id);
             return ResponseEntity.ok(listing);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
+    }
+    @GetMapping("/dto/{id}")
+    public ResponseEntity<ListingDTO> getListing(@PathVariable Long id) {
+    ListingDTO listing = listingService.getListingById(id);
+    return ResponseEntity.ok(listing);
     }
 
     /**
