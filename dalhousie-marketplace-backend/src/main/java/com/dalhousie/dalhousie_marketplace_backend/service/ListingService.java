@@ -101,7 +101,8 @@ public class ListingService {
         listing.setSeller(seller);
         Listing savedListing = listingRepository.save(listing);
         notifyUsersAboutNewListing(savedListing, seller);
-
+        if(listing.getBiddingAllowed())
+            notifyUsersAboutNewBidding(savedListing, seller);
         if (images != null && images.length > 0) {
             boolean isFirstImage = true;
             for (MultipartFile image : images) {
@@ -134,16 +135,35 @@ public class ListingService {
             }
         }
     }
-    @Transactional(readOnly = true)
-    public ListingDTO getListingById(Long id) {
+    private void notifyUsersAboutNewBidding(Listing listing, User seller) {
+        List<User> usersToNotify = userRepository.findAll();
+
+        for (User user : usersToNotify) {
+            if (!user.equals(seller)) { // Don't notify the seller themselves
+                notificationService.sendNotification(
+                        user,
+                        NotificationType.BID,
+                        "New Bidding: " + listing.getTitle()
+
+                );
+            }
+        }
+    }
+    /**
+     * Get a listing by ID and increment its view count
+     * @param id Listing ID
+     * @return The listing with the specified ID
+     */
+    @Transactional
+    public ListingDTO  getListingById(Long id) {
         Listing listing = listingRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Listing not found"));
-    
+
         listing.setViews(listing.getViews() + 1);
         listingRepository.save(listing);
-    
+
         Category category = categoryRepository.findById(listing.getCategoryId()).orElse(null);
-    
+
         ListingDTO dto = new ListingDTO();
         dto.setId(listing.getId());
         dto.setTitle(listing.getTitle());
@@ -154,7 +174,7 @@ public class ListingService {
         dto.setCreatedAt(listing.getCreatedAt());
         dto.setCategoryId(listing.getCategoryId());
         dto.setCategoryName(category != null ? category.getName() : "Not specified");
-        
+
         User seller = listing.getSeller();
         if (seller != null) {
         dto.setSeller(new SellerDTO(seller.getUserId(), seller.getUsername()));

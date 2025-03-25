@@ -183,4 +183,11 @@ public class Listing {
     public void setReviewCount(Integer reviewCount) {
         this.reviewCount = reviewCount;
     }
+    public Date getPurchaseDate() {
+        return purchaseDate;
+    }
+
+    public void setPurchaseDate(Date purchaseDate) {
+        this.purchaseDate = purchaseDate;
+    }
 }
