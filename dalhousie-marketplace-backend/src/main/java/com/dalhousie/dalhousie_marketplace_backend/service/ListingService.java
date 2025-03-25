@@ -155,7 +155,7 @@ public class ListingService {
      * @return The listing with the specified ID
      */
     @Transactional
-    public Listing getListingById(Long id) {
+    public ListingDTO  getListingById(Long id) {
         Listing listing = listingRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Listing not found"));
 
