@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect,useRef  } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ReviewComponent from "../component/ReviewComponent";
 import {
@@ -25,6 +25,7 @@ const checkWishlistStatus = async (productId) => {
   try {
     const token = localStorage.getItem("token");
     const userId = localStorage.getItem("userId");
+    
 
     if (!token || !userId) {
       return false;
@@ -182,6 +183,7 @@ const MarketplaceListing = () => {
   const buyerId = localStorage.getItem("userId");
   const listingId = id;
   const sellerId = listing?.seller?.userId;
+  const imagesRef = useRef([]);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -255,6 +257,7 @@ const MarketplaceListing = () => {
         });
 
         const resolvedImages = await Promise.all(imagePromises);
+        imagesRef.current = resolvedImages;
         setImages(resolvedImages);
         setLoading(false);
       } catch (error) {
@@ -269,13 +272,13 @@ const MarketplaceListing = () => {
     }
 
     return () => {
-      images.forEach((image) => {
+      imagesRef.current.forEach((image) => {
         if (image.url.startsWith("blob:")) {
           URL.revokeObjectURL(image.url);
         }
       });
     };
-  }, [id, navigate, images]);
+  }, [id, navigate]);
 
   const handleLoginPrompt = () => {
     if (!isAuthenticated) {
