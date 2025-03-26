@@ -13,7 +13,7 @@ public class ListingDTO {
     private Date purchaseDate;
     private Date createdAt;
     private SellerDTO seller;
-
+    private Boolean biddingAllowed;
     // Getters and Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -44,4 +44,7 @@ public class ListingDTO {
 
     public SellerDTO getSeller() { return seller; }
     public void setSeller(SellerDTO seller) { this.seller = seller; }
+
+    public boolean getbiddingAllowed() { return biddingAllowed; }
+    public void setBiddingAllowed(boolean biddingAllowed) { this.biddingAllowed = biddingAllowed; }
 }

@@ -174,6 +174,7 @@ public class ListingService {
         dto.setCreatedAt(listing.getCreatedAt());
         dto.setCategoryId(listing.getCategoryId());
         dto.setCategoryName(category != null ? category.getName() : "Not specified");
+        dto.setBiddingAllowed(listing.getBiddingAllowed());
 
         User seller = listing.getSeller();
         if (seller != null) {
