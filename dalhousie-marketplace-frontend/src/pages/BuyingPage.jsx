@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect,useRef  } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Heart,
@@ -15,6 +15,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
   const [imageUrl, setImageUrl] = useState(null);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const navigate = useNavigate();
+  const imageUrlRef = useRef(null);
 
   useEffect(() => {
     const fetchImage = async () => {
@@ -55,6 +56,7 @@ const ProductCard = ({ product, onToggleWishlist }) => {
             if (imageResponse.ok) {
               const blob = await imageResponse.blob();
               const objectUrl = URL.createObjectURL(blob);
+              imageUrlRef.current = objectUrl;
               setImageUrl(objectUrl);
             }
           }
@@ -75,11 +77,11 @@ const ProductCard = ({ product, onToggleWishlist }) => {
 
     // Cleanup function
     return () => {
-      if (imageUrl) {
-        URL.revokeObjectURL(imageUrl);
+      if (imageUrlRef.current) {
+        URL.revokeObjectURL(imageUrlRef.current);
       }
     };
-  }, [product.id, navigate, imageUrl]);
+  }, [product.id, navigate]);
 
   const checkWishlistStatus = async (productId) => {
     try {

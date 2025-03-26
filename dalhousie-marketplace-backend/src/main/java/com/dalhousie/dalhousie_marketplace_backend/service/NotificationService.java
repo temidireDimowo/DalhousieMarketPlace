@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -52,32 +53,97 @@ public class NotificationService {
             notificationRepository.save(notification);
         }
     }
-
     public List<Notification> getNotificationsForUser(Long userId) {
-        //return notificationRepository.findByUser_UserId(userId);
         UserPreferences preferences = userPreferencesRepository.findByUser_UserId(userId);
 
+        if (preferences == null) {
+            preferences = new UserPreferences();
+            preferences.setReceiveMessages(true);
+            preferences.setReceiveItems(true);
+            preferences.setReceiveBids(true);
+            preferences.setKeywords(new ArrayList<>());
+        }
+
+        boolean receiveMessages = preferences.isReceiveMessages();
+        boolean receiveItems = preferences.isReceiveItems();
+        boolean receiveBids = preferences.isReceiveBids();
+        List<String> keywords = preferences.getKeywords();
 
         List<Notification> notifications = getUnreadNotifications(userId);
 
         return notifications.stream()
                 .filter(notif -> {
-                    if (notif.getType() == null) {
-                        return false; // skip if type is missing/null
-                    }
+                    if (notif.getType() == null) return false;
+
                     switch (notif.getType()) {
                         case MESSAGE:
-                            return preferences.isReceiveMessages();
+                            return receiveMessages;
+
                         case ITEM:
-                            return preferences.isReceiveItems();
+                            if (!receiveItems) return false;
+                            String message = notif.getMessage();
+                            if (keywords == null || keywords.isEmpty()) return true;
+                            if (message == null) return false;
+
+                            return keywords.stream()
+                                    .anyMatch(keyword -> message.toLowerCase().contains(keyword.toLowerCase()));
+
                         case BID:
-                            return preferences.isReceiveBids();
+                            return receiveBids;
+
                         default:
                             return false;
                     }
                 })
                 .collect(Collectors.toList());
     }
+
+//    public List<Notification> getNotificationsForUser(Long userId) {
+//        //return notificationRepository.findByUser_UserId(userId);
+//        UserPreferences preferences = userPreferencesRepository.findByUser_UserId(userId);
+//
+////        if (preferences == null) {
+////            preferences = new UserPreferences();
+////            preferences.setReceiveMessages(true);
+////            preferences.setReceiveItems(true);
+////            preferences.setReceiveBids(true);
+////            preferences.setKeywords(new ArrayList<>());
+////        }
+//        List<Notification> notifications = getUnreadNotifications(userId);
+//
+//        return notifications.stream()
+//                .filter(notif -> {
+//                    if (notif.getType() == null) {
+//                        return false; // skip if type is missing/null
+//                    }
+//                    switch (notif.getType()) {
+//                        case MESSAGE:
+//                            return preferences.isReceiveMessages();
+//                        case ITEM:
+//                            if (!preferences.isReceiveItems()) return false;
+//
+//                            List<String> keywords = preferences.getKeywords();
+//                            String message = notif.getMessage();
+//
+//                            if (keywords == null || keywords.isEmpty()) {
+//                                return true; // No keywords set → allow all item notifications
+//                            }
+//
+//                            if (message == null) return false; // Notification has no message → skip
+//
+//                            // Only allow if message contains at least one keyword
+//                            return keywords.stream()
+//                                    .anyMatch(keyword -> message.toLowerCase().contains(keyword.toLowerCase()));
+//
+//
+//                        case BID:
+//                            return preferences.isReceiveBids();
+//                        default:
+//                            return false;
+//                    }
+//                })
+//                .collect(Collectors.toList());
+//    }
 
     public void markNotificationAsRead(Long notificationId) {
         Notification notification = notificationRepository.findById(notificationId)

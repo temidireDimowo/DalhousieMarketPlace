@@ -1,5 +1,7 @@
 package com.dalhousie.dalhousie_marketplace_backend.service;
 
+import com.dalhousie.dalhousie_marketplace_backend.DTO.ListingDTO;
+import com.dalhousie.dalhousie_marketplace_backend.DTO.SellerDTO;
 import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.CategoryRepository;
@@ -9,6 +11,7 @@ import com.dalhousie.dalhousie_marketplace_backend.repository.ListingImageReposi
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -94,10 +97,12 @@ public class ListingService {
         }
 
         // Associate seller with listing
+        listing.setPurchaseDate(listing.getPurchaseDate());
         listing.setSeller(seller);
         Listing savedListing = listingRepository.save(listing);
         notifyUsersAboutNewListing(savedListing, seller);
-
+        if(listing.getBiddingAllowed())
+            notifyUsersAboutNewBidding(savedListing, seller);
         if (images != null && images.length > 0) {
             boolean isFirstImage = true;
             for (MultipartFile image : images) {
@@ -130,30 +135,53 @@ public class ListingService {
             }
         }
     }
+    private void notifyUsersAboutNewBidding(Listing listing, User seller) {
+        List<User> usersToNotify = userRepository.findAll();
 
+        for (User user : usersToNotify) {
+            if (!user.equals(seller)) { // Don't notify the seller themselves
+                notificationService.sendNotification(
+                        user,
+                        NotificationType.BID,
+                        "New Bidding: " + listing.getTitle()
+
+                );
+            }
+        }
+    }
     /**
      * Get a listing by ID and increment its view count
      * @param id Listing ID
      * @return The listing with the specified ID
      */
     @Transactional
-    public Listing getListingById(Long id) {
+    public ListingDTO  getListingById(Long id) {
         Listing listing = listingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Listing not found with id: " + id));
+            .orElseThrow(() -> new RuntimeException("Listing not found"));
 
-        // Increment view count
         listing.setViews(listing.getViews() + 1);
         listingRepository.save(listing);
 
-        return listing;
-    }
+        Category category = categoryRepository.findById(listing.getCategoryId()).orElse(null);
 
-    /**
-     * Update listing rating statistics
-     * @param listingId Listing ID
-     * @param averageRating New average rating
-     * @param reviewCount New review count
-     */
+        ListingDTO dto = new ListingDTO();
+        dto.setId(listing.getId());
+        dto.setTitle(listing.getTitle());
+        dto.setDescription(listing.getDescription());
+        dto.setPrice(listing.getPrice());
+        dto.setQuantity(listing.getQuantity());
+        dto.setPurchaseDate(listing.getPurchaseDate());
+        dto.setCreatedAt(listing.getCreatedAt());
+        dto.setCategoryId(listing.getCategoryId());
+        dto.setCategoryName(category != null ? category.getName() : "Not specified");
+        dto.setBiddingAllowed(listing.getBiddingAllowed());
+
+        User seller = listing.getSeller();
+        if (seller != null) {
+        dto.setSeller(new SellerDTO(seller.getUserId(), seller.getUsername()));
+        }
+        return dto;
+    }
     @Transactional
     public void updateListingRatingStats(Long listingId, Double averageRating, Integer reviewCount) {
         Listing listing = listingRepository.findById(listingId)
@@ -163,5 +191,31 @@ public class ListingService {
         listing.setReviewCount(reviewCount);
 
         listingRepository.save(listing);
+    }
+
+    /**
+     * Get all active listings that allow bidding
+     * @return List of biddable listings
+     */
+    @Transactional(readOnly = true)
+    public List<Listing> getBiddableListings() {
+        return listingRepository.findByBiddingAllowedAndStatus(true, Listing.ListingStatus.ACTIVE);
+    }
+
+    /**
+     * Get all biddable listings for a specific seller
+     *
+     * @param sellerId ID of the seller
+     * @return List of all biddable listings by the seller
+     */
+    @Transactional(readOnly = true)
+    public List<Listing> getBiddingListingsBySeller(Long sellerId) {
+        // Get all listings by this seller
+        List<Listing> sellerListings = listingRepository.findBySellerId(sellerId);
+
+        // Filter for only active listings that allow bidding
+        return sellerListings.stream()
+                .filter(listing -> listing.getBiddingAllowed())
+                .collect(Collectors.toList());
     }
 }

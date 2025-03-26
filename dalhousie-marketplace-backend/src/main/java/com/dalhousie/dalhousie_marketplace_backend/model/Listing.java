@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.Setter;
 import java.util.Date;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
 @Entity
 @Getter
 @Setter
@@ -64,6 +66,11 @@ public class Listing {
     @Temporal(TemporalType.TIMESTAMP)
     private Date updatedAt;
 
+    @Column(name = "purchase_date")
+    @DateTimeFormat(pattern = "yyyy-MM-dd")  
+    @Temporal(TemporalType.DATE)
+    private Date purchaseDate;
+
     @PrePersist
     protected void onCreate() {
         createdAt = updatedAt = new Date();
@@ -73,6 +80,8 @@ public class Listing {
     protected void onUpdate() {
         updatedAt = new Date();
     }
+
+    
 
     public enum ListingStatus {
         ACTIVE, INACTIVE, SOLD
@@ -173,5 +182,12 @@ public class Listing {
 
     public void setReviewCount(Integer reviewCount) {
         this.reviewCount = reviewCount;
+    }
+    public Date getPurchaseDate() {
+        return purchaseDate;
+    }
+
+    public void setPurchaseDate(Date purchaseDate) {
+        this.purchaseDate = purchaseDate;
     }
 }
