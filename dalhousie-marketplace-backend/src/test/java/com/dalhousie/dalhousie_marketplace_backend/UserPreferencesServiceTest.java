@@ -10,6 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.ArrayList;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -68,7 +69,7 @@ public class UserPreferencesServiceTest {
 
     @Test
     void testUpdatePreferences_UserExists_UpdatesPreferences() {
-        UserPreferences newPreferences = new UserPreferences(user, false, true, false);
+        UserPreferences newPreferences = new UserPreferences(user, false, true, false, new ArrayList<>());
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(userPreferencesRepository.findByUser_UserId(1L)).thenReturn(userPreferences);
@@ -83,7 +84,7 @@ public class UserPreferencesServiceTest {
 
     @Test
     void testUpdatePreferences_UserDoesNotExist_ThrowsException() {
-        UserPreferences newPreferences = new UserPreferences(user, false, true, false);
+        UserPreferences newPreferences = new UserPreferences(user, false, true, false, new ArrayList<>());
 
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
@@ -97,7 +98,7 @@ public class UserPreferencesServiceTest {
 
     @Test
     void testUpdatePreferences_NewPreferences_CreatesDefault() {
-        UserPreferences newPreferences = new UserPreferences(user, false, false, true);
+        UserPreferences newPreferences = new UserPreferences(user, false, false, true, new ArrayList<>());
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(userPreferencesRepository.findByUser_UserId(1L)).thenReturn(null);
