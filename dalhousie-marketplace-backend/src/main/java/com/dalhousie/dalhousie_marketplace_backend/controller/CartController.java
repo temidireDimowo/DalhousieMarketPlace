@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Optional;
+
 @RestController
 @RequestMapping("/api/cart")
 public class CartController {
@@ -19,24 +21,41 @@ public class CartController {
         this.jwtUtil = jwtUtil;
     }
 
+
+    private Optional<Long> extractUserId(String authHeader) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            try {
+                String token = authHeader.substring(7);
+                Long userId = jwtUtil.extractUserId(token);
+                return Optional.of(userId);
+            } catch (Exception e) {
+                // Token extraction or validation error.
+                return Optional.empty();
+            }
+        }
+        return Optional.empty();
+    }
+
+    private ResponseEntity<String> unauthorizedResponse(String message) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(message);
+    }
+
+    private ResponseEntity<String> forbiddenResponse(String message) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(message);
+    }
+
+
     @GetMapping("/{userId}")
-    public ResponseEntity<?> getCart(
-            @PathVariable Long userId,
-            @RequestHeader("Authorization") String authHeader) {
+    public ResponseEntity<?> getCart(@PathVariable Long userId,
+                                     @RequestHeader("Authorization") String authHeader) {
+        Optional<Long> tokenUserIdOpt = extractUserId(authHeader);
+        if (tokenUserIdOpt.isEmpty()) {
+            return unauthorizedResponse("Missing or invalid authorization token");
+        }
+        if (!userId.equals(tokenUserIdOpt.get())) {
+            return forbiddenResponse("You are not authorized to access this cart");
+        }
         try {
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long tokenUserId = jwtUtil.extractUserId(token);
-
-            if (!userId.equals(tokenUserId)) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body("You are not authorized to access this cart");
-            }
-
             Cart cart = cartService.getCartByUserId(userId);
             return ResponseEntity.ok(cart);
         } catch (Exception e) {
@@ -46,25 +65,18 @@ public class CartController {
     }
 
     @PostMapping("/{userId}/add/{listingId}")
-    public ResponseEntity<?> addItemToCart(
-            @PathVariable Long userId,
-            @PathVariable Long listingId,
-            @RequestParam int quantity,
-            @RequestHeader("Authorization") String authHeader) {
+    public ResponseEntity<?> addItemToCart(@PathVariable Long userId,
+                                           @PathVariable Long listingId,
+                                           @RequestParam int quantity,
+                                           @RequestHeader("Authorization") String authHeader) {
+        Optional<Long> tokenUserIdOpt = extractUserId(authHeader);
+        if (tokenUserIdOpt.isEmpty()) {
+            return unauthorizedResponse("Missing or invalid authorization token");
+        }
+        if (!userId.equals(tokenUserIdOpt.get())) {
+            return forbiddenResponse("You are not authorized to modify this cart");
+        }
         try {
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long tokenUserId = jwtUtil.extractUserId(token);
-
-            if (!userId.equals(tokenUserId)) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body("You are not authorized to modify this cart");
-            }
-
             Cart updatedCart = cartService.addItemToCart(userId, listingId, quantity);
             return ResponseEntity.ok(updatedCart);
         } catch (Exception e) {
@@ -74,30 +86,21 @@ public class CartController {
     }
 
     @PutMapping("/{userId}/items/{listingId}")
-    public ResponseEntity<?> updateCartItemQuantity(
-            @PathVariable Long userId,
-            @PathVariable Long listingId,
-            @RequestParam int quantity,
-            @RequestHeader("Authorization") String authHeader) {
+    public ResponseEntity<?> updateCartItemQuantity(@PathVariable Long userId,
+                                                    @PathVariable Long listingId,
+                                                    @RequestParam int quantity,
+                                                    @RequestHeader("Authorization") String authHeader) {
+        Optional<Long> tokenUserIdOpt = extractUserId(authHeader);
+        if (tokenUserIdOpt.isEmpty()) {
+            return unauthorizedResponse("Missing or invalid authorization token");
+        }
+        if (!userId.equals(tokenUserIdOpt.get())) {
+            return forbiddenResponse("You are not authorized to modify this cart");
+        }
+        if (quantity < 1) {
+            return ResponseEntity.badRequest().body("Quantity must be greater than 0");
+        }
         try {
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long tokenUserId = jwtUtil.extractUserId(token);
-
-            if (!userId.equals(tokenUserId)) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body("You are not authorized to modify this cart");
-            }
-
-            if (quantity < 1) {
-                return ResponseEntity.badRequest()
-                        .body("Quantity must be greater than 0");
-            }
-
             Cart updatedCart = cartService.updateCartItemQuantity(userId, listingId, quantity);
             return ResponseEntity.ok(updatedCart);
         } catch (Exception e) {
@@ -107,24 +110,17 @@ public class CartController {
     }
 
     @DeleteMapping("/{userId}/items/{listingId}")
-    public ResponseEntity<?> removeCartItem(
-            @PathVariable Long userId,
-            @PathVariable Long listingId,
-            @RequestHeader("Authorization") String authHeader) {
+    public ResponseEntity<?> removeCartItem(@PathVariable Long userId,
+                                            @PathVariable Long listingId,
+                                            @RequestHeader("Authorization") String authHeader) {
+        Optional<Long> tokenUserIdOpt = extractUserId(authHeader);
+        if (tokenUserIdOpt.isEmpty()) {
+            return unauthorizedResponse("Missing or invalid authorization token");
+        }
+        if (!userId.equals(tokenUserIdOpt.get())) {
+            return forbiddenResponse("You are not authorized to modify this cart");
+        }
         try {
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long tokenUserId = jwtUtil.extractUserId(token);
-
-            if (!userId.equals(tokenUserId)) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body("You are not authorized to modify this cart");
-            }
-
             Cart updatedCart = cartService.removeCartItem(userId, listingId);
             return ResponseEntity.ok(updatedCart);
         } catch (Exception e) {
@@ -134,23 +130,16 @@ public class CartController {
     }
 
     @DeleteMapping("/{userId}")
-    public ResponseEntity<?> clearCart(
-            @PathVariable Long userId,
-            @RequestHeader("Authorization") String authHeader) {
+    public ResponseEntity<?> clearCart(@PathVariable Long userId,
+                                       @RequestHeader("Authorization") String authHeader) {
+        Optional<Long> tokenUserIdOpt = extractUserId(authHeader);
+        if (tokenUserIdOpt.isEmpty()) {
+            return unauthorizedResponse("Missing or invalid authorization token");
+        }
+        if (!userId.equals(tokenUserIdOpt.get())) {
+            return forbiddenResponse("You are not authorized to modify this cart");
+        }
         try {
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long tokenUserId = jwtUtil.extractUserId(token);
-
-            if (!userId.equals(tokenUserId)) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body("You are not authorized to modify this cart");
-            }
-
             Cart cart = cartService.getCartByUserId(userId);
             cartService.clearCart(cart.getCartId());
             return ResponseEntity.noContent().build();
