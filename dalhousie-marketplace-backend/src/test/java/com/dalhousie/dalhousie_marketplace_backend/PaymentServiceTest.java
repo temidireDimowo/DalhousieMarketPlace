@@ -148,124 +148,124 @@
 //      * Tests that a payment's status is updated to COMPLETED upon successful payment.
 //      * Verifies both payment and order status updates.
 //      */
-// //    @Test
-// //    void handleSuccessfulPayment_shouldUpdatePaymentStatus() {
-// //        // Arrange
-// //        when(paymentRepository.findByStripePaymentIntentId(anyString())).thenReturn(Optional.of(mockPayment));
-// //        when(orderService.getOrderById(anyLong())).thenReturn(mockOrder);
-// //
-// //        // Act
-// //        paymentService.handleSuccessfulPayment(mockPaymentIntent);
-// //
-// //        // Assert
-// //        verify(paymentRepository).save(argThat(payment ->
-// //                payment.getPaymentStatus() == Payment.PaymentStatus.COMPLETED
-// //        ));
-// //
-// //        verify(orderService).updateOrder(argThat(order ->
-// //                order.getOrderStatus() == OrderStatus.COMPLETED
-// //        ));
-// //    }
-// //
-// //    /**
-// //     * Tests that payment and order status are updated when a payment fails.
-// //     * Verifies both are marked appropriately (FAILED and CANCELLED).
-// //     */
-// //    @Test
-// //    void handleFailedPayment_shouldUpdatePaymentAndOrderStatus() {
-// //        // Arrange
-// //        when(paymentRepository.findByStripePaymentIntentId(anyString())).thenReturn(Optional.of(mockPayment));
-// //        when(orderService.getOrderById(anyLong())).thenReturn(mockOrder);
-// //
-// //        // Act
-// //        paymentService.handleFailedPayment(mockPaymentIntent);
-// //
-// //        // Assert
-// //        verify(paymentRepository).save(argThat(payment ->
-// //                payment.getPaymentStatus() == Payment.PaymentStatus.FAILED
-// //        ));
-// //
-// //        verify(orderService).updateOrder(argThat(order ->
-// //                order.getOrderStatus() == OrderStatus.CANCELLED
-// //        ));
-// //    }
-// //
-// //    /**
-// //     * Tests that a listing's stock is reduced after a successful payment.
-// //     * Verifies the listing repository save method is called with reduced quantity.
-// //     */
-// //    @Test
-// //    void handleSuccessfulPayment_shouldReduceListingStock() {
-// //        // Arrange
-// //        when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.of(mockPayment));
-// //        when(orderService.getOrderById(1L)).thenReturn(mockOrder);
-// //        when(orderRepository.findOrderWithItems(1L)).thenReturn(mockOrder);
-// //
-// //        // Act
-// //        paymentService.handleSuccessfulPayment(mockPaymentIntent);
-// //
-// //        // Assert
-// //        // Verify the order status was changed to COMPLETED
-// //        verify(orderService).updateOrder(any(Order.class));
-// //
-// //        // Verify that the listing stock was updated
-// //        verify(listingRepository).save(argThat(listing -> {
-// //            // The stock should be reduced by the quantity of the order item (5 - 2 = 3)
-// //            return listing.getId().equals(1L) && listing.getQuantity() == 3;
-// //        }));
-// //    }
-// //
-// //    /**
-// //     * Tests that a listing is marked as SOLD when its stock reaches zero.
-// //     * Verifies both quantity update and status change.
-// //     */
-// //    @Test
-// //    void handleSuccessfulPayment_shouldMarkListingAsSoldWhenStockReachesZero() {
-// //        // Arrange
-// //        // Change the initial stock to match the order quantity
-// //        mockListing.setQuantity(2); // Initial stock of 2
-// //        mockOrderItem.setQuantity(2); // Buying 2 units
-// //
-// //        when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.of(mockPayment));
-// //        when(orderService.getOrderById(1L)).thenReturn(mockOrder);
-// //        when(orderRepository.findOrderWithItems(1L)).thenReturn(mockOrder);
-// //
-// //        // Act
-// //        paymentService.handleSuccessfulPayment(mockPaymentIntent);
-// //
-// //        // Assert
-// //        // Verify the order status was changed to COMPLETED
-// //        verify(orderService).updateOrder(any(Order.class));
-// //
-// //        // Verify that the listing stock was updated and status changed to SOLD
-// //        verify(listingRepository).save(argThat(listing -> {
-// //            return listing.getId().equals(1L)
-// //                    && listing.getQuantity() == 0
-// //                    && listing.getStatus() == Listing.ListingStatus.SOLD;
-// //        }));
-// //    }
-// //
-// //    /**
-// //     * Tests that listing update is skipped when order items are null.
-// //     * Verifies that listingRepository.save() is never called.
-// //     */
-// //    @Test
-// //    void handleSuccessfulPayment_shouldNotUpdateListingWhenOrderItemsAreNull() {
-// //        // Arrange
-// //        mockOrder.setItems(null);
-// //
-// //        when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.of(mockPayment));
-// //        when(orderService.getOrderById(1L)).thenReturn(mockOrder);
-// //        when(orderRepository.findOrderWithItems(1L)).thenReturn(mockOrder);
-// //
-// //        // Act
-// //        paymentService.handleSuccessfulPayment(mockPaymentIntent);
-// //
-// //        // Assert
-// //        // Verify the order status was changed to COMPLETED
-// //        verify(orderService).updateOrder(any(Order.class));
-// //
-// //        // Verify that the listing was not updated
-// //        verify(listingRepository, never()).save(any(Listing.class));
-// //    }
+//    @Test
+//    void handleSuccessfulPayment_shouldUpdatePaymentStatus() {
+//        // Arrange
+//        when(paymentRepository.findByStripePaymentIntentId(anyString())).thenReturn(Optional.of(mockPayment));
+//        when(orderService.getOrderById(anyLong())).thenReturn(mockOrder);
+
+//        // Act
+//        paymentService.handleSuccessfulPayment(mockPaymentIntent);
+
+//        // Assert
+//        verify(paymentRepository).save(argThat(payment ->
+//                payment.getPaymentStatus() == Payment.PaymentStatus.COMPLETED
+//        ));
+
+//        verify(orderService).updateOrder(argThat(order ->
+//                order.getOrderStatus() == OrderStatus.COMPLETED
+//        ));
+//    }
+
+//    /**
+//     * Tests that payment and order status are updated when a payment fails.
+//     * Verifies both are marked appropriately (FAILED and CANCELLED).
+//     */
+//    @Test
+//    void handleFailedPayment_shouldUpdatePaymentAndOrderStatus() {
+//        // Arrange
+//        when(paymentRepository.findByStripePaymentIntentId(anyString())).thenReturn(Optional.of(mockPayment));
+//        when(orderService.getOrderById(anyLong())).thenReturn(mockOrder);
+
+//        // Act
+//        paymentService.handleFailedPayment(mockPaymentIntent);
+
+//        // Assert
+//        verify(paymentRepository).save(argThat(payment ->
+//                payment.getPaymentStatus() == Payment.PaymentStatus.FAILED
+//        ));
+
+//        verify(orderService).updateOrder(argThat(order ->
+//                order.getOrderStatus() == OrderStatus.CANCELLED
+//        ));
+//    }
+
+//    /**
+//     * Tests that a listing's stock is reduced after a successful payment.
+//     * Verifies the listing repository save method is called with reduced quantity.
+//     */
+//    @Test
+//    void handleSuccessfulPayment_shouldReduceListingStock() {
+//        // Arrange
+//        when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.of(mockPayment));
+//        when(orderService.getOrderById(1L)).thenReturn(mockOrder);
+//        when(orderRepository.findOrderWithItems(1L)).thenReturn(mockOrder);
+
+//        // Act
+//        paymentService.handleSuccessfulPayment(mockPaymentIntent);
+
+//        // Assert
+//        // Verify the order status was changed to COMPLETED
+//        verify(orderService).updateOrder(any(Order.class));
+
+//        // Verify that the listing stock was updated
+//        verify(listingRepository).save(argThat(listing -> {
+//            // The stock should be reduced by the quantity of the order item (5 - 2 = 3)
+//            return listing.getId().equals(1L) && listing.getQuantity() == 3;
+//        }));
+//    }
+
+//    /**
+//     * Tests that a listing is marked as SOLD when its stock reaches zero.
+//     * Verifies both quantity update and status change.
+//     */
+//    @Test
+//    void handleSuccessfulPayment_shouldMarkListingAsSoldWhenStockReachesZero() {
+//        // Arrange
+//        // Change the initial stock to match the order quantity
+//        mockListing.setQuantity(2); // Initial stock of 2
+//        mockOrderItem.setQuantity(2); // Buying 2 units
+
+//        when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.of(mockPayment));
+//        when(orderService.getOrderById(1L)).thenReturn(mockOrder);
+//        when(orderRepository.findOrderWithItems(1L)).thenReturn(mockOrder);
+
+//        // Act
+//        paymentService.handleSuccessfulPayment(mockPaymentIntent);
+
+//        // Assert
+//        // Verify the order status was changed to COMPLETED
+//        verify(orderService).updateOrder(any(Order.class));
+
+//        // Verify that the listing stock was updated and status changed to SOLD
+//        verify(listingRepository).save(argThat(listing -> {
+//            return listing.getId().equals(1L)
+//                    && listing.getQuantity() == 0
+//                    && listing.getStatus() == Listing.ListingStatus.SOLD;
+//        }));
+//    }
+
+//    /**
+//     * Tests that listing update is skipped when order items are null.
+//     * Verifies that listingRepository.save() is never called.
+//     */
+//    @Test
+//    void handleSuccessfulPayment_shouldNotUpdateListingWhenOrderItemsAreNull() {
+//        // Arrange
+//        mockOrder.setItems(null);
+
+//        when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.of(mockPayment));
+//        when(orderService.getOrderById(1L)).thenReturn(mockOrder);
+//        when(orderRepository.findOrderWithItems(1L)).thenReturn(mockOrder);
+
+//        // Act
+//        paymentService.handleSuccessfulPayment(mockPaymentIntent);
+
+//        // Assert
+//        // Verify the order status was changed to COMPLETED
+//        verify(orderService).updateOrder(any(Order.class));
+
+//        // Verify that the listing was not updated
+//        verify(listingRepository, never()).save(any(Listing.class));
+//    }
 // }

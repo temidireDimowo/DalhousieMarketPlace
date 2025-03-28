@@ -322,32 +322,32 @@
 // //        highestBid.setBuyer(buyer);
 // //        highestBid.setProposedPrice(120.0);
 // //        highestBid.setStatus(BidStatus.PENDING);
-// //
+
 // //        List<Bid> allBids = Arrays.asList(bid, highestBid);
-// //
+
 // //        when(bidRepository.findByListingIdAndStatusOrderByProposedPriceDesc(
 // //                eq(listing.getId()),
 // //                eq(BidStatus.PENDING)
 // //        )).thenReturn(allBids);
-// //
+
 // //        when(bidRepository.save(any(Bid.class))).thenReturn(highestBid);
 // //        when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
 // //        when(listingRepository.save(any(Listing.class))).thenReturn(listing);
-// //
+
 // //        Bid winner = bidService.finalizeBidding(listing.getId(), seller.getUserId());
-// //
+
 // //        assertNotNull(winner);
 // //        assertEquals(highestBid.getId(), winner.getId());
 // //        assertEquals(BidStatus.ACCEPTED, winner.getStatus());
-// //
+
 // //        ArgumentCaptor<Listing> listingCaptor = ArgumentCaptor.forClass(Listing.class);
 // //        verify(listingRepository).save(listingCaptor.capture());
 // //        Listing savedListing = listingCaptor.getValue();
 // //        assertEquals(Listing.ListingStatus.SOLD, savedListing.getStatus());
-// //
+
 // //        ArgumentCaptor<Bid> bidCaptor = ArgumentCaptor.forClass(Bid.class);
 // //        verify(bidRepository, atLeast(2)).save(bidCaptor.capture());
-// //
+
 // //        verify(notificationService).sendNotification(
 // //                eq(buyer),
 // //                eq(NotificationType.BID),
