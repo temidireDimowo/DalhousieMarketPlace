@@ -58,8 +58,15 @@ public class AuthServiceTest {
 
     @Test
     void registerUser_shouldReturnBannerIdError_whenBannerIdExists() {
+        User conflictingUser = new User();
+        conflictingUser.setEmail("another@dal.ca"); // Different email than mockUser
+        conflictingUser.setbannerId("B12345678");
+
         when(userRepository.findByEmail("test@dal.ca")).thenReturn(Optional.empty());
-        when(userRepository.findByBannerId("B12345678")).thenReturn(Optional.of(mockUser));
+        when(userRepository.findByBannerId("B12345678")).thenReturn(Optional.of(conflictingUser)); // not mockUser
+
+        mockUser.setEmail("test@dal.ca");
+        mockUser.setbannerId("B12345678");
 
         String result = authService.registerUser(mockUser);
 

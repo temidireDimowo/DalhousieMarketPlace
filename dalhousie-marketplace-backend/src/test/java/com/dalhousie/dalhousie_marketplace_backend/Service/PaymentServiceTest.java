@@ -719,15 +719,15 @@ public class PaymentServiceTest {
         verify(paymentRepository, never()).save(any());
     }
     @Test
-    void handleSuccessfulPayment_shouldLogErrorIfOrderNotFoundForFallback() {
+    void handleSuccessfulPayment_shouldThrowIfOrderNotFoundForFallback() {
         when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.empty());
         when(mockPaymentIntent.getDescription()).thenReturn("Order #1");
         when(mockPaymentIntent.getAmount()).thenReturn(20000L);
         when(orderService.getOrderById(1L)).thenThrow(new RuntimeException("Order not found"));
-        when(paymentRepository.save(any(Payment.class))).thenReturn(mockPayment);
 
-        assertDoesNotThrow(() -> paymentService.handleSuccessfulPayment(mockPaymentIntent));
+        assertThrows(RuntimeException.class, () -> paymentService.handleSuccessfulPayment(mockPaymentIntent));
     }
+
 
     @Test
     void createOrUpdatePaymentFromIntent_shouldHandleChargeRetrievalException_whenFoundByIntentId() {

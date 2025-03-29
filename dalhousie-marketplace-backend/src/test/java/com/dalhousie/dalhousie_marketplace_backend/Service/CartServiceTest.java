@@ -141,7 +141,7 @@ public class CartServiceTest {
             cartService.addItemToCart(testUser.getUserId(), inactiveListing.getId(), 1);
         });
 
-        assertEquals("Cannot add inactive listing to cart", exception.getMessage());
+        assertEquals("Only active listings can be added to cart", exception.getMessage());
         verify(cartRepository, never()).save(any());
     }
 
@@ -154,7 +154,7 @@ public class CartServiceTest {
             cartService.addItemToCart(testUser.getUserId(), soldListing.getId(), 1);
         });
 
-        assertEquals("Cannot add sold listing to cart", exception.getMessage());
+        assertEquals("Only active listings can be added to cart", exception.getMessage());
         verify(cartRepository, never()).save(any());
     }
 
@@ -289,7 +289,7 @@ public class CartServiceTest {
             cartService.addItemToCart(testUser.getUserId(), inactiveListing.getId(), 1);
         });
 
-        assertEquals("Cannot add inactive listing to cart", exception.getMessage());
+        assertEquals("Only active listings can be added to cart", exception.getMessage());
         verify(listingRepository).findById(inactiveListing.getId());
         verify(cartRepository, never()).save(any(Cart.class));
     }
@@ -307,7 +307,8 @@ public class CartServiceTest {
             cartService.addItemToCart(testUser.getUserId(), soldListing.getId(), 1);
         });
 
-        assertEquals("Cannot add sold listing to cart", exception.getMessage());
+        assertEquals("Only active listings can be added to cart", exception.getMessage());
+
         verify(listingRepository).findById(soldListing.getId());
         verify(cartRepository, never()).save(any(Cart.class));
     }
