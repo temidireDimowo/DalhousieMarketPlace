@@ -27,16 +27,6 @@ public class CartService {
         });
     }
 
-    /**
-     * Adds an item to the user's cart
-     * Only active listings can be added to the cart
-     *
-     * @param userId User ID
-     * @param listingId Listing ID
-     * @param quantity Quantity to add
-     * @return Updated cart
-     * @throws RuntimeException If listing is not active or not found
-     */
     public Cart addItemToCart(Long userId, Long listingId, int quantity) {
         Cart cart = getCartByUserId(userId);
         Optional<Listing> listingOpt = listingRepository.findById(listingId);
@@ -47,16 +37,10 @@ public class CartService {
 
         Listing listing = listingOpt.get();
 
-        // Check if listing is active
-        if (listing.getStatus() == Listing.ListingStatus.INACTIVE) {
-            throw new RuntimeException("Cannot add inactive listing to cart");
+        if (listing.getStatus() != Listing.ListingStatus.ACTIVE) {
+            throw new RuntimeException("Only active listings can be added to cart");
         }
 
-        if (listing.getStatus() == Listing.ListingStatus.SOLD) {
-            throw new RuntimeException("Cannot add sold listing to cart");
-        }
-
-        // Check if there's enough quantity available
         if (listing.getQuantity() < quantity) {
             throw new RuntimeException("Not enough quantity available. Available: " + listing.getQuantity());
         }
@@ -74,23 +58,18 @@ public class CartService {
     public Cart updateCartItemQuantity(Long userId, Long listingId, int newQuantity) {
         Cart cart = getCartByUserId(userId);
 
-        CartItem cartItemToUpdate = cart.getCartItems().stream()
-                .filter(item -> item.getListing().getId().equals(listingId))
+        CartItem item = cart.getCartItems().stream()
+                .filter(i -> i.getListing().getId().equals(listingId))
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("Item not found in cart"));
 
-        // Update the total price by removing the old price contribution
-        BigDecimal oldPriceContribution = cartItemToUpdate.getPrice()
-                .multiply(BigDecimal.valueOf(cartItemToUpdate.getQuantity()));
-        cart.setTotalPrice(cart.getTotalPrice().subtract(oldPriceContribution));
+        BigDecimal oldTotal = item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+        cart.setTotalPrice(cart.getTotalPrice().subtract(oldTotal));
 
-        // Update quantity
-        cartItemToUpdate.setQuantity(newQuantity);
+        item.setQuantity(newQuantity);
 
-        // Add new price contribution
-        BigDecimal newPriceContribution = cartItemToUpdate.getPrice()
-                .multiply(BigDecimal.valueOf(newQuantity));
-        cart.setTotalPrice(cart.getTotalPrice().add(newPriceContribution));
+        BigDecimal newTotal = item.getPrice().multiply(BigDecimal.valueOf(newQuantity));
+        cart.setTotalPrice(cart.getTotalPrice().add(newTotal));
 
         return cartRepository.save(cart);
     }
@@ -98,21 +77,16 @@ public class CartService {
     public Cart removeCartItem(Long userId, Long listingId) {
         Cart cart = getCartByUserId(userId);
 
-        CartItem cartItemToRemove = cart.getCartItems().stream()
-                .filter(item -> item.getListing().getId().equals(listingId))
+        CartItem item = cart.getCartItems().stream()
+                .filter(i -> i.getListing().getId().equals(listingId))
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("Item not found in cart"));
 
-        // Update total price
-        BigDecimal priceReduction = cartItemToRemove.getPrice()
-                .multiply(BigDecimal.valueOf(cartItemToRemove.getQuantity()));
-        cart.setTotalPrice(cart.getTotalPrice().subtract(priceReduction));
+        BigDecimal reduction = item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+        cart.setTotalPrice(cart.getTotalPrice().subtract(reduction));
 
-        // Remove the item
-        cart.getCartItems().remove(cartItemToRemove);
+        cart.getCartItems().remove(item);
 
         return cartRepository.save(cart);
     }
-
-
 }

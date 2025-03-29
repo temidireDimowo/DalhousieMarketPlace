@@ -1,4 +1,4 @@
-package com.dalhousie.dalhousie_marketplace_backend;
+package com.dalhousie.dalhousie_marketplace_backend.Service;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.BidRepository;
@@ -126,44 +126,107 @@ public class BidPaymentServiceTest {
         Mockito.mock(BidRepository.class);
     }
 
-    /**
-     * Tests creating a checkout session for an accepted bid without an existing order.
-     */
+    @Test
+    void testNewCheckoutSession_Success() throws Exception {
+        // Ensure seller is linked properly
+        listing.setSeller(seller);
+        acceptedBid.setListing(listing);
+        acceptedBid.setBuyer(buyer);
+
+        // Mock repository returns
+        when(bidRepository.findById(acceptedBid.getId())).thenReturn(Optional.of(acceptedBid));
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+        when(orderItemRepository.save(any(OrderItem.class))).thenReturn(new OrderItem());
+        when(paymentService.createCheckoutSession(any(Order.class))).thenReturn("https://checkout.com/test");
+
+        // Act
+        String result = bidPaymentService.createBidCheckoutSession(acceptedBid.getId(), buyer.getUserId());
+
+        // Assert
+        assertEquals("https://checkout.com/test", result);
+
+        // Verify interactions
+        verify(orderRepository, times(2)).save(any(Order.class));
+        verify(orderItemRepository).save(any(OrderItem.class));
+        verify(bidRepository).save(any(Bid.class));
+        verify(notificationService).sendNotification(eq(seller), eq(NotificationType.BID), contains("Payment initiated"));
+    }
+
+
+    @Test
+    void testCheckoutWithExistingOrder_PendingStatus() throws Exception {
+        acceptedBid.setOrderId(order.getOrderId());
+        when(bidRepository.findById(acceptedBid.getId())).thenReturn(Optional.of(acceptedBid));
+        when(orderRepository.findById(order.getOrderId())).thenReturn(Optional.of(order));
+        when(paymentService.createCheckoutSession(order)).thenReturn("https://checkout.com/existing");
+
+        String result = bidPaymentService.createBidCheckoutSession(acceptedBid.getId(), buyer.getUserId());
+
+        assertEquals("https://checkout.com/existing", result);
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
 //    @Test
-//    void testNewCheckout() throws Exception {
-//        // Arrange
-//        String expectedCheckoutUrl = "https://stripe.com/checkout/test";
+//    void testBidNotFound() {
+//        when(bidRepository.findById(99L)).thenReturn(Optional.empty());
+//
+//        Exception e = assertThrows(RuntimeException.class, () -> {
+//            bidPaymentService.createBidCheckoutSession(99L, buyer.getUserId());
+//        });
+//
+//        assertEquals("Bid not found", e.getMessage());
+//    }
+
+    @Test
+    void testOnlyAcceptedBidsAllowed() {
+        when(bidRepository.findById(pendingBid.getId())).thenReturn(Optional.of(pendingBid));
+
+        Exception e = assertThrows(RuntimeException.class, () -> {
+            bidPaymentService.createBidCheckoutSession(pendingBid.getId(), buyer.getUserId());
+        });
+
+        assertEquals("Only accepted bids can be processed for payment", e.getMessage());
+    }
+
+    @Test
+    void testWrongBuyer_NotAllowed() {
+        when(bidRepository.findById(acceptedBid.getId())).thenReturn(Optional.of(acceptedBid));
+
+        Exception e = assertThrows(RuntimeException.class, () -> {
+            bidPaymentService.createBidCheckoutSession(acceptedBid.getId(), 999L); // wrong user
+        });
+
+        assertEquals("You can only pay for your own bids", e.getMessage());
+    }
+
+//    @Test
+//    void testAlreadyPaidBid() {
+//        acceptedBid.setOrderId(order.getOrderId());
+//        order.setOrderStatus(OrderStatus.COMPLETED);
 //
 //        when(bidRepository.findById(acceptedBid.getId())).thenReturn(Optional.of(acceptedBid));
-//        when(orderRepository.save(any(Order.class))).thenReturn(order);
-//        when(orderItemRepository.save(any(OrderItem.class))).thenReturn(new OrderItem());
-//        when(paymentService.createCheckoutSession(any(Order.class))).thenReturn(expectedCheckoutUrl);
+//        when(orderRepository.findById(order.getOrderId())).thenReturn(Optional.of(order));
 //
-//        // Act
-//        String resultUrl = bidPaymentService.createBidCheckoutSession(acceptedBid.getId(), buyer.getUserId());
+//        Exception e = assertThrows(RuntimeException.class, () -> {
+//            bidPaymentService.createBidCheckoutSession(acceptedBid.getId(), buyer.getUserId());
+//        });
 //
-//        // Assert
-//        assertEquals(expectedCheckoutUrl, resultUrl);
-//
-//        // Verify a new order was created
-//        verify(orderRepository).save(any(Order.class));
-//
-//        // Verify order item was created
-//        verify(orderItemRepository).save(any(OrderItem.class));
-//
-//        // Verify the bid was updated with the order ID
-//        verify(bidRepository).save(any(Bid.class));
-//
-//        // Verify checkout session was created
-//        verify(paymentService).createCheckoutSession(any(Order.class));
-//
-//        // Verify notification was sent
-//        verify(notificationService).sendNotification(
-//                eq(seller),
-//                eq(NotificationType.BID),
-//                contains("Payment initiated")
-//        );
+//        assertEquals("This bid has already been paid for", e.getMessage());
 //    }
+
+    @Test
+    void testStripeExceptionHandled() throws Exception {
+        when(bidRepository.findById(acceptedBid.getId())).thenReturn(Optional.of(acceptedBid));
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+        when(orderItemRepository.save(any(OrderItem.class))).thenReturn(new OrderItem());
+        when(paymentService.createCheckoutSession(any(Order.class))).thenThrow(new StripeException("Stripe failed", null, null, 500) {});
+
+        RuntimeException e = assertThrows(RuntimeException.class, () -> {
+            bidPaymentService.createBidCheckoutSession(acceptedBid.getId(), buyer.getUserId());
+        });
+
+        assertTrue(e.getMessage().contains("Error creating payment session"));
+    }
 
     /**
      * Tests creating a checkout session for an accepted bid with an existing order.

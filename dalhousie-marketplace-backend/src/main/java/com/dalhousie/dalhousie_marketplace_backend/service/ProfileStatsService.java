@@ -6,13 +6,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
-/**
- * Service for retrieving profile statistics.
- */
 @Service
 public class ProfileStatsService {
 
@@ -31,179 +27,102 @@ public class ProfileStatsService {
     @Autowired
     private BidRepository bidRepository;
 
-    /**
-     * Get comprehensive profile statistics for a user.
-     *
-     * @param userId The user ID
-     * @return Map containing all statistics
-     */
     public Map<String, Object> getProfileStats(Long userId) {
         Map<String, Object> stats = new HashMap<>();
-
-        // Add buyer statistics
         stats.putAll(getBuyerStats(userId));
-
-        // Add seller statistics
         stats.putAll(getSellerStats(userId));
-
         return stats;
     }
 
-    /**
-     * Get statistics related to the user's buying activities.
-     *
-     * @param userId The user ID
-     * @return Map of buyer statistics
-     */
     public Map<String, Object> getBuyerStats(Long userId) {
         Map<String, Object> buyerStats = new HashMap<>();
 
-        // Get all orders made by the user
         List<Order> userOrders = orderRepository.findByUserId(userId);
-
-        // Calculate total orders and total spent
-        int totalOrders = userOrders.size();
         BigDecimal totalSpent = userOrders.stream()
                 .map(Order::getTotalPrice)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // Count orders by status
-        long pendingOrders = userOrders.stream()
-                .filter(order -> order.getOrderStatus() == OrderStatus.PENDING)
-                .count();
+        buyerStats.put("buyingActivity", Map.of(
+                "totalOrders", userOrders.size(),
+                "totalSpent", totalSpent,
+                "pendingOrders", countOrdersByStatus(userOrders, OrderStatus.PENDING),
+                "completedOrders", countOrdersByStatus(userOrders, OrderStatus.COMPLETED),
+                "cancelledOrders", countOrdersByStatus(userOrders, OrderStatus.CANCELLED)
+        ));
 
-        long completedOrders = userOrders.stream()
-                .filter(order -> order.getOrderStatus() == OrderStatus.COMPLETED)
-                .count();
-
-        long cancelledOrders = userOrders.stream()
-                .filter(order -> order.getOrderStatus() == OrderStatus.CANCELLED)
-                .count();
-
-        // Count bids made by user
         List<Bid> userBids = bidRepository.findByBuyerId(userId);
-        int totalBids = userBids.size();
-
-        // Count active bids (PENDING or COUNTERED)
-        long activeBids = userBids.stream()
-                .filter(bid -> bid.getStatus() == BidStatus.PENDING || bid.getStatus() == BidStatus.COUNTERED)
-                .count();
-
-        // Count accepted bids
-        long acceptedBids = userBids.stream()
-                .filter(bid -> bid.getStatus() == BidStatus.ACCEPTED)
-                .count();
-
-        // Count successful bids (PAID)
-        long successfulBids = userBids.stream()
-                .filter(bid -> bid.getStatus() == BidStatus.PAID)
-                .count();
-
-        // Create the buyer stats object
-        Map<String, Object> buyingActivity = new HashMap<>();
-        buyingActivity.put("totalOrders", totalOrders);
-        buyingActivity.put("totalSpent", totalSpent);
-        buyingActivity.put("pendingOrders", pendingOrders);
-        buyingActivity.put("completedOrders", completedOrders);
-        buyingActivity.put("cancelledOrders", cancelledOrders);
-
-        Map<String, Object> biddingActivity = new HashMap<>();
-        biddingActivity.put("totalBids", totalBids);
-        biddingActivity.put("activeBids", activeBids);
-        biddingActivity.put("acceptedBids", acceptedBids);
-        biddingActivity.put("successfulBids", successfulBids);
-
-        // Add to main buyer stats
-        buyerStats.put("buyingActivity", buyingActivity);
-        buyerStats.put("biddingActivity", biddingActivity);
+        buyerStats.put("biddingActivity", Map.of(
+                "totalBids", userBids.size(),
+                "activeBids", countBidsByStatuses(userBids, BidStatus.PENDING, BidStatus.COUNTERED),
+                "acceptedBids", countBidsByStatus(userBids, BidStatus.ACCEPTED),
+                "successfulBids", countBidsByStatus(userBids, BidStatus.PAID)
+        ));
 
         return buyerStats;
     }
 
-    /**
-     * Get statistics related to the user's selling activities.
-     *
-     * @param userId The user ID
-     * @return Map of seller statistics
-     */
     public Map<String, Object> getSellerStats(Long userId) {
         Map<String, Object> sellerStats = new HashMap<>();
 
-        // Get all listings by the seller
-        List<Listing> sellerListings = listingRepository.findBySellerId(userId);
+        List<Listing> listings = listingRepository.findBySellerId(userId);
+        List<Long> listingIds = listings.stream().map(Listing::getId).toList();
 
-        // Calculate total listings
-        int totalListings = sellerListings.size();
+        sellerStats.put("listingActivity", Map.of(
+                "totalListings", listings.size(),
+                "activeListings", countListingsByStatus(listings, Listing.ListingStatus.ACTIVE),
+                "inactiveListings", countListingsByStatus(listings, Listing.ListingStatus.INACTIVE),
+                "soldListings", countListingsByStatus(listings, Listing.ListingStatus.SOLD)
+        ));
 
-        // Count listings by status
-        long activeListings = sellerListings.stream()
-                .filter(listing -> listing.getStatus() == Listing.ListingStatus.ACTIVE)
-                .count();
-
-        long inactiveListings = sellerListings.stream()
-                .filter(listing -> listing.getStatus() == Listing.ListingStatus.INACTIVE)
-                .count();
-
-        long soldListings = sellerListings.stream()
-                .filter(listing -> listing.getStatus() == Listing.ListingStatus.SOLD)
-                .count();
-
-        // Calculate total sales (all sold listings)
-        BigDecimal totalSales = BigDecimal.ZERO;
-
-        // Get all listing IDs for this seller
-        List<Long> listingIds = sellerListings.stream()
-                .map(Listing::getId)
-                .toList();
-
-        // Get all order items for these listings
         List<OrderItem> soldItems = orderItemRepository.findByListingIdIn(listingIds);
+        List<Bid> paidBids = bidRepository.findAcceptedAndPaidBidsBySellerId(userId);
 
-        // Calculate total sales from regular purchases
-        BigDecimal regularSales = soldItems.stream()
-                .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal regularSales = calculateTotalSalesFromItems(soldItems);
+        BigDecimal bidSales = calculateTotalSalesFromBids(paidBids);
+        BigDecimal totalSales = regularSales.add(bidSales);
 
-        // Calculate sales from bids
-        List<Bid> acceptedAndPaidBids = bidRepository.findAcceptedAndPaidBidsBySellerId(userId);
-        BigDecimal bidSales = acceptedAndPaidBids.stream()
-                .map(bid -> BigDecimal.valueOf(bid.getProposedPrice()))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        sellerStats.put("salesActivity", Map.of(
+                "totalSales", totalSales,
+                "regularSales", regularSales,
+                "bidSales", bidSales,
+                "itemsSold", soldItems.size() + paidBids.size()
+        ));
 
-        // Combine regular sales and bid sales
-        totalSales = regularSales.add(bidSales);
-
-        // Count bids received on seller's listings
         List<Bid> receivedBids = bidRepository.findBySellerListings(listingIds);
-        int totalBidsReceived = receivedBids.size();
-
-        // Count active bids (PENDING or COUNTERED)
-        long activeBidsReceived = receivedBids.stream()
-                .filter(bid -> bid.getStatus() == BidStatus.PENDING || bid.getStatus() == BidStatus.COUNTERED)
-                .count();
-
-        // Create the seller stats object
-        Map<String, Object> listingActivity = new HashMap<>();
-        listingActivity.put("totalListings", totalListings);
-        listingActivity.put("activeListings", activeListings);
-        listingActivity.put("inactiveListings", inactiveListings);
-        listingActivity.put("soldListings", soldListings);
-
-        Map<String, Object> salesActivity = new HashMap<>();
-        salesActivity.put("totalSales", totalSales);
-        salesActivity.put("regularSales", regularSales);
-        salesActivity.put("bidSales", bidSales);
-        salesActivity.put("itemsSold", soldItems.size() + acceptedAndPaidBids.size());
-
-        Map<String, Object> bidActivity = new HashMap<>();
-        bidActivity.put("totalBidsReceived", totalBidsReceived);
-        bidActivity.put("activeBidsReceived", activeBidsReceived);
-
-        // Add to main seller stats
-        sellerStats.put("listingActivity", listingActivity);
-        sellerStats.put("salesActivity", salesActivity);
-        sellerStats.put("bidActivity", bidActivity);
+        sellerStats.put("bidActivity", Map.of(
+                "totalBidsReceived", receivedBids.size(),
+                "activeBidsReceived", countBidsByStatuses(receivedBids, BidStatus.PENDING, BidStatus.COUNTERED)
+        ));
 
         return sellerStats;
+    }
+
+    private long countOrdersByStatus(List<Order> orders, OrderStatus status) {
+        return orders.stream().filter(o -> o.getOrderStatus() == status).count();
+    }
+
+    private long countBidsByStatus(List<Bid> bids, BidStatus status) {
+        return bids.stream().filter(b -> b.getStatus() == status).count();
+    }
+
+    private long countBidsByStatuses(List<Bid> bids, BidStatus... statuses) {
+        Set<BidStatus> statusSet = Set.of(statuses);
+        return bids.stream().filter(b -> statusSet.contains(b.getStatus())).count();
+    }
+
+    private long countListingsByStatus(List<Listing> listings, Listing.ListingStatus status) {
+        return listings.stream().filter(l -> l.getStatus() == status).count();
+    }
+
+    private BigDecimal calculateTotalSalesFromItems(List<OrderItem> items) {
+        return items.stream()
+                .map(i -> i.getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal calculateTotalSalesFromBids(List<Bid> bids) {
+        return bids.stream()
+                .map(b -> BigDecimal.valueOf(b.getProposedPrice()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

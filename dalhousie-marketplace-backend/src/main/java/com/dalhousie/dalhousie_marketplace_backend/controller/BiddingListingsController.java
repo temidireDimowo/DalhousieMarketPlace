@@ -20,12 +20,7 @@ public class BiddingListingsController {
     @Autowired
     private JwtUtil jwtUtil;
 
-    /**
-     * Get all active listings available for bidding from a specific seller.
-     *
-     * @param sellerId ID of the seller
-     * @return List of active bidding listings for the seller
-     */
+
     @GetMapping("/bidding/seller/{sellerId}")
     public ResponseEntity<?> getBiddingListingsBySeller(@PathVariable Long sellerId) {
         try {
@@ -37,29 +32,27 @@ public class BiddingListingsController {
         }
     }
 
-    /**
-     * Get all active listings available for bidding from the authenticated seller.
-     *
-     * @param authHeader Authorization header with JWT token
-     * @return List of active bidding listings for the authenticated seller
-     */
+
     @GetMapping("/bidding/my-listings")
     public ResponseEntity<?> getMyBiddingListings(@RequestHeader("Authorization") String authHeader) {
         try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long sellerId = jwtUtil.extractUserId(token);
-
+            // Validate token and extract seller ID
+            Long sellerId = extractSellerIdFromToken(authHeader);
             List<Listing> biddingListings = listingService.getBiddingListingsBySeller(sellerId);
             return ResponseEntity.ok(biddingListings);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error retrieving bidding listings: " + e.getMessage());
         }
+    }
+
+
+    private Long extractSellerIdFromToken(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new IllegalArgumentException("Missing or invalid authorization token");
+        }
+
+        String token = authHeader.substring(7);
+        return jwtUtil.extractUserId(token);
     }
 }

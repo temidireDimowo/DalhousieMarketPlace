@@ -1,8 +1,10 @@
-package com.dalhousie.dalhousie_marketplace_backend;
+package com.dalhousie.dalhousie_marketplace_backend.Service;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.BidRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
+import com.dalhousie.dalhousie_marketplace_backend.repository.OrderRepository;
+import com.dalhousie.dalhousie_marketplace_backend.repository.OrderItemRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import com.dalhousie.dalhousie_marketplace_backend.service.BidService;
 import com.dalhousie.dalhousie_marketplace_backend.service.NotificationService;
@@ -15,10 +17,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
-import java.util.Arrays;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
+import java.math.BigDecimal;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -37,6 +37,11 @@ public class BidServiceTest {
 
     @Mock
     private ListingRepository listingRepository;
+
+    @Mock
+    private OrderRepository orderRepository;
+    @Mock
+    private OrderItemRepository orderItemRepository;
 
     @Mock
     private UserRepository userRepository;
@@ -130,6 +135,18 @@ public class BidServiceTest {
 
         assertEquals("Listing not found", exception.getMessage());
     }
+    @Test
+    void createBid_BelowStartingBid() {
+        when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
+        when(userRepository.findById(buyer.getUserId())).thenReturn(Optional.of(buyer));
+
+        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
+            bidService.createBid(listing.getId(), buyer.getUserId(), 40.0, "Terms");
+        });
+
+        assertEquals("Bid must be at least the starting price of $50.0", exception.getMessage());
+    }
+
 
     /**
      * Tests that bidding is rejected when a listing doesn't allow bidding.
@@ -311,47 +328,134 @@ public class BidServiceTest {
         assertEquals(5, count);
     }
 
-    /**
-     * Tests bid finalization process that selects the highest bid as winner.
-     */
-//    @Test
-//    void finalizeAuction() {
-//        Bid highestBid = new Bid();
-//        highestBid.setId(3L);
-//        highestBid.setListing(listing);
-//        highestBid.setBuyer(buyer);
-//        highestBid.setProposedPrice(120.0);
-//        highestBid.setStatus(BidStatus.PENDING);
-//
-//        List<Bid> allBids = Arrays.asList(bid, highestBid);
-//
-//        when(bidRepository.findByListingIdAndStatusOrderByProposedPriceDesc(
-//                eq(listing.getId()),
-//                eq(BidStatus.PENDING)
-//        )).thenReturn(allBids);
-//
-//        when(bidRepository.save(any(Bid.class))).thenReturn(highestBid);
-//        when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
-//        when(listingRepository.save(any(Listing.class))).thenReturn(listing);
-//
-//        Bid winner = bidService.finalizeBidding(listing.getId(), seller.getUserId());
-//
-//        assertNotNull(winner);
-//        assertEquals(highestBid.getId(), winner.getId());
-//        assertEquals(BidStatus.ACCEPTED, winner.getStatus());
-//
-//        ArgumentCaptor<Listing> listingCaptor = ArgumentCaptor.forClass(Listing.class);
-//        verify(listingRepository).save(listingCaptor.capture());
-//        Listing savedListing = listingCaptor.getValue();
-//        assertEquals(Listing.ListingStatus.SOLD, savedListing.getStatus());
-//
-//        ArgumentCaptor<Bid> bidCaptor = ArgumentCaptor.forClass(Bid.class);
-//        verify(bidRepository, atLeast(2)).save(bidCaptor.capture());
-//
-//        verify(notificationService).sendNotification(
-//                eq(buyer),
-//                eq(NotificationType.BID),
-//                contains("Your bid has been accepted as the winner")
-//        );
-//    }
+    @Test
+    void getBidById_WhenExists() {
+        when(bidRepository.findById(bid.getId())).thenReturn(Optional.of(bid));
+
+        Bid result = bidService.getBidById(bid.getId());
+
+        assertNotNull(result);
+        assertEquals(bid.getId(), result.getId());
+    }
+
+    @Test
+    void getBidById_WhenNotExists() {
+        when(bidRepository.findById(99L)).thenReturn(Optional.empty());
+
+        Bid result = bidService.getBidById(99L);
+
+        assertNull(result);
+    }
+    @Test
+    void acceptSingleBid_Success() {
+        bid.setStatus(BidStatus.PENDING);
+        when(bidRepository.findById(bid.getId())).thenReturn(Optional.of(bid));
+        when(listingRepository.save(any(Listing.class))).thenReturn(listing);
+        when(orderRepository.save(any(Order.class))).thenReturn(new Order());
+        when(orderItemRepository.save(any(OrderItem.class))).thenReturn(new OrderItem());
+        when(bidRepository.save(any(Bid.class))).thenReturn(bid);
+
+        Bid result = bidService.acceptSingleBid(bid.getId(), seller.getUserId());
+
+        assertEquals(BidStatus.ACCEPTED, result.getStatus());
+        verify(notificationService, atLeastOnce()).sendNotification(any(), eq(NotificationType.BID), contains("accepted"));
+    }
+
+    @Test
+    void acceptSingleBid_NonPendingBid() {
+        bid.setStatus(BidStatus.REJECTED);
+        when(bidRepository.findById(bid.getId())).thenReturn(Optional.of(bid));
+
+        Exception exception = assertThrows(RuntimeException.class, () -> {
+            bidService.acceptSingleBid(bid.getId(), seller.getUserId());
+        });
+
+        assertEquals("Only pending or countered bids can be accepted", exception.getMessage());
+    }
+
+    @Test
+    void acceptSingleBid_WithOtherBids() {
+        Bid otherBid = new Bid();
+        otherBid.setId(2L);
+        otherBid.setListing(listing);
+        otherBid.setBuyer(buyer);
+        otherBid.setProposedPrice(85.0);
+        otherBid.setStatus(BidStatus.PENDING);
+
+        Order order = new Order();
+        order.setOrderId(1L);
+        order.setUserId(buyer.getUserId());
+        order.setTotalPrice(BigDecimal.valueOf(80.0));
+
+        when(bidRepository.findById(bid.getId())).thenReturn(Optional.of(bid));
+        when(bidRepository.findByListingIdAndStatus(listing.getId(), BidStatus.PENDING)).thenReturn(Arrays.asList(otherBid));
+        when(bidRepository.findByListingIdAndStatus(listing.getId(), BidStatus.COUNTERED)).thenReturn(Collections.emptyList());
+        when(listingRepository.save(any(Listing.class))).thenReturn(listing);
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+        when(orderItemRepository.save(any(OrderItem.class))).thenReturn(new OrderItem());
+        when(bidRepository.save(any(Bid.class))).thenReturn(bid).thenReturn(otherBid);
+
+        Bid result = bidService.acceptSingleBid(bid.getId(), seller.getUserId());
+
+        assertEquals(BidStatus.ACCEPTED, result.getStatus());
+        verify(bidRepository, times(3)).save(any(Bid.class)); // Accepted bid + rejected bid + order link
+        verify(notificationService, times(3)).sendNotification(any(), eq(NotificationType.BID), anyString());
+    }
+
+    @Test
+    void finalizeBidding_Success() {
+        Bid highestBid = new Bid();
+        highestBid.setId(2L);
+        highestBid.setListing(listing);
+        highestBid.setBuyer(buyer);
+        highestBid.setProposedPrice(90.0);
+        highestBid.setStatus(BidStatus.PENDING);
+
+        Order order = new Order();
+        order.setOrderId(1L);
+        order.setUserId(buyer.getUserId());
+        order.setTotalPrice(BigDecimal.valueOf(90.0));
+
+        when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
+        when(bidRepository.findByListingIdAndStatusOrderByProposedPriceDesc(listing.getId(), BidStatus.PENDING))
+                .thenReturn(Arrays.asList(highestBid, bid));
+        when(listingRepository.save(any(Listing.class))).thenReturn(listing);
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+        when(orderItemRepository.save(any(OrderItem.class))).thenReturn(new OrderItem());
+        when(bidRepository.save(any(Bid.class))).thenReturn(highestBid).thenReturn(bid);
+
+        Bid result = bidService.finalizeBidding(listing.getId(), seller.getUserId());
+
+        assertEquals(BidStatus.ACCEPTED, result.getStatus());
+        verify(bidRepository, times(3)).save(any(Bid.class)); // Winner + rejected + order link
+        verify(listingRepository).save(any(Listing.class));
+        verify(orderRepository, times(2)).save(any(Order.class));
+        verify(notificationService, times(2)).sendNotification(any(), eq(NotificationType.BID), anyString());
+    }
+    @Test
+    void finalizeBidding_NoPendingBids() {
+        when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
+        when(bidRepository.findByListingIdAndStatusOrderByProposedPriceDesc(listing.getId(), BidStatus.PENDING))
+                .thenReturn(Collections.emptyList());
+
+        Exception exception = assertThrows(RuntimeException.class, () -> {
+            bidService.finalizeBidding(listing.getId(), seller.getUserId());
+        });
+
+        assertEquals("No pending bids to finalize", exception.getMessage());
+    }
+
+    @Test
+    void finalizeBidding_NonSeller() {
+        when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
+
+        Exception exception = assertThrows(RuntimeException.class, () -> {
+            bidService.finalizeBidding(listing.getId(), buyer.getUserId());
+        });
+
+        assertEquals("Only the seller can finalize bidding", exception.getMessage());
+    }
+
+
+
 }
