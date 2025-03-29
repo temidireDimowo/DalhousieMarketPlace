@@ -1,4 +1,4 @@
-package com.dalhousie.dalhousie_marketplace_backend;
+package com.dalhousie.dalhousie_marketplace_backend.Service;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.*;
 import com.dalhousie.dalhousie_marketplace_backend.repository.OrderItemRepository;

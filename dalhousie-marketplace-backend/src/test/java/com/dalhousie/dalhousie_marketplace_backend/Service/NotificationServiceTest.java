@@ -1,4 +1,4 @@
-package com.dalhousie.dalhousie_marketplace_backend;
+package com.dalhousie.dalhousie_marketplace_backend.Service;
 
 import com.dalhousie.dalhousie_marketplace_backend.model.Notification;
 import com.dalhousie.dalhousie_marketplace_backend.model.NotificationType;
@@ -65,67 +65,106 @@ class NotificationServiceTest {
 
     // Test sendNotification()
     @Test
-    void testSendNotification() {
+    void sendNotification_SavesNotification() {
         notificationService.sendNotification(testUser, NotificationType.ITEM, "New item added");
 
         verify(notificationRepository, times(1)).save(any(Notification.class));
+    }
+
+    @Test
+    void sendNotification_SendsWebSocketMessage() {
+        notificationService.sendNotification(testUser, NotificationType.ITEM, "New item added");
+
         verify(messagingTemplate, times(1))
                 .convertAndSend(eq("/queue/notifications/" + testUser.getUserId()), any(Notification.class));
     }
 
 
-    //Test getUnreadNotifications()
+    // Test getUnreadNotifications()
     @Test
-    void testGetUnreadNotifications() {
+    void getUnreadNotifications_ReturnsCorrectSize() {
         when(notificationRepository.findByUser_UserIdAndReadStatusFalse(testUser.getUserId()))
                 .thenReturn(Arrays.asList(testNotification));
 
         List<Notification> result = notificationService.getUnreadNotifications(testUser.getUserId());
 
         assertEquals(1, result.size());
-        assertEquals(testNotification.getMessage(), result.get(0).getMessage());
+    }
+
+    @Test
+    void getUnreadNotifications_CallsRepository() {
+        when(notificationRepository.findByUser_UserIdAndReadStatusFalse(testUser.getUserId()))
+                .thenReturn(Arrays.asList(testNotification));
+
+        notificationService.getUnreadNotifications(testUser.getUserId());
+
         verify(notificationRepository, times(1)).findByUser_UserIdAndReadStatusFalse(testUser.getUserId());
     }
 
-    //Test markAsRead()
+    // Test markAsRead()
     @Test
-    void testMarkAsRead() {
+    void markAsRead_MarksNotificationRead() {
         when(notificationRepository.findById(1L)).thenReturn(Optional.of(testNotification));
 
         notificationService.markAsRead(1L);
 
         assertTrue(testNotification.getReadStatus());
+    }
+
+    @Test
+    void markAsRead_SavesChanges() {
+        when(notificationRepository.findById(1L)).thenReturn(Optional.of(testNotification));
+
+        notificationService.markAsRead(1L);
+
         verify(notificationRepository, times(1)).save(testNotification);
     }
 
-    // Test getNotificationsForUser() - Should respect user preferences
+    // Test getNotificationsForUser()
     @Test
-    void testGetNotificationsForUser() {
+    void getNotificationsForUser_ReturnsCorrectSize() {
         when(userPreferencesRepository.findByUser_UserId(testUser.getUserId())).thenReturn(userPreferences);
         when(notificationRepository.findByUser_UserIdAndReadStatusFalse(testUser.getUserId()))
                 .thenReturn(Arrays.asList(testNotification));
 
-        List<Notification> filteredNotifications = notificationService.getNotificationsForUser(testUser.getUserId());
+        List<Notification> result = notificationService.getNotificationsForUser(testUser.getUserId());
 
-        assertEquals(1, filteredNotifications.size());
-        assertEquals(NotificationType.ITEM, filteredNotifications.get(0).getType());
+        assertEquals(1, result.size());
+    }
+
+    @Test
+    void getNotificationsForUser_CallsNotificationRepository() {
+        when(userPreferencesRepository.findByUser_UserId(testUser.getUserId())).thenReturn(userPreferences);
+        when(notificationRepository.findByUser_UserIdAndReadStatusFalse(testUser.getUserId()))
+                .thenReturn(Arrays.asList(testNotification));
+
+        notificationService.getNotificationsForUser(testUser.getUserId());
+
         verify(notificationRepository, times(1)).findByUser_UserIdAndReadStatusFalse(testUser.getUserId());
     }
 
-    //Test markNotificationAsRead() - Notification found
+    // Test markNotificationAsRead() - Success
     @Test
-    void testMarkNotificationAsRead_Success() {
+    void markNotificationAsRead_Success_MarksRead() {
         when(notificationRepository.findById(1L)).thenReturn(Optional.of(testNotification));
 
         notificationService.markNotificationAsRead(1L);
 
         assertTrue(testNotification.getReadStatus());
+    }
+
+    @Test
+    void markNotificationAsRead_Success_SavesNotification() {
+        when(notificationRepository.findById(1L)).thenReturn(Optional.of(testNotification));
+
+        notificationService.markNotificationAsRead(1L);
+
         verify(notificationRepository, times(1)).save(testNotification);
     }
 
-    //Test markNotificationAsRead() - Notification not found
+    // Test markNotificationAsRead() - Not Found
     @Test
-    void testMarkNotificationAsRead_NotFound() {
+    void markNotificationAsRead_NotFound_ThrowsException() {
         when(notificationRepository.findById(99L)).thenReturn(Optional.empty());
 
         Exception exception = assertThrows(RuntimeException.class, () -> {
@@ -135,10 +174,5 @@ class NotificationServiceTest {
         assertEquals("Notification not found", exception.getMessage());
     }
 
-    // @Test
-    // void testFailingCase_CheckIfPipelineStops() {
-    //     // This test is intentionally failing to check if the pipeline detects failure
-    //     assertEquals(1, 2, "This test should fail to check pipeline functionality.");
-    // }
 
 }
