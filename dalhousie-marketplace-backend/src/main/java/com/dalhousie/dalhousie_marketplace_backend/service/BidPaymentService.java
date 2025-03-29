@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -49,11 +48,9 @@ public class BidPaymentService {
      */
     @Transactional
     public String createBidCheckoutSession(Long bidId, Long buyerId) throws Exception {
-        // Find the bid
         Bid bid = bidRepository.findById(bidId)
                 .orElseThrow(() -> new RuntimeException("Bid not found"));
 
-        // Verify it's an accepted bid and belongs to this user
         if (bid.getStatus() != BidStatus.ACCEPTED) {
             throw new RuntimeException("Only accepted bids can be processed for payment");
         }
@@ -62,22 +59,17 @@ public class BidPaymentService {
             throw new RuntimeException("You can only pay for your own bids");
         }
 
-        // Check if this bid already has an order
         if (bid.getOrderId() != null) {
-            // Get existing order
             Order existingOrder = orderRepository.findById(bid.getOrderId())
                     .orElseThrow(() -> new RuntimeException("Associated order not found"));
 
-            // If the order is already in COMPLETED status, don't allow re-payment
             if (existingOrder.getOrderStatus() == OrderStatus.COMPLETED) {
                 throw new RuntimeException("This bid has already been paid for");
             }
 
-            // Use the existing order to create checkout
             return paymentService.createCheckoutSession(existingOrder);
         }
 
-        // Create a new order for this bid
         Order order = new Order();
         order.setUserId(buyerId);
         order.setTotalPrice(BigDecimal.valueOf(bid.getProposedPrice()));
@@ -85,7 +77,6 @@ public class BidPaymentService {
         order.setOrderDate(LocalDateTime.now());
         Order savedOrder = orderRepository.save(order);
 
-        // Create the order item
         OrderItem orderItem = new OrderItem();
         orderItem.setOrder(savedOrder);
         orderItem.setListing(bid.getListing());
@@ -93,24 +84,18 @@ public class BidPaymentService {
         orderItem.setPrice(BigDecimal.valueOf(bid.getProposedPrice()));
         orderItemRepository.save(orderItem);
 
-        // Link the order items to the order
-        List<OrderItem> items = new ArrayList<>();
-        items.add(orderItem);
-        savedOrder.setItems(items);
+        savedOrder.setItems(List.of(orderItem));
         orderRepository.save(savedOrder);
 
-        // Update the bid with the order ID
         bid.setOrderId(savedOrder.getOrderId());
         bidRepository.save(bid);
 
-        // Notify the seller about payment initiation
         notificationService.sendNotification(
                 bid.getListing().getSeller(),
                 NotificationType.BID,
                 "Payment initiated for your listing: " + bid.getListing().getTitle()
         );
 
-        // Create and return Stripe checkout session
         try {
             return paymentService.createCheckoutSession(savedOrder);
         } catch (StripeException e) {

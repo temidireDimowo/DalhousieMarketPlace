@@ -6,6 +6,7 @@ import com.dalhousie.dalhousie_marketplace_backend.model.Listing;
 import com.dalhousie.dalhousie_marketplace_backend.repository.WishlistRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import org.springframework.stereotype.Service;
+
 import java.util.Optional;
 
 @Service
@@ -20,10 +21,8 @@ public class WishlistService {
     }
 
     public Wishlist getWishlistByUserId(Long userId) {
-        return wishlistRepository.findByUserId(userId).orElseGet(() -> {
-            Wishlist newWishlist = new Wishlist(userId);
-            return wishlistRepository.save(newWishlist);
-        });
+        return wishlistRepository.findByUserId(userId)
+                .orElseGet(() -> wishlistRepository.save(new Wishlist(userId)));
     }
 
     public Wishlist addItemToWishlist(Long userId, Long listingId) {
@@ -37,15 +36,10 @@ public class WishlistService {
             throw new RuntimeException("Item already exists in wishlist");
         }
 
-        Optional<Listing> listingOpt = listingRepository.findById(listingId);
-        if (listingOpt.isEmpty()) {
-            throw new RuntimeException("Listing not found");
-        }
+        Listing listing = listingRepository.findById(listingId)
+                .orElseThrow(() -> new RuntimeException("Listing not found"));
 
-        Listing listing = listingOpt.get();
-        WishlistItem wishlistItem = new WishlistItem(wishlist, listing);
-        wishlist.addWishlistItem(wishlistItem);
-
+        wishlist.addWishlistItem(new WishlistItem(wishlist, listing));
         return wishlistRepository.save(wishlist);
     }
 

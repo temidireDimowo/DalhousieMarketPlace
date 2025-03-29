@@ -19,11 +19,7 @@ public class ChatController {
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
 
-    /**
-     * Handles WebSocket messages sent to "/app/sendMessage".
-     * - Saves the message in the database.
-     * - Broadcasts to the correct conversation topic.
-     */
+
     @MessageMapping("/sendMessage")
     public void sendMessage(@Payload MessageRequest messageRequest) {
         try {
@@ -32,14 +28,12 @@ public class ChatController {
                 return;
             }
 
-            // 🔹 Generate conversation ID using senderId, receiverId, and listingId
             String conversationId = messageService.generateConversationId(
                     messageRequest.getSenderId(), 
                     messageRequest.getReceiverId(), 
                     messageRequest.getListingId()
             );
 
-            // 🔹 Persist message in database
             Message savedMessage = messageService.sendMessage(
                     messageRequest.getSenderId(), 
                     messageRequest.getReceiverId(),
@@ -48,7 +42,6 @@ public class ChatController {
                     conversationId
             );
 
-            // 🔹 Send message to the correct WebSocket topic for **both users**
             messagingTemplate.convertAndSend("/topic/messages/" + conversationId, savedMessage);
             messagingTemplate.convertAndSend("/user/" + messageRequest.getReceiverId() + "/queue/messages", savedMessage);
             messagingTemplate.convertAndSend("/user/" + messageRequest.getSenderId() + "/queue/messages", savedMessage);

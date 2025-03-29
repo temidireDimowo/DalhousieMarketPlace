@@ -22,16 +22,15 @@ public class ListingImageService {
     public ListingImage saveImage(Long listingId, MultipartFile imageFile, Long sellerId, boolean isPrimary) throws IOException {
         Listing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> new RuntimeException("Listing not found"));
-    
-        ListingImage listingImage = new ListingImage();
-        listingImage.setListing(listing);
-        listingImage.setSellerId(sellerId);
-        listingImage.setImageData(imageFile.getBytes());
-        listingImage.setImageType(imageFile.getContentType());
-        listingImage.setImageSize(imageFile.getSize());
-        listingImage.setIsPrimary(isPrimary);
-    
-        return listingImageRepository.save(listingImage);
+
+        ListingImage image = new ListingImage();
+        image.setListing(listing);
+        image.setSellerId(sellerId);
+        image.setImageData(imageFile.getBytes());
+        image.setImageType(imageFile.getContentType());
+        image.setImageSize(imageFile.getSize());
+        image.setIsPrimary(isPrimary);
+
+        return listingImageRepository.save(image);
     }
-    
 }
