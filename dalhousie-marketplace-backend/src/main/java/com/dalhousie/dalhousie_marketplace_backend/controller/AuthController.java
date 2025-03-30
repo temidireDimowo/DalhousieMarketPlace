@@ -7,7 +7,7 @@ import com.dalhousie.dalhousie_marketplace_backend.service.AuthService;
 import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import exception.InvalidPasswordException;
 import exception.UserNotFoundException;
-import io.jsonwebtoken.JwtException;
+// import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
