@@ -36,20 +36,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-
-        String token = authHeader.substring(7);
+        final int BEARER_PREFIX_LENGTH = 7;
+        String token = authHeader.substring(BEARER_PREFIX_LENGTH);
         String username = jwtUtil.extractUsername(token);
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             if (jwtUtil.validateToken(token, username)) {
-                UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
-                        username, null, authService.getAuthorities(username)
-                );
-                authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                UsernamePasswordAuthenticationToken authenticationToken = createAuthenticationToken(username, request);
                 SecurityContextHolder.getContext().setAuthentication(authenticationToken);
             }
         }
 
         filterChain.doFilter(request, response);
+    }
+
+
+    private UsernamePasswordAuthenticationToken createAuthenticationToken(String username, HttpServletRequest request) {
+        var authorities = authService.getAuthorities(username);
+        var authenticationToken = new UsernamePasswordAuthenticationToken(username, null, authorities);
+        authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+        return authenticationToken;
     }
 }
