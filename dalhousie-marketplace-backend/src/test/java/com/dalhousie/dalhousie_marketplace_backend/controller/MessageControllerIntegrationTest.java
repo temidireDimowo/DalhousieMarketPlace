@@ -47,6 +47,7 @@ public class MessageControllerIntegrationTest {
     private Long receiverId;
     private Long listingId;
     private String jwtToken;
+    private static final Double PRICE = 100.0;
 
     @BeforeEach
     void setup() {
@@ -77,7 +78,7 @@ public class MessageControllerIntegrationTest {
         Listing listing = new Listing();
         listing.setTitle("Chat Listing");
         listing.setDescription("For chat testing");
-        listing.setPrice(100.0);
+        listing.setPrice(PRICE);
         listing.setQuantity(1);
         listing.setSeller(sender);
         listing.setCategoryId(category.getId());
@@ -115,7 +116,7 @@ public class MessageControllerIntegrationTest {
         request.setContent("This should fail");
 
         mockMvc.perform(post("/api/messages/send")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtUtil.generateToken(sender))  // ✅ Add auth
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtUtil.generateToken(sender))  // Add auth
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())

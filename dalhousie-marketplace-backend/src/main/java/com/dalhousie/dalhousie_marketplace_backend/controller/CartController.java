@@ -15,7 +15,7 @@ public class CartController {
 
     private final CartService cartService;
     private final JwtUtil jwtUtil;
-
+    private static final int BEARER_PREFIX_LENGTH = 7;
     public CartController(CartService cartService, JwtUtil jwtUtil) {
         this.cartService = cartService;
         this.jwtUtil = jwtUtil;
@@ -25,7 +25,7 @@ public class CartController {
     private Optional<Long> extractUserId(String authHeader) {
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             try {
-                String token = authHeader.substring(7);
+                String token = authHeader.substring(BEARER_PREFIX_LENGTH);
                 Long userId = jwtUtil.extractUserId(token);
                 return Optional.of(userId);
             } catch (Exception e) {

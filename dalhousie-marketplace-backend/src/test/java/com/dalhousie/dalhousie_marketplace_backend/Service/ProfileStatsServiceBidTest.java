@@ -47,6 +47,40 @@ public class ProfileStatsServiceBidTest {
     private List<Bid> sellerReceivedBids;
     private List<Listing> sellerListings;
 
+    // Constants to eliminate magic numbers
+    private static final long BID_ID_1 = 1L;
+    private static final long BID_ID_2 = 2L;
+    private static final long BID_ID_3 = 3L;
+    private static final long BID_ID_4 = 4L;
+    private static final long BID_ID_5 = 5L;
+    private static final long BID_ID_6 = 6L;
+    private static final long BID_ID_7 = 7L;
+    private static final long BID_ID_10 = 10L;
+    private static final long BID_ID_11 = 11L;
+    private static final long BID_ID_12 = 12L;
+    private static final long BID_ID_13 = 13L;
+    private static final long BID_ID_14 = 14L;
+    private static final long BID_ID_15 = 15L;
+    private static final long BID_ID_20 = 20L;
+    private static final long BID_ID_21 = 21L;
+
+    private static final long LISTING_ID_1 = 1L;
+    private static final long LISTING_ID_2 = 2L;
+
+    private static final int TOTAL_BUYER_BIDS = 7;
+    private static final long ACTIVE_BUYER_BIDS = 3L;
+    private static final long ACCEPTED_BUYER_BIDS = 1L;
+    private static final long SUCCESSFUL_BUYER_BIDS = 2L;
+
+    private static final int TOTAL_SELLER_BIDS = 6;
+    private static final long ACTIVE_SELLER_BIDS = 3L;
+
+    private static final Double BID_PRICE_100 = 100.0;
+    private static final BigDecimal BID_PRICE_150 = BigDecimal.valueOf(150.0);
+    private static final BigDecimal BID_PRICE_200 = BigDecimal.valueOf(200.0);
+    private static final BigDecimal BID_SALES_TOTAL = BID_PRICE_150.add(BID_PRICE_200);
+
+
     /**
      * Sets up test data before each test.
      * Creates test bids, listings and orders.
@@ -55,27 +89,27 @@ public class ProfileStatsServiceBidTest {
     void setUp() {
         // Create test buyer's bids with different statuses
         buyerBids = new ArrayList<>();
-        buyerBids.add(createBid(1L, BidStatus.PENDING));
-        buyerBids.add(createBid(2L, BidStatus.COUNTERED));
-        buyerBids.add(createBid(3L, BidStatus.ACCEPTED));
-        buyerBids.add(createBid(4L, BidStatus.REJECTED));
-        buyerBids.add(createBid(5L, BidStatus.PAID));
-        buyerBids.add(createBid(6L, BidStatus.PAID));
-        buyerBids.add(createBid(7L, BidStatus.PENDING));
+        buyerBids.add(createBid(BID_ID_1, BidStatus.PENDING));
+        buyerBids.add(createBid(BID_ID_2, BidStatus.COUNTERED));
+        buyerBids.add(createBid(BID_ID_3, BidStatus.ACCEPTED));
+        buyerBids.add(createBid(BID_ID_4, BidStatus.REJECTED));
+        buyerBids.add(createBid(BID_ID_5, BidStatus.PAID));
+        buyerBids.add(createBid(BID_ID_6, BidStatus.PAID));
+        buyerBids.add(createBid(BID_ID_7, BidStatus.PENDING));
 
         // Create seller's listings
         sellerListings = new ArrayList<>();
-        sellerListings.add(createListing(1L));
-        sellerListings.add(createListing(2L));
+        sellerListings.add(createListing(LISTING_ID_1));
+        sellerListings.add(createListing(LISTING_ID_2));
 
         // Create bids received by the seller
         sellerReceivedBids = new ArrayList<>();
-        sellerReceivedBids.add(createBid(10L, BidStatus.PENDING));
-        sellerReceivedBids.add(createBid(11L, BidStatus.COUNTERED));
-        sellerReceivedBids.add(createBid(12L, BidStatus.ACCEPTED));
-        sellerReceivedBids.add(createBid(13L, BidStatus.REJECTED));
-        sellerReceivedBids.add(createBid(14L, BidStatus.PAID));
-        sellerReceivedBids.add(createBid(15L, BidStatus.PENDING));
+        sellerReceivedBids.add(createBid(BID_ID_10, BidStatus.PENDING));
+        sellerReceivedBids.add(createBid(BID_ID_11, BidStatus.COUNTERED));
+        sellerReceivedBids.add(createBid(BID_ID_12, BidStatus.ACCEPTED));
+        sellerReceivedBids.add(createBid(BID_ID_13, BidStatus.REJECTED));
+        sellerReceivedBids.add(createBid(BID_ID_14, BidStatus.PAID));
+        sellerReceivedBids.add(createBid(BID_ID_15, BidStatus.PENDING));
     }
 
     /**
@@ -85,7 +119,7 @@ public class ProfileStatsServiceBidTest {
         Bid bid = new Bid();
         bid.setId(id);
         bid.setStatus(status);
-        bid.setProposedPrice(100.0);
+        bid.setProposedPrice(BID_PRICE_100);
 
         // Create minimal objects to satisfy relationships
         User buyer = new User();
@@ -137,10 +171,10 @@ public class ProfileStatsServiceBidTest {
         Map<String, Object> biddingActivity = (Map<String, Object>) buyerStats.get("biddingActivity");
 
         assertNotNull(biddingActivity);
-        assertEquals(7, biddingActivity.get("totalBids"));
-        assertEquals(3L, biddingActivity.get("activeBids")); // PENDING + COUNTERED
-        assertEquals(1L, biddingActivity.get("acceptedBids")); // ACCEPTED
-        assertEquals(2L, biddingActivity.get("successfulBids")); // PAID
+        assertEquals(TOTAL_BUYER_BIDS, biddingActivity.get("totalBids"));
+        assertEquals(ACTIVE_BUYER_BIDS, biddingActivity.get("activeBids")); // PENDING + COUNTERED
+        assertEquals(ACCEPTED_BUYER_BIDS, biddingActivity.get("acceptedBids")); // ACCEPTED
+        assertEquals(SUCCESSFUL_BUYER_BIDS, biddingActivity.get("successfulBids")); // PAID
 
         // Verify repository calls
         verify(bidRepository).findByBuyerId(BUYER_ID);
@@ -154,7 +188,7 @@ public class ProfileStatsServiceBidTest {
         // Arrange
         when(listingRepository.findBySellerId(SELLER_ID)).thenReturn(sellerListings);
 
-        List<Long> listingIds = Arrays.asList(1L, 2L);
+        List<Long> listingIds = Arrays.asList(LISTING_ID_1, LISTING_ID_2);
         when(bidRepository.findBySellerListings(listingIds)).thenReturn(sellerReceivedBids);
         when(bidRepository.findAcceptedAndPaidBidsBySellerId(SELLER_ID)).thenReturn(
                 sellerReceivedBids.stream()
@@ -174,8 +208,8 @@ public class ProfileStatsServiceBidTest {
         Map<String, Object> bidActivity = (Map<String, Object>) sellerStats.get("bidActivity");
 
         assertNotNull(bidActivity);
-        assertEquals(6, bidActivity.get("totalBidsReceived"));
-        assertEquals(3L, bidActivity.get("activeBidsReceived")); // PENDING + COUNTERED
+        assertEquals(TOTAL_SELLER_BIDS, bidActivity.get("totalBidsReceived"));
+        assertEquals(ACTIVE_SELLER_BIDS, bidActivity.get("activeBidsReceived")); // PENDING + COUNTERED
 
         @SuppressWarnings("unchecked")
         Map<String, Object> salesActivity = (Map<String, Object>) sellerStats.get("salesActivity");
@@ -200,17 +234,17 @@ public class ProfileStatsServiceBidTest {
         // Mock buyer stats creation
         Map<String, Object> buyerStats = new HashMap<>();
         Map<String, Object> biddingActivity = new HashMap<>();
-        biddingActivity.put("totalBids", 7);
-        biddingActivity.put("activeBids", 3L);
-        biddingActivity.put("acceptedBids", 1L);
-        biddingActivity.put("successfulBids", 2L);
+        biddingActivity.put("totalBids", TOTAL_BUYER_BIDS);
+        biddingActivity.put("activeBids", BID_ID_3);
+        biddingActivity.put("acceptedBids", BID_ID_1);
+        biddingActivity.put("successfulBids", BID_ID_2);
         buyerStats.put("biddingActivity", biddingActivity);
 
         // Mock seller stats creation
         Map<String, Object> sellerStats = new HashMap<>();
         Map<String, Object> sellerBidActivity = new HashMap<>();
-        sellerBidActivity.put("totalBidsReceived", 6);
-        sellerBidActivity.put("activeBidsReceived", 3L);
+        sellerBidActivity.put("totalBidsReceived", TOTAL_SELLER_BIDS);
+        sellerBidActivity.put("activeBidsReceived", BID_ID_3);
         sellerStats.put("bidActivity", sellerBidActivity);
 
         // Setup ProfileStatsService spy to return our mocks
@@ -243,14 +277,14 @@ public class ProfileStatsServiceBidTest {
         // Arrange
         when(listingRepository.findBySellerId(SELLER_ID)).thenReturn(sellerListings);
 
-        List<Long> listingIds = Arrays.asList(1L, 2L);
+        List<Long> listingIds = Arrays.asList(LISTING_ID_1, LISTING_ID_2);
 
         // Create paid bids with different prices
         List<Bid> paidBids = new ArrayList<>();
-        Bid paidBid1 = createBid(20L, BidStatus.PAID);
+        Bid paidBid1 = createBid(BID_ID_20, BidStatus.PAID);
         paidBid1.setProposedPrice(150.0);
 
-        Bid paidBid2 = createBid(21L, BidStatus.PAID);
+        Bid paidBid2 = createBid(BID_ID_21, BidStatus.PAID);
         paidBid2.setProposedPrice(200.0);
 
         paidBids.add(paidBid1);

@@ -35,7 +35,11 @@ public class OrderItemServiceTest {
     private final Long USER_ID = 1L;
     private final Long LISTING_ID = 101L;
     private final Long ORDER_ITEM_ID = 201L;
+    private final Long USER_ID_2 = 999L;
     private final Long ORDER_ID = 301L;
+    private final int NO_OF_DAYS = 7;
+    private final int EXPECTED_VALUE = 2;
+    private final double PRICE = 99.99;
 
     private OrderItem completedOrderItem;
     private OrderItem pendingOrderItem;
@@ -49,14 +53,14 @@ public class OrderItemServiceTest {
         testListing = new Listing();
         testListing.setId(LISTING_ID);
         testListing.setTitle("Test Product");
-        testListing.setPrice(99.99);
+        testListing.setPrice(PRICE);
 
         // Setup completed order
         completedOrder = new Order();
         completedOrder.setOrderId(ORDER_ID);
         completedOrder.setUserId(USER_ID);
         completedOrder.setOrderStatus(OrderStatus.COMPLETED);
-        completedOrder.setOrderDate(LocalDateTime.now().minusDays(7)); // 1 week old order
+        completedOrder.setOrderDate(LocalDateTime.now().minusDays(NO_OF_DAYS)); // 1 week old order
 
         // Setup pending order
         pendingOrder = new Order();
@@ -88,7 +92,7 @@ public class OrderItemServiceTest {
         List<OrderItem> result = orderItemService.getOrderItemsByUserId(USER_ID);
 
         // Assert
-        assertEquals(2, result.size());
+        assertEquals(EXPECTED_VALUE, result.size());
         assertTrue(result.contains(completedOrderItem));
         assertTrue(result.contains(pendingOrderItem));
         verify(orderItemRepository).findByUserId(USER_ID);
@@ -168,7 +172,7 @@ public class OrderItemServiceTest {
     @Test
     void testIsEligibleToReview_DifferentUser() {
         // Arrange
-        completedOrder.setUserId(999L); // Different user
+        completedOrder.setUserId(USER_ID_2); // Different user
         when(orderItemRepository.findById(ORDER_ITEM_ID)).thenReturn(Optional.of(completedOrderItem));
 
         // Act

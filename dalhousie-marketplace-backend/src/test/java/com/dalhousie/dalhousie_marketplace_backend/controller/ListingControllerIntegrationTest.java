@@ -46,7 +46,7 @@ public class ListingControllerIntegrationTest {
     private Long listingId;
     private String authHeader;
     private Long categoryId;
-
+    private static final double PRICE = 15.5;
     @BeforeEach
     void printProfile() {
         System.out.println("Running with profile: " + System.getProperty("spring.profiles.active"));
@@ -70,7 +70,7 @@ public class ListingControllerIntegrationTest {
         Listing listing = new Listing();
         listing.setTitle("Test Item");
         listing.setDescription("Some item");
-        listing.setPrice(15.5);
+        listing.setPrice(PRICE);
         listing.setQuantity(1);
         listing.setSeller(user);
         listing.setStatus(Listing.ListingStatus.ACTIVE);

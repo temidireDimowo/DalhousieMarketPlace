@@ -63,6 +63,13 @@ public class PaymentServiceTest {
     private Listing mockListing;
     private OrderItem mockOrderItem;
 
+    // Magic Number Constants
+    private static final int INITIAL_STOCK = 5;
+    private static final double DEFAULT_PRICE = 100.0;
+    private static final int ITEM_QUANTITY = 2;
+    private static final long STRIPE_AMOUNT_CENTS = 20000L;
+    private static final long UPDATED_ORDER_ID = 2L;
+
     /**
      * Setup method that runs before each test.
      * Initializes mock objects and test data.
@@ -76,14 +83,14 @@ public class PaymentServiceTest {
         mockListing = new Listing();
         mockListing.setId(1L);
         mockListing.setTitle("Test Product");
-        mockListing.setQuantity(5); // Initial stock of 5
-        mockListing.setPrice(100.0);
+        mockListing.setQuantity(INITIAL_STOCK); // Initial stock of 5
+        mockListing.setPrice(DEFAULT_PRICE);
 
         // Set up an Order Item
         mockOrderItem = new OrderItem();
         mockOrderItem.setOrderItemId(1L);
         mockOrderItem.setListing(mockListing);
-        mockOrderItem.setQuantity(2); // Buying 2 units
+        mockOrderItem.setQuantity(ITEM_QUANTITY); // Buying 2 units
         mockOrderItem.setPrice(new BigDecimal("200.00"));
 
         ArrayList<OrderItem> orderItems = new ArrayList<>();
@@ -113,7 +120,7 @@ public class PaymentServiceTest {
         mockPaymentIntent = mock(PaymentIntent.class);
         when(mockPaymentIntent.getId()).thenReturn("pi_test123");
         when(mockPaymentIntent.getDescription()).thenReturn("Order #1");
-        when(mockPaymentIntent.getAmount()).thenReturn(20000L); // In cents
+        when(mockPaymentIntent.getAmount()).thenReturn(STRIPE_AMOUNT_CENTS); // In cents
     }
 
     /**
@@ -146,7 +153,7 @@ public class PaymentServiceTest {
         when(paymentRepository.save(any(Payment.class))).thenReturn(mockPayment);
 
         // Act
-        Payment result = paymentService.createOrUpdatePaymentFromIntent(mockPaymentIntent, 2L);
+        Payment result = paymentService.createOrUpdatePaymentFromIntent(mockPaymentIntent, UPDATED_ORDER_ID);
 
         // Assert
         verify(paymentRepository).save(any(Payment.class));
@@ -382,7 +389,7 @@ public class PaymentServiceTest {
         // Arrange
         when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.empty());
         when(mockPaymentIntent.getDescription()).thenReturn("Order #1");
-        when(mockPaymentIntent.getAmount()).thenReturn(20000L);
+        when(mockPaymentIntent.getAmount()).thenReturn(STRIPE_AMOUNT_CENTS);
         when(mockPaymentIntent.getLatestCharge()).thenReturn("ch_123");
 
         Charge charge = mock(Charge.class);
@@ -426,7 +433,7 @@ public class PaymentServiceTest {
         // Arrange
         when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.empty());
         when(mockPaymentIntent.getDescription()).thenReturn("Order #1");
-        when(mockPaymentIntent.getAmount()).thenReturn(20000L);
+        when(mockPaymentIntent.getAmount()).thenReturn(STRIPE_AMOUNT_CENTS);
         when(mockPaymentIntent.getLastPaymentError()).thenReturn(null);
 
         Order order = new Order();
@@ -471,7 +478,7 @@ public class PaymentServiceTest {
     @Test
     void updateListingInventory_shouldPreventNegativeStock() {
         mockListing.setQuantity(1);
-        mockOrderItem.setQuantity(5);
+        mockOrderItem.setQuantity(INITIAL_STOCK);
 
         ReflectionTestUtils.invokeMethod(paymentService, "updateListingInventory", mockOrder);
 
@@ -550,7 +557,7 @@ public class PaymentServiceTest {
         // Arrange
         when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.empty());
         when(mockPaymentIntent.getDescription()).thenReturn("Order #1");
-        when(mockPaymentIntent.getAmount()).thenReturn(20000L);
+        when(mockPaymentIntent.getAmount()).thenReturn(STRIPE_AMOUNT_CENTS);
         when(orderService.getOrderById(1L)).thenReturn(mockOrder);
         when(paymentRepository.save(any(Payment.class))).thenReturn(mockPayment);
 
@@ -604,7 +611,7 @@ public class PaymentServiceTest {
     void handleSuccessfulPayment_shouldNotFail_whenChargeRetrievalFailsInFallback() {
         when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.empty());
         when(mockPaymentIntent.getDescription()).thenReturn("Order #1");
-        when(mockPaymentIntent.getAmount()).thenReturn(20000L);
+        when(mockPaymentIntent.getAmount()).thenReturn(STRIPE_AMOUNT_CENTS);
         when(mockPaymentIntent.getLatestCharge()).thenReturn("ch_123");
 
         try (MockedStatic<Charge> chargeStatic = mockStatic(Charge.class)) {
@@ -620,7 +627,7 @@ public class PaymentServiceTest {
     void handleSuccessfulPayment_shouldHandleNullChargeInFallback() {
         when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.empty());
         when(mockPaymentIntent.getDescription()).thenReturn("Order #1");
-        when(mockPaymentIntent.getAmount()).thenReturn(20000L);
+        when(mockPaymentIntent.getAmount()).thenReturn(STRIPE_AMOUNT_CENTS);
         when(mockPaymentIntent.getLatestCharge()).thenReturn(null); // simulate no charge
 
         when(orderService.getOrderById(1L)).thenReturn(mockOrder);
@@ -656,7 +663,7 @@ public class PaymentServiceTest {
     void createOrUpdatePaymentFromIntent_shouldHandleExceptionDuringChargeRetrievalForNewPayment() {
         when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.empty());
         when(paymentRepository.findByOrderId(1L)).thenReturn(Optional.empty());
-        when(mockPaymentIntent.getAmount()).thenReturn(20000L);
+        when(mockPaymentIntent.getAmount()).thenReturn(STRIPE_AMOUNT_CENTS);
         when(mockPaymentIntent.getLatestCharge()).thenReturn("ch_test");
 
         try (MockedStatic<Charge> chargeStatic = mockStatic(Charge.class)) {
@@ -722,7 +729,7 @@ public class PaymentServiceTest {
     void handleSuccessfulPayment_shouldThrowIfOrderNotFoundForFallback() {
         when(paymentRepository.findByStripePaymentIntentId("pi_test123")).thenReturn(Optional.empty());
         when(mockPaymentIntent.getDescription()).thenReturn("Order #1");
-        when(mockPaymentIntent.getAmount()).thenReturn(20000L);
+        when(mockPaymentIntent.getAmount()).thenReturn(STRIPE_AMOUNT_CENTS);
         when(orderService.getOrderById(1L)).thenThrow(new RuntimeException("Order not found"));
 
         assertThrows(RuntimeException.class, () -> paymentService.handleSuccessfulPayment(mockPaymentIntent));

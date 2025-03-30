@@ -55,6 +55,9 @@ class PaymentControllerIntegrationTest {
 
     private Long userId;
     private String token;
+    private static final Double PRICE = 50.00;
+    private static final int QUANTITY = 10;
+    private static final long PAYMENT_ID = 999L;
 
     @BeforeEach
     void setUp() {
@@ -73,8 +76,8 @@ class PaymentControllerIntegrationTest {
         Listing listing = new Listing();
         listing.setSeller(user);
         listing.setTitle("Sample Item");
-        listing.setPrice(BigDecimal.valueOf(50.00).doubleValue());
-        listing.setQuantity(10);
+        listing.setPrice(BigDecimal.valueOf(PRICE).doubleValue());
+        listing.setQuantity(QUANTITY);
         listing.setStatus(Listing.ListingStatus.ACTIVE);
         listing.setCategoryId(1L);  // Example categoryId, change according to your setup
         listingRepository.save(listing);
@@ -96,7 +99,7 @@ class PaymentControllerIntegrationTest {
         Order order = new Order();
         order.setUserId(user.getUserId());
         order.setOrderStatus(OrderStatus.PENDING);
-        order.setTotalPrice(BigDecimal.valueOf(50.00));
+        order.setTotalPrice(BigDecimal.valueOf(PRICE));
         orderRepository.save(order);
 
         // Create a Payment for the Order
@@ -120,7 +123,7 @@ class PaymentControllerIntegrationTest {
 
     @Test
     void testCreateCheckoutSession_OrderNotFound() throws Exception {
-        mockMvc.perform(post("/api/orders/{orderId}/pay", 999L))
+        mockMvc.perform(post("/api/orders/{orderId}/pay", PAYMENT_ID))
                 .andExpect(status().isInternalServerError())  // Expect 500 instead of 404
                 .andExpect(jsonPath("error").value("An unexpected error occurred: Order not found"));
     }

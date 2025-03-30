@@ -17,6 +17,10 @@ public class ChatControllerTest {
     private ChatController chatController;
     private MessageService messageService;
     private SimpMessagingTemplate messagingTemplate;
+    private static final long TEST_SENDER_ID = 1L;
+    private static final long TEST_RECEIVER_ID = 2L;
+    private static final long TEST_LISTING_ID = 3L;
+
 
     @BeforeEach
     public void setUp() throws Exception {
@@ -41,17 +45,17 @@ public class ChatControllerTest {
     public void testSendMessage() {
         // Arrange
         MessageRequest request = new MessageRequest();
-        request.setSenderId(1L);
-        request.setReceiverId(2L);
-        request.setListingId(3L);
+        request.setSenderId(TEST_SENDER_ID);
+        request.setReceiverId(TEST_RECEIVER_ID);
+        request.setListingId(TEST_LISTING_ID);
         request.setContent("Hello!");
 
         String conversationId = "1-2-3";
         Message savedMessage = new Message();
         savedMessage.setContent("Hello!");
 
-        when(messageService.generateConversationId(1L, 2L, 3L)).thenReturn(conversationId);
-        when(messageService.sendMessage(1L, 2L, 3L, "Hello!", conversationId)).thenReturn(savedMessage);
+        when(messageService.generateConversationId(TEST_SENDER_ID, TEST_RECEIVER_ID, TEST_LISTING_ID)).thenReturn(conversationId);
+        when(messageService.sendMessage(TEST_SENDER_ID, TEST_RECEIVER_ID, TEST_LISTING_ID, "Hello!", conversationId)).thenReturn(savedMessage);
 
         // Act
         chatController.sendMessage(request);

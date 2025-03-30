@@ -28,7 +28,7 @@ public class AuthController {
     private final UserRepository userRepository;
     private final JwtUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
-
+    private static final int BEARER_PREFIX_LENGTH = 7;
     @Autowired
     public AuthController(AuthService authService, UserRepository userRepository, JwtUtil jwtUtil) {
         this.authService = authService;
@@ -41,7 +41,7 @@ public class AuthController {
 
     private Optional<String> extractToken(String authorizationHeader) {
         if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
-            return Optional.of(authorizationHeader.substring(7));
+            return Optional.of(authorizationHeader.substring(BEARER_PREFIX_LENGTH));
         }
         return Optional.empty();
     }

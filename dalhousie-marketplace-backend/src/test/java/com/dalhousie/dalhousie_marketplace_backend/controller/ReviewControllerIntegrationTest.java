@@ -43,6 +43,12 @@ public class ReviewControllerIntegrationTest {
     private ReviewController reviewController;
 
     private String validJwtToken;
+    private static final int RATING = 5;
+    private static final int REVIEW_COUNT = 2;
+    private static final int REVIEW_SIZE = 2;
+    private static final long REVIEW_ID = 2L;
+    private static final double AVG_RATING = 4.5;
+    private static final double PRICE = 100.0;
 
     @BeforeEach
     void setUp() {
@@ -58,7 +64,7 @@ public class ReviewControllerIntegrationTest {
         // Create a new instance of ReviewRequest using setters
         ReviewRequest reviewRequest = new ReviewRequest();
         reviewRequest.setOrderItemId(1L);
-        reviewRequest.setRating(5);
+        reviewRequest.setRating(RATING);
         reviewRequest.setReviewText("Great product!");
         reviewRequest.setListingId(1L);  // Make sure the listingId is set
 
@@ -66,7 +72,7 @@ public class ReviewControllerIntegrationTest {
         ReviewResponse reviewResponse = new ReviewResponse();
         reviewResponse.setReviewId(1L);  // Assuming there's a setter for reviewId
         reviewResponse.setListingId(1L);  // Assuming there's a setter for listingId
-        reviewResponse.setRating(5);
+        reviewResponse.setRating(RATING);
         reviewResponse.setReviewText("Great product!");
 
         when(reviewService.createReview(anyLong(), any(ReviewRequest.class))).thenReturn(reviewResponse);
@@ -77,7 +83,7 @@ public class ReviewControllerIntegrationTest {
                         .contentType("application/json")
                         .content("{\"orderItemId\":1, \"rating\":5, \"reviewText\":\"Great product!\", \"listingId\": 1}")) // Include listingId in the request
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.rating").value(5))
+                .andExpect(jsonPath("$.rating").value(RATING))
                 .andExpect(jsonPath("$.reviewText").value("Great product!")); // Adjusted field name
     }
 
@@ -96,7 +102,7 @@ public class ReviewControllerIntegrationTest {
         // Create a new instance of ReviewRequest using setters
         ReviewRequest reviewRequest = new ReviewRequest();
         reviewRequest.setOrderItemId(1L);
-        reviewRequest.setRating(5);
+        reviewRequest.setRating(RATING);
         reviewRequest.setReviewText("Great product!");
         reviewRequest.setListingId(1L);  // Add listingId to the request
 
@@ -117,7 +123,7 @@ public class ReviewControllerIntegrationTest {
         // Create a new instance of ReviewRequest using setters
         ReviewRequest reviewRequest = new ReviewRequest();
         reviewRequest.setOrderItemId(1L);
-        reviewRequest.setRating(5);
+        reviewRequest.setRating(RATING);
         reviewRequest.setReviewText("Great product!");
         reviewRequest.setListingId(1L); // Add listingId to the request
 
@@ -126,7 +132,7 @@ public class ReviewControllerIntegrationTest {
         ReviewResponse reviewResponse = new ReviewResponse();
         reviewResponse.setReviewId(1L); // Assuming there's a setter for reviewId
         reviewResponse.setListingId(1L); // Assuming there's a setter for listingId
-        reviewResponse.setRating(5);
+        reviewResponse.setRating(RATING);
         reviewResponse.setReviewText("Updated review");
 
         // Simulate the update review service response
@@ -138,7 +144,7 @@ public class ReviewControllerIntegrationTest {
                         .contentType("application/json")
                         .content("{\"orderItemId\":1, \"rating\":5, \"reviewText\":\"Updated review\", \"listingId\":1}"))  // Include listingId
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rating").value(5))
+                .andExpect(jsonPath("$.rating").value(RATING))
                 .andExpect(jsonPath("$.reviewText").value("Updated review"));
     }
 
@@ -158,14 +164,14 @@ public class ReviewControllerIntegrationTest {
         ReviewResponse reviewResponse = new ReviewResponse();
         reviewResponse.setReviewId(1L); // Assuming there's a setter for reviewId
         reviewResponse.setListingId(1L); // Assuming there's a setter for listingId
-        reviewResponse.setRating(5);
+        reviewResponse.setRating(RATING);
         reviewResponse.setReviewText("Great product!"); // Adjusted field name to match ReviewResponse
 
         when(reviewService.getReviewById(1L)).thenReturn(reviewResponse);
 
         mockMvc.perform(get("/api/reviews/{reviewId}", 1L))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rating").value(5))
+                .andExpect(jsonPath("$.rating").value(RATING))
                 .andExpect(jsonPath("$.reviewText").value("Great product!")); // Adjusted field name
     }
 
@@ -177,25 +183,25 @@ public class ReviewControllerIntegrationTest {
         ReviewResponse reviewResponse1 = new ReviewResponse();
         reviewResponse1.setReviewId(1L); // Assuming there's a setter for reviewId
         reviewResponse1.setListingId(1L); // Assuming there's a setter for orderItemId
-        reviewResponse1.setRating(5);
+        reviewResponse1.setRating(RATING);
         reviewResponse1.setReviewText("Great product!");
         // Create a new instance of ReviewResponse using setters (since no constructor with arguments)
         ReviewResponse reviewResponse2 = new ReviewResponse();
-        reviewResponse2.setReviewId(2L); // Assuming there's a setter for reviewId
+        reviewResponse2.setReviewId(REVIEW_ID); // Assuming there's a setter for reviewId
         reviewResponse2.setListingId(1L); // Assuming there's a setter for orderItemId
-        reviewResponse2.setRating(5);
+        reviewResponse2.setRating(RATING);
         reviewResponse2.setReviewText("Great product!");
         List<ReviewResponse> reviews = List.of(reviewResponse1, reviewResponse2);
 
         when(reviewService.getReviewsByListingId(1L)).thenReturn(reviews);
-        when(reviewService.getAverageRatingForListing(1L)).thenReturn(4.5);
-        when(reviewService.getReviewCountForListing(1L)).thenReturn(2L);
+        when(reviewService.getAverageRatingForListing(1L)).thenReturn(AVG_RATING);
+        when(reviewService.getReviewCountForListing(1L)).thenReturn(REVIEW_ID);
 
         mockMvc.perform(get("/api/reviews/listing/{listingId}", 1L))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reviews.size()").value(2))
-                .andExpect(jsonPath("$.averageRating").value(4.5))
-                .andExpect(jsonPath("$.reviewCount").value(2));
+                .andExpect(jsonPath("$.reviews.size()").value(REVIEW_SIZE))
+                .andExpect(jsonPath("$.averageRating").value(AVG_RATING))
+                .andExpect(jsonPath("$.reviewCount").value(REVIEW_COUNT));
     }
 
     @Test
@@ -204,7 +210,7 @@ public class ReviewControllerIntegrationTest {
         ReviewResponse reviewResponse1 = new ReviewResponse();
         reviewResponse1.setReviewId(1L); // Assuming there's a setter for reviewId
         reviewResponse1.setListingId(1L); // Assuming there's a setter for orderItemId
-        reviewResponse1.setRating(5);
+        reviewResponse1.setRating(RATING);
         reviewResponse1.setReviewText("Great product!");  // Correct the field to reviewText
         List<ReviewResponse> reviews = List.of(reviewResponse1);
 
@@ -214,7 +220,7 @@ public class ReviewControllerIntegrationTest {
                         .header("Authorization", "Bearer " + validJwtToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.size()").value(1))
-                .andExpect(jsonPath("$[0].rating").value(5))
+                .andExpect(jsonPath("$[0].rating").value(RATING))
                 .andExpect(jsonPath("$[0].reviewText").value("Great product!"));  // Correct field name here
     }
 
@@ -229,7 +235,7 @@ public class ReviewControllerIntegrationTest {
         Listing listing = new Listing();
         listing.setId(1L);
         listing.setTitle("Item 1");
-        listing.setPrice(100.0);
+        listing.setPrice(PRICE);
         orderItem.setListing(listing);
 
         // Set the Order with a non-null orderDate
@@ -247,7 +253,7 @@ public class ReviewControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.eligibleItems.size()").value(1))  // Adjusted path
                 .andExpect(jsonPath("$.eligibleItems[0].listingTitle").value("Item 1"))  // Adjusted path to listingTitle
-                .andExpect(jsonPath("$.eligibleItems[0].price").value(100.0));  // Adjusted path to price
+                .andExpect(jsonPath("$.eligibleItems[0].price").value(PRICE));  // Adjusted path to price
     }
 
     @Test

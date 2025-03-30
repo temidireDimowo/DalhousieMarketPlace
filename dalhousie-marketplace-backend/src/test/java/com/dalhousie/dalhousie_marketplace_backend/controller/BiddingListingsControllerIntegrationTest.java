@@ -37,35 +37,39 @@ public class BiddingListingsControllerIntegrationTest {
 
     private String authHeader;
 
+    private static final long TEST_USER_ID = 1L;
+    private static final long TEST_LISTING_ID_SELLER = 1L;
+    private static final long TEST_LISTING_ID_MY = 2L;
+
     @BeforeEach
     public void setup() {
         authHeader = "Bearer valid-token";
-        when(jwtUtil.extractUserId("valid-token")).thenReturn(1L);
+        when(jwtUtil.extractUserId("valid-token")).thenReturn(TEST_USER_ID);
     }
 
     @Test
     public void testGetBiddingListingsBySeller() throws Exception {
         Listing listing = new Listing();
-        listing.setId(1L);
+        listing.setId(TEST_LISTING_ID_SELLER);
 
-        when(listingService.getBiddingListingsBySeller(1L)).thenReturn(Arrays.asList(listing));
+        when(listingService.getBiddingListingsBySeller(TEST_LISTING_ID_SELLER)).thenReturn(Arrays.asList(listing));
 
         mockMvc.perform(get("/api/listings/bidding/seller/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1L));
+                .andExpect(jsonPath("$[0].id").value(TEST_LISTING_ID_SELLER));
     }
 
     @Test
     public void testGetMyBiddingListings() throws Exception {
         Listing listing = new Listing();
-        listing.setId(2L);
+        listing.setId(TEST_LISTING_ID_MY);
 
-        when(listingService.getBiddingListingsBySeller(1L)).thenReturn(Arrays.asList(listing));
+        when(listingService.getBiddingListingsBySeller(TEST_LISTING_ID_SELLER)).thenReturn(Arrays.asList(listing));
 
         mockMvc.perform(get("/api/listings/bidding/my-listings")
                         .header("Authorization", authHeader))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(2L));
+                .andExpect(jsonPath("$[0].id").value(TEST_LISTING_ID_MY));
     }
 
     @TestConfiguration

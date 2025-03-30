@@ -21,7 +21,7 @@ public class ProfileStatsController {
 
     @Autowired
     private JwtUtil jwtUtil;
-
+    private static final int BEARER_PREFIX_LENGTH = 7;
     /**
      * Get comprehensive profile statistics for the authenticated user.
      *
@@ -37,7 +37,7 @@ public class ProfileStatsController {
                         .body("Missing or invalid authorization token");
             }
 
-            String token = authHeader.substring(7);
+            String token = authHeader.substring(BEARER_PREFIX_LENGTH);
             Long userId = jwtUtil.extractUserId(token);
 
             Map<String, Object> stats = profileStatsService.getProfileStats(userId);
@@ -66,7 +66,7 @@ public class ProfileStatsController {
                         .body("Missing or invalid authorization token");
             }
 
-            String token = authHeader.substring(7);
+            String token = authHeader.substring(BEARER_PREFIX_LENGTH);
             Long requestingUserId = jwtUtil.extractUserId(token);
 
             // Check if the user is requesting their own stats or if they have admin privileges
@@ -101,7 +101,7 @@ public class ProfileStatsController {
                         .body("Missing or invalid authorization token");
             }
 
-            String token = authHeader.substring(7);
+            String token = authHeader.substring(BEARER_PREFIX_LENGTH);
             Long userId = jwtUtil.extractUserId(token);
 
             Map<String, Object> buyerStats = profileStatsService.getBuyerStats(userId);
@@ -127,7 +127,7 @@ public class ProfileStatsController {
                         .body("Missing or invalid authorization token");
             }
 
-            String token = authHeader.substring(7);
+            String token = authHeader.substring(BEARER_PREFIX_LENGTH);
             Long userId = jwtUtil.extractUserId(token);
 
             Map<String, Object> sellerStats = profileStatsService.getSellerStats(userId);

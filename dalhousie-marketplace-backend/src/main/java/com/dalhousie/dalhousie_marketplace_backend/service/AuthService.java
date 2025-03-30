@@ -27,6 +27,10 @@ public class AuthService {
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final JwtUtil jwtUtil;
+    private static final int OTP_UPPER_BOUND = 900000;
+    private static final int OTP_LOWER_BOUND = 100000;
+    private static final int OTP_EXPIRY_MINUTES = 5;
+
 
     public AuthService(JwtUtil jwtUtil) {
         this.jwtUtil = jwtUtil;
@@ -74,9 +78,9 @@ public class AuthService {
     }
 
     public void generateAndSendOtp(User user) {
-        String otp = String.valueOf(new Random().nextInt(900000) + 100000);
+        String otp = String.valueOf(new Random().nextInt(OTP_UPPER_BOUND) + OTP_LOWER_BOUND);
         user.setOtp(otp);
-        user.setOtpExpiry(LocalDateTime.now().plusMinutes(5));
+        user.setOtpExpiry(LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES));
         userRepository.save(user);
 
         String subject = "Email Verification OTP";

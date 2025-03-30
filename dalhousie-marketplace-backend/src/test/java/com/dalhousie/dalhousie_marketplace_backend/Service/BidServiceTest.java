@@ -60,6 +60,25 @@ public class BidServiceTest {
     private Listing listing;
     private Bid bid;
 
+    // User IDs
+    private static final long TEST_BUYER_ID = 1L;
+    private static final long TEST_SELLER_ID = 2L;
+    private static final long NON_EXISTENT_BID_ID = 99L;
+
+    // Listing Values
+    private static final double LISTING_PRICE = 100.0;
+    private static final double STARTING_BID = 50.0;
+    private static final double VALID_BID_PRICE = 80.0;
+    private static final double BELOW_STARTING_BID_PRICE = 40.0;
+    private static final double COUNTER_BID_PRICE = 90.0;
+    private static final double OTHER_BID_PRICE = 85.0;
+
+    // Counts
+    private static final int ACTIVE_BID_COUNT = 5;
+    private static final int ORDER_SAVE_CALLS = 2;
+    private static final int BID_SAVE_CALLS_WITH_OTHER = 3;
+
+
     /**
      * Sets up test data before each test.
      * Creates test buyer, seller, listing, and bid objects.
@@ -67,26 +86,26 @@ public class BidServiceTest {
     @BeforeEach
     void setUp() {
         buyer = new User();
-        buyer.setUserId(1L);
+        buyer.setUserId(TEST_BUYER_ID);
         buyer.setEmail("buyer@example.com");
         buyer.setusername("Buyer User");
 
         seller = new User();
-        seller.setUserId(2L);
+        seller.setUserId(TEST_SELLER_ID);
         seller.setEmail("seller@example.com");
         seller.setusername("Seller User");
 
         listing = new Listing();
-        listing.setId(1L);
+        listing.setId(TEST_BUYER_ID);
         listing.setTitle("Test Listing");
         listing.setDescription("A listing for testing");
-        listing.setPrice(100.0);
+        listing.setPrice(LISTING_PRICE);
         listing.setBiddingAllowed(true);
-        listing.setStartingBid(50.0);
+        listing.setStartingBid(STARTING_BID);
         listing.setSeller(seller);
 
         bid = new Bid();
-        bid.setId(1L);
+        bid.setId(TEST_BUYER_ID);
         bid.setListing(listing);
         bid.setBuyer(buyer);
         bid.setProposedPrice(80.0);
@@ -127,10 +146,10 @@ public class BidServiceTest {
      */
     @Test
     void bidOnNonExistentListing() {
-        when(listingRepository.findById(99L)).thenReturn(Optional.empty());
+        when(listingRepository.findById(NON_EXISTENT_BID_ID)).thenReturn(Optional.empty());
 
         Exception exception = assertThrows(RuntimeException.class, () -> {
-            bidService.createBid(99L, buyer.getUserId(), 80.0, "Terms");
+            bidService.createBid(NON_EXISTENT_BID_ID, buyer.getUserId(), VALID_BID_PRICE, "Terms");
         });
 
         assertEquals("Listing not found", exception.getMessage());
@@ -141,7 +160,7 @@ public class BidServiceTest {
         when(userRepository.findById(buyer.getUserId())).thenReturn(Optional.of(buyer));
 
         Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            bidService.createBid(listing.getId(), buyer.getUserId(), 40.0, "Terms");
+            bidService.createBid(listing.getId(), buyer.getUserId(), BELOW_STARTING_BID_PRICE, "Terms");
         });
 
         assertEquals("Bid must be at least the starting price of $50.0", exception.getMessage());
@@ -157,7 +176,7 @@ public class BidServiceTest {
         when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
 
         Exception exception = assertThrows(RuntimeException.class, () -> {
-            bidService.createBid(listing.getId(), buyer.getUserId(), 80.0, "Terms");
+            bidService.createBid(listing.getId(), buyer.getUserId(), VALID_BID_PRICE, "Terms");
         });
 
         assertEquals("This listing does not allow bidding", exception.getMessage());
@@ -172,7 +191,7 @@ public class BidServiceTest {
         when(userRepository.findById(seller.getUserId())).thenReturn(Optional.of(seller));
 
         Exception exception = assertThrows(RuntimeException.class, () -> {
-            bidService.createBid(listing.getId(), seller.getUserId(), 80.0, "Terms");
+            bidService.createBid(listing.getId(), seller.getUserId(), VALID_BID_PRICE, "Terms");
         });
 
         assertEquals("You cannot bid on your own listing", exception.getMessage());
@@ -279,30 +298,30 @@ public class BidServiceTest {
      */
     @Test
     void sellerCountersBid() {
-        Double counterPrice = 90.0;
+//        Double counterPrice = 90.0;
         String counterTerms = "I can do 90$ if you pick it up";
 
         when(bidRepository.findById(bid.getId())).thenReturn(Optional.of(bid));
 
         Bid counterBid = new Bid();
-        counterBid.setId(2L);
+        counterBid.setId(TEST_SELLER_ID);
         counterBid.setListing(listing);
         counterBid.setBuyer(buyer);
-        counterBid.setProposedPrice(counterPrice);
+        counterBid.setProposedPrice(COUNTER_BID_PRICE);
         counterBid.setAdditionalTerms(counterTerms);
         counterBid.setStatus(BidStatus.COUNTERED);
 
         when(bidRepository.save(any(Bid.class))).thenReturn(counterBid);
 
-        Bid result = bidService.counterBid(bid.getId(), seller.getUserId(), counterPrice, counterTerms);
+        Bid result = bidService.counterBid(bid.getId(), seller.getUserId(), COUNTER_BID_PRICE, counterTerms);
 
         assertNotNull(result);
-        assertEquals(counterPrice, result.getProposedPrice());
+        assertEquals(COUNTER_BID_PRICE, result.getProposedPrice());
         assertEquals(counterTerms, result.getAdditionalTerms());
         assertEquals(BidStatus.COUNTERED, result.getStatus());
 
         ArgumentCaptor<Bid> bidCaptor = ArgumentCaptor.forClass(Bid.class);
-        verify(bidRepository, times(2)).save(bidCaptor.capture());
+        verify(bidRepository, times(ORDER_SAVE_CALLS)).save(bidCaptor.capture());
         List<Bid> savedBids = bidCaptor.getAllValues();
         assertEquals(BidStatus.COUNTERED, savedBids.get(0).getStatus());
 
@@ -321,11 +340,11 @@ public class BidServiceTest {
         when(bidRepository.countByListingIdAndStatusIn(
                 eq(listing.getId()),
                 anyList()
-        )).thenReturn(5);
+        )).thenReturn(ACTIVE_BID_COUNT);
 
         int count = bidService.getActiveBidCount(listing.getId());
 
-        assertEquals(5, count);
+        assertEquals(ACTIVE_BID_COUNT, count);
     }
 
     @Test
@@ -340,9 +359,9 @@ public class BidServiceTest {
 
     @Test
     void getBidById_WhenNotExists() {
-        when(bidRepository.findById(99L)).thenReturn(Optional.empty());
+        when(bidRepository.findById(NON_EXISTENT_BID_ID)).thenReturn(Optional.empty());
 
-        Bid result = bidService.getBidById(99L);
+        Bid result = bidService.getBidById(NON_EXISTENT_BID_ID);
 
         assertNull(result);
     }
@@ -376,16 +395,16 @@ public class BidServiceTest {
     @Test
     void acceptSingleBid_WithOtherBids() {
         Bid otherBid = new Bid();
-        otherBid.setId(2L);
+        otherBid.setId(TEST_SELLER_ID);
         otherBid.setListing(listing);
         otherBid.setBuyer(buyer);
-        otherBid.setProposedPrice(85.0);
+        otherBid.setProposedPrice(OTHER_BID_PRICE);
         otherBid.setStatus(BidStatus.PENDING);
 
         Order order = new Order();
-        order.setOrderId(1L);
+        order.setOrderId(TEST_BUYER_ID);
         order.setUserId(buyer.getUserId());
-        order.setTotalPrice(BigDecimal.valueOf(80.0));
+        order.setTotalPrice(BigDecimal.valueOf(VALID_BID_PRICE));
 
         when(bidRepository.findById(bid.getId())).thenReturn(Optional.of(bid));
         when(bidRepository.findByListingIdAndStatus(listing.getId(), BidStatus.PENDING)).thenReturn(Arrays.asList(otherBid));
@@ -398,23 +417,23 @@ public class BidServiceTest {
         Bid result = bidService.acceptSingleBid(bid.getId(), seller.getUserId());
 
         assertEquals(BidStatus.ACCEPTED, result.getStatus());
-        verify(bidRepository, times(3)).save(any(Bid.class)); // Accepted bid + rejected bid + order link
-        verify(notificationService, times(3)).sendNotification(any(), eq(NotificationType.BID), anyString());
+        verify(bidRepository, times(BID_SAVE_CALLS_WITH_OTHER)).save(any(Bid.class)); // Accepted bid + rejected bid + order link
+        verify(notificationService, times(BID_SAVE_CALLS_WITH_OTHER)).sendNotification(any(), eq(NotificationType.BID), anyString());
     }
 
     @Test
     void finalizeBidding_Success() {
         Bid highestBid = new Bid();
-        highestBid.setId(2L);
+        highestBid.setId(TEST_SELLER_ID);
         highestBid.setListing(listing);
         highestBid.setBuyer(buyer);
-        highestBid.setProposedPrice(90.0);
+        highestBid.setProposedPrice(COUNTER_BID_PRICE);
         highestBid.setStatus(BidStatus.PENDING);
 
         Order order = new Order();
-        order.setOrderId(1L);
+        order.setOrderId(TEST_BUYER_ID);
         order.setUserId(buyer.getUserId());
-        order.setTotalPrice(BigDecimal.valueOf(90.0));
+        order.setTotalPrice(BigDecimal.valueOf(COUNTER_BID_PRICE));
 
         when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
         when(bidRepository.findByListingIdAndStatusOrderByProposedPriceDesc(listing.getId(), BidStatus.PENDING))
@@ -427,10 +446,10 @@ public class BidServiceTest {
         Bid result = bidService.finalizeBidding(listing.getId(), seller.getUserId());
 
         assertEquals(BidStatus.ACCEPTED, result.getStatus());
-        verify(bidRepository, times(3)).save(any(Bid.class)); // Winner + rejected + order link
+        verify(bidRepository, times(BID_SAVE_CALLS_WITH_OTHER)).save(any(Bid.class)); // Winner + rejected + order link
         verify(listingRepository).save(any(Listing.class));
-        verify(orderRepository, times(2)).save(any(Order.class));
-        verify(notificationService, times(2)).sendNotification(any(), eq(NotificationType.BID), anyString());
+        verify(orderRepository, times(ORDER_SAVE_CALLS)).save(any(Order.class));
+        verify(notificationService, times(ORDER_SAVE_CALLS)).sendNotification(any(), eq(NotificationType.BID), anyString());
     }
     @Test
     void finalizeBidding_NoPendingBids() {

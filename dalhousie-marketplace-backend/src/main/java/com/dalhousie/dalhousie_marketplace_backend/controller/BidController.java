@@ -32,7 +32,7 @@ public class BidController {
 
     @Autowired
     private JwtUtil jwtUtil;
-
+    private static final int BEARER_PREFIX_LENGTH = 7;
     private ResponseEntity<?> validateAuthorization(String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -42,7 +42,7 @@ public class BidController {
     }
 
     private Long extractUserIdFromToken(String authHeader) {
-        String token = authHeader.substring(7);
+        String token = authHeader.substring(BEARER_PREFIX_LENGTH);
         return jwtUtil.extractUserId(token);
     }
 

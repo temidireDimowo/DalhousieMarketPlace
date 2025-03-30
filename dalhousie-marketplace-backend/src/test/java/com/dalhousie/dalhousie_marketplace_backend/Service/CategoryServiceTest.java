@@ -31,16 +31,18 @@ public class CategoryServiceTest {
 
     private Category category1;
     private Category category2;
-
+    private static final long CATEGORY_ID_ONE = 1L;
+    private static final long CATEGORY_ID_TWO = 2L;
+    private static final long EXPECTED_VALUE = 2;
     @BeforeEach
     void setUp() {
         // Sample categories for testing
         category1 = new Category();
-        category1.setId(1L);
+        category1.setId(CATEGORY_ID_ONE);
         category1.setName("Electronics");
 
         category2 = new Category();
-        category2.setId(2L);
+        category2.setId(CATEGORY_ID_TWO);
         category2.setName("Books");
     }
 
@@ -55,7 +57,7 @@ public class CategoryServiceTest {
 
         // Assert
         assertNotNull(result);
-        assertEquals(2, result.size());
+        assertEquals(EXPECTED_VALUE, result.size());
         assertEquals(expectedCategories, result);
         verify(categoryRepository, times(1)).findAll();
     }

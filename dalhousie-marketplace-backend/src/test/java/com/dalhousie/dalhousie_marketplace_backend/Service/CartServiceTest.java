@@ -43,23 +43,46 @@ public class CartServiceTest {
     private Listing inactiveListing;
     private Listing soldListing;
 
+    // Listing Prices
+    private static final double ACTIVE_LISTING_PRICE = 100.0;
+    private static final double INACTIVE_LISTING_PRICE = 150.0;
+    private static final double SOLD_LISTING_PRICE = 200.0;
+    private static final int DEFAULT_QUANTITY = 5;
+    private static final int INSUFFICIENT_QUANTITY = 10;
+
+    // Listing/User IDs
+    private static final long ACTIVE_LISTING_ID = 1L;
+    private static final long INACTIVE_LISTING_ID = 2L;
+    private static final long SOLD_LISTING_ID = 3L;
+    private static final long NON_EXISTENT_LISTING_ID = 99L;
+
+    // CartItem Quantities
+    private static final int QUANTITY_ONE = 1;
+    private static final int QUANTITY_ZERO = 0;
+    private static final int QUANTITY_TWO = 2;
+    private static final int QUANTITY_THREE = 3;
+
+    // Cart Totals
+    private static final BigDecimal TOTAL_300 = BigDecimal.valueOf(300.0);
+
+
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
 
         // Create test user
         testUser = new User();
-        testUser.setUserId(1L);
+        testUser.setUserId(ACTIVE_LISTING_ID);
         testUser.setEmail("test@example.com");
 
         // Create test cart
         testCart = new Cart(testUser.getUserId());
-        testCart.setCartId(1L);
+        testCart.setCartId(ACTIVE_LISTING_ID);
 
         // Create test listings with different statuses
-        activeListing = createListing(1L, "Active Listing", 100.0, Listing.ListingStatus.ACTIVE);
-        inactiveListing = createListing(2L, "Inactive Listing", 150.0, Listing.ListingStatus.INACTIVE);
-        soldListing = createListing(3L, "Sold Listing", 200.0, Listing.ListingStatus.SOLD);
+        activeListing = createListing(ACTIVE_LISTING_ID, "Active Listing", ACTIVE_LISTING_PRICE, Listing.ListingStatus.ACTIVE);
+        inactiveListing = createListing(INACTIVE_LISTING_ID, "Inactive Listing", INACTIVE_LISTING_PRICE, Listing.ListingStatus.INACTIVE);
+        soldListing = createListing(SOLD_LISTING_ID, "Sold Listing", SOLD_LISTING_PRICE, Listing.ListingStatus.SOLD);
 
         // Setup mock responses
         when(cartRepository.findByUserId(testUser.getUserId())).thenReturn(Optional.of(testCart));
@@ -75,10 +98,10 @@ public class CartServiceTest {
         listing.setTitle(title);
         listing.setDescription("Description for " + title);
         listing.setPrice(price);
-        listing.setQuantity(5);
-        listing.setCategoryId(1L);
+        listing.setQuantity(DEFAULT_QUANTITY);
+        listing.setCategoryId(ACTIVE_LISTING_ID);
         listing.setStatus(status);
-        listing.setViews(0);
+        listing.setViews(QUANTITY_ZERO);
         listing.setCreatedAt(new Date());
         listing.setUpdatedAt(new Date());
         return listing;
@@ -112,20 +135,20 @@ public class CartServiceTest {
         when(listingRepository.findById(activeListing.getId())).thenReturn(Optional.of(activeListing));
         when(cartRepository.save(any(Cart.class))).thenReturn(testCart);
 
-        Cart result = cartService.addItemToCart(testUser.getUserId(), activeListing.getId(), 1);
+        Cart result = cartService.addItemToCart(testUser.getUserId(), activeListing.getId(), QUANTITY_ONE);
 
-        assertEquals(1, result.getCartItems().size());
-        assertEquals(BigDecimal.valueOf(100.0), result.getTotalPrice());
+        assertEquals(QUANTITY_ONE, result.getCartItems().size());
+        assertEquals(BigDecimal.valueOf(ACTIVE_LISTING_PRICE), result.getTotalPrice());
         verify(cartRepository).save(testCart);
     }
 
     @Test
     void addItemToCart_ListingNotFound() {
         when(cartRepository.findByUserId(testUser.getUserId())).thenReturn(Optional.of(testCart));
-        when(listingRepository.findById(99L)).thenReturn(Optional.empty());
+        when(listingRepository.findById(NON_EXISTENT_LISTING_ID)).thenReturn(Optional.empty());
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            cartService.addItemToCart(testUser.getUserId(), 99L, 1);
+            cartService.addItemToCart(testUser.getUserId(), NON_EXISTENT_LISTING_ID, QUANTITY_ONE);
         });
 
         assertEquals("Listing not found", exception.getMessage());
@@ -138,7 +161,7 @@ public class CartServiceTest {
         when(listingRepository.findById(inactiveListing.getId())).thenReturn(Optional.of(inactiveListing));
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            cartService.addItemToCart(testUser.getUserId(), inactiveListing.getId(), 1);
+            cartService.addItemToCart(testUser.getUserId(), inactiveListing.getId(), QUANTITY_ONE);
         });
 
         assertEquals("Only active listings can be added to cart", exception.getMessage());
@@ -151,7 +174,7 @@ public class CartServiceTest {
         when(listingRepository.findById(soldListing.getId())).thenReturn(Optional.of(soldListing));
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            cartService.addItemToCart(testUser.getUserId(), soldListing.getId(), 1);
+            cartService.addItemToCart(testUser.getUserId(), soldListing.getId(), QUANTITY_ONE);
         });
 
         assertEquals("Only active listings can be added to cart", exception.getMessage());
@@ -164,7 +187,7 @@ public class CartServiceTest {
         when(listingRepository.findById(activeListing.getId())).thenReturn(Optional.of(activeListing));
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            cartService.addItemToCart(testUser.getUserId(), activeListing.getId(), 10);
+            cartService.addItemToCart(testUser.getUserId(), activeListing.getId(), INSUFFICIENT_QUANTITY);
         });
 
         assertEquals("Not enough quantity available. Available: 5", exception.getMessage());
@@ -180,17 +203,17 @@ public class CartServiceTest {
 
     @Test
     void updateCartItemQuantity_Success() {
-        CartItem cartItem = new CartItem(testCart, activeListing, 2, BigDecimal.valueOf(activeListing.getPrice()));
+        CartItem cartItem = new CartItem(testCart, activeListing, QUANTITY_TWO, BigDecimal.valueOf(activeListing.getPrice()));
         testCart.getCartItems().add(cartItem);
-        testCart.setTotalPrice(BigDecimal.valueOf(200.0)); // 2 * 100
+        testCart.setTotalPrice(BigDecimal.valueOf(SOLD_LISTING_PRICE)); // 2 * 100
 
         when(cartRepository.findByUserId(testUser.getUserId())).thenReturn(Optional.of(testCart));
         when(cartRepository.save(any(Cart.class))).thenReturn(testCart);
 
-        Cart result = cartService.updateCartItemQuantity(testUser.getUserId(), activeListing.getId(), 3);
+        Cart result = cartService.updateCartItemQuantity(testUser.getUserId(), activeListing.getId(), QUANTITY_THREE);
 
-        assertEquals(3, result.getCartItems().get(0).getQuantity());
-        assertEquals(BigDecimal.valueOf(300.0), result.getTotalPrice()); // 3 * 100
+        assertEquals(QUANTITY_THREE, result.getCartItems().get(QUANTITY_ZERO).getQuantity());
+        assertEquals(TOTAL_300, result.getTotalPrice()); // 3 * 100
         verify(cartRepository).save(testCart);
     }
 
@@ -199,7 +222,7 @@ public class CartServiceTest {
         when(cartRepository.findByUserId(testUser.getUserId())).thenReturn(Optional.of(testCart));
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            cartService.updateCartItemQuantity(testUser.getUserId(), activeListing.getId(), 3);
+            cartService.updateCartItemQuantity(testUser.getUserId(), activeListing.getId(), QUANTITY_THREE);
         });
 
         assertEquals("Item not found in cart", exception.getMessage());
@@ -208,11 +231,11 @@ public class CartServiceTest {
 
     @Test
     void removeCartItem_RemovesItemFromList() {
-        CartItem cartItem = new CartItem(testCart, activeListing, 2, BigDecimal.valueOf(activeListing.getPrice()));
+        CartItem cartItem = new CartItem(testCart, activeListing, QUANTITY_TWO, BigDecimal.valueOf(activeListing.getPrice()));
         List<CartItem> cartItems = new ArrayList<>();
         cartItems.add(cartItem);
         testCart.setCartItems(cartItems);
-        testCart.setTotalPrice(BigDecimal.valueOf(200.0));
+        testCart.setTotalPrice(BigDecimal.valueOf(SOLD_LISTING_PRICE));
 
         when(cartRepository.findByUserId(testUser.getUserId())).thenReturn(Optional.of(testCart));
         Cart updatedCart = new Cart(testUser.getUserId());
@@ -223,17 +246,17 @@ public class CartServiceTest {
 
         Cart result = cartService.removeCartItem(testUser.getUserId(), activeListing.getId());
 
-        assertEquals(0, result.getCartItems().size());
+        assertEquals(QUANTITY_ZERO, result.getCartItems().size());
         verify(cartRepository).save(any(Cart.class));
     }
 
     @Test
     void removeCartItem_UpdatesTotalPrice() {
-        CartItem cartItem = new CartItem(testCart, activeListing, 2, BigDecimal.valueOf(activeListing.getPrice()));
+        CartItem cartItem = new CartItem(testCart, activeListing, QUANTITY_TWO, BigDecimal.valueOf(activeListing.getPrice()));
         List<CartItem> cartItems = new ArrayList<>();
         cartItems.add(cartItem);
         testCart.setCartItems(cartItems);
-        testCart.setTotalPrice(BigDecimal.valueOf(200.0));
+        testCart.setTotalPrice(BigDecimal.valueOf(SOLD_LISTING_PRICE));
 
         when(cartRepository.findByUserId(testUser.getUserId())).thenReturn(Optional.of(testCart));
         Cart updatedCart = new Cart(testUser.getUserId());
@@ -268,7 +291,7 @@ public class CartServiceTest {
         when(listingRepository.findById(activeListing.getId())).thenReturn(Optional.of(activeListing));
 
         // Act
-        Cart result = cartService.addItemToCart(testUser.getUserId(), activeListing.getId(), 1);
+        Cart result = cartService.addItemToCart(testUser.getUserId(), activeListing.getId(), QUANTITY_ONE);
 
         // Assert
         assertNotNull(result);
@@ -286,7 +309,7 @@ public class CartServiceTest {
 
         // Act & Assert
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            cartService.addItemToCart(testUser.getUserId(), inactiveListing.getId(), 1);
+            cartService.addItemToCart(testUser.getUserId(), inactiveListing.getId(), QUANTITY_ONE);
         });
 
         assertEquals("Only active listings can be added to cart", exception.getMessage());
@@ -304,7 +327,7 @@ public class CartServiceTest {
 
         // Act & Assert
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            cartService.addItemToCart(testUser.getUserId(), soldListing.getId(), 1);
+            cartService.addItemToCart(testUser.getUserId(), soldListing.getId(), QUANTITY_ONE);
         });
 
         assertEquals("Only active listings can be added to cart", exception.getMessage());

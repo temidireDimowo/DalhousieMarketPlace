@@ -42,6 +42,8 @@ class NotificationServiceTest {
     private Notification testNotification;
     private UserPreferences userPreferences;
 
+    private static final long NOTIFICATION_ID = 99L;
+
     @BeforeEach
     void setUp() {
         testUser = new User();
@@ -165,10 +167,10 @@ class NotificationServiceTest {
     // Test markNotificationAsRead() - Not Found
     @Test
     void markNotificationAsRead_NotFound_ThrowsException() {
-        when(notificationRepository.findById(99L)).thenReturn(Optional.empty());
+        when(notificationRepository.findById(NOTIFICATION_ID)).thenReturn(Optional.empty());
 
         Exception exception = assertThrows(RuntimeException.class, () -> {
-            notificationService.markNotificationAsRead(99L);
+            notificationService.markNotificationAsRead(NOTIFICATION_ID);
         });
 
         assertEquals("Notification not found", exception.getMessage());

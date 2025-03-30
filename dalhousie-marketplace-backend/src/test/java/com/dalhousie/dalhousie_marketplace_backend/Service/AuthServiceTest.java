@@ -26,7 +26,7 @@ public class AuthServiceTest {
     @Mock private JwtUtil jwtUtil;
 
     private AuthService authService;
-
+    private static final long EXISTING_USER_ID = 100L;
     private User mockUser;
 
     @BeforeEach
@@ -101,11 +101,11 @@ public class AuthServiceTest {
         User existing = new User();
         existing.setEmail("test@dal.ca");
         existing.setIsVerified(false);
-        existing.setUserId(100L);
+        existing.setUserId(EXISTING_USER_ID);
         when(userRepository.findByEmail("test@dal.ca")).thenReturn(Optional.of(existing));
         when(userRepository.findByBannerId("B12345678")).thenReturn(Optional.of(existing));
 
-        mockUser.setUserId(100L);
+        mockUser.setUserId(EXISTING_USER_ID);
 
         String result = authService.registerUser(mockUser);
 

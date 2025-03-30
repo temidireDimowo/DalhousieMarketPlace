@@ -37,7 +37,7 @@ public class CategoryControllerIntegrationTest {
     private OrderItemRepository orderItemRepository;
     @Autowired
     private ReviewRepository reviewRepository;
-
+    private static final int LENGTH = 2;
     @BeforeEach
     public void setUp() {
         // Insert sample categories into DB
@@ -56,7 +56,7 @@ public class CategoryControllerIntegrationTest {
         mockMvc.perform(get("/api/categories")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
+                .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(LENGTH)))
                 .andExpect(jsonPath("$[?(@.name == 'Books')]").exists())
                 .andExpect(jsonPath("$[?(@.name == 'Electronics')]").exists());
     }

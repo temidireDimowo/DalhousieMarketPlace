@@ -43,26 +43,31 @@ public class OrderServiceTest {
     private CartItem cartItem;
     private Listing mockListing;
 
+    private static final double PRICE = 10.0;
+    private static final double PRICE_TWO = 20.0;
+    private static final int QUANTITY = 2;
+    private static final long ORDER_ID = 999L;
+
     @BeforeEach
     void setUp() {
         mockListing = new Listing();
         mockListing.setId(1L);
-        mockListing.setPrice(10.0);
+        mockListing.setPrice(PRICE);
 
         cartItem = new CartItem();
         cartItem.setListing(mockListing);
-        cartItem.setQuantity(2);
-        cartItem.setPrice(BigDecimal.valueOf(20.0));
+        cartItem.setQuantity(QUANTITY);
+        cartItem.setPrice(BigDecimal.valueOf(PRICE_TWO));
 
         mockCart = new Cart();
         mockCart.setUserId(1L);
         mockCart.setCartItems(Collections.singletonList(cartItem));
-        mockCart.setTotalPrice(BigDecimal.valueOf(20.0));
+        mockCart.setTotalPrice(BigDecimal.valueOf(PRICE_TWO));
 
         mockOrder = new Order();
         mockOrder.setOrderId(1L);
         mockOrder.setUserId(1L);
-        mockOrder.setTotalPrice(BigDecimal.valueOf(20.0));
+        mockOrder.setTotalPrice(BigDecimal.valueOf(PRICE_TWO));
         mockOrder.setOrderStatus(OrderStatus.PENDING);
         mockOrder.setOrderDate(LocalDateTime.now());
     }
@@ -79,10 +84,10 @@ public class OrderServiceTest {
 
     @Test
     void getOrderById_ThrowsExceptionWhenNotFound() {
-        when(orderRepository.findById(999L)).thenReturn(Optional.empty());
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
 
         Exception exception = assertThrows(RuntimeException.class, () -> {
-            orderService.getOrderById(999L);
+            orderService.getOrderById(ORDER_ID);
         });
 
         assertEquals("Order not found", exception.getMessage());
@@ -175,8 +180,8 @@ public class OrderServiceTest {
     @Test
     void updateOrder_ThrowsExceptionWhenOrderNotFound() {
         Order updatedOrder = new Order();
-        updatedOrder.setOrderId(999L);
-        when(orderRepository.findById(999L)).thenReturn(Optional.empty());
+        updatedOrder.setOrderId(ORDER_ID);
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
 
         Exception exception = assertThrows(RuntimeException.class, () -> {
             orderService.updateOrder(updatedOrder);
