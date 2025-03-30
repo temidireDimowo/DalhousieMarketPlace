@@ -135,6 +135,7 @@ public class AuthController {
         response.put("message", "Login successful");
         response.put("token", token);
         response.put("userId", String.valueOf(loggedInUser.getUserId()));
+        response.put("username", String.valueOf(loggedInUser.getUsername()));
         return ResponseEntity.ok(response);
     }
 

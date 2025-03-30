@@ -693,7 +693,7 @@ public class PaymentServiceTest {
 //
 //        when(mockSession.getId()).thenReturn("cs_test_123");
 //
-//// In your service, construct the URL manually
+    //// In your service, construct the URL manually
 //        String url = "https://checkout.stripe.com/pay/cs_test_123";
 //
 //

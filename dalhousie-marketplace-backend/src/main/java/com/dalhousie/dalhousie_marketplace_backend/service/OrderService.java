@@ -76,4 +76,12 @@ public class OrderService {
             return item;
         }).collect(Collectors.toList());
     }
+
+    @Transactional
+    public Order updateOrderStatus(Long orderId, OrderStatus status) {
+    Order order = getOrderById(orderId);
+    order.setOrderStatus(status);
+    updateOrder(order);  
+    return order;
+}
 }

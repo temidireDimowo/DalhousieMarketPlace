@@ -31,9 +31,6 @@ public class UserPreferencesController {
         return ResponseEntity.ok("Preferences updated successfully");
     }
 
-
-
-
     @GetMapping("/{userId}/keywords")
     public ResponseEntity<List<String>> getKeywords(@PathVariable Long userId) {
         UserPreferences preferences = userPreferencesService.getUserPreferences(userId);
@@ -43,12 +40,14 @@ public class UserPreferencesController {
         return ResponseEntity.ok(keywords);
     }
 
+
     @PostMapping("/{userId}/keywords")
     public ResponseEntity<String> addKeyword(@PathVariable Long userId, @RequestBody Map<String, String> request) {
         String keyword = request.get("keyword");
         userPreferencesService.addKeyword(userId, keyword);
         return ResponseEntity.ok("Keyword added");
     }
+
 
     @DeleteMapping("/{userId}/keywords/{keyword}")
     public ResponseEntity<String> deleteKeyword(@PathVariable Long userId, @PathVariable String keyword) {
