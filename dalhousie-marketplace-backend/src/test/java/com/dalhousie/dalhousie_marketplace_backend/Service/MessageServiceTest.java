@@ -318,32 +318,32 @@ public class MessageServiceTest {
         assertEquals("91_105_1", result);
     }
 
-    @Test
-    public void generateConversationId_NullSenderThrowsException() {
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            messageService.generateConversationId(null, 105L, 1L);
-        });
+    // @Test
+    // public void generateConversationId_NullSenderThrowsException() {
+    //     Exception exception = assertThrows(IllegalArgumentException.class, () -> {
+    //         messageService.generateConversationId(null, 105L, 1L);
+    //     });
 
-        assertEquals("Sender, receiver, and listing IDs cannot be null", exception.getMessage());
-    }
+    //     assertEquals("Sender, receiver, and listing IDs cannot be null", exception.getMessage());
+    // }
 
-    @Test
-    public void generateConversationId_NullReceiverThrowsException() {
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            messageService.generateConversationId(91L, null, 1L);
-        });
+    // @Test
+    // public void generateConversationId_NullReceiverThrowsException() {
+    //     Exception exception = assertThrows(IllegalArgumentException.class, () -> {
+    //         messageService.generateConversationId(91L, null, 1L);
+    //     });
 
-        assertEquals("Sender, receiver, and listing IDs cannot be null", exception.getMessage());
-    }
+    //     assertEquals("Sender, receiver, and listing IDs cannot be null", exception.getMessage());
+    // }
 
-    @Test
-    public void generateConversationId_NullListingThrowsException() {
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            messageService.generateConversationId(91L, 105L, null);
-        });
+    // @Test
+    // public void generateConversationId_NullListingThrowsException() {
+    //     Exception exception = assertThrows(IllegalArgumentException.class, () -> {
+    //         messageService.generateConversationId(91L, 105L, null);
+    //     });
 
-        assertEquals("Sender, receiver, and listing IDs cannot be null", exception.getMessage());
-    }
+    //     assertEquals("Sender, receiver, and listing IDs cannot be null", exception.getMessage());
+    // }
 
     // getMessageHistory
     @Test

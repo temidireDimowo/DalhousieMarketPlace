@@ -7,6 +7,7 @@ import com.dalhousie.dalhousie_marketplace_backend.repository.CartRepository;
 import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
 import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -57,36 +58,47 @@ public class CartService {
 
     public Cart updateCartItemQuantity(Long userId, Long listingId, int newQuantity) {
         Cart cart = getCartByUserId(userId);
+        CartItem item = findCartItem(cart, listingId);
 
-        CartItem item = cart.getCartItems().stream()
-                .filter(i -> i.getListing().getId().equals(listingId))
-                .findFirst()
-                .orElseThrow(() -> new RuntimeException("Item not found in cart"));
-
-        BigDecimal oldTotal = item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
-        cart.setTotalPrice(cart.getTotalPrice().subtract(oldTotal));
-
+        updateTotalPriceForQuantityChange(cart, item, newQuantity);
         item.setQuantity(newQuantity);
-
-        BigDecimal newTotal = item.getPrice().multiply(BigDecimal.valueOf(newQuantity));
-        cart.setTotalPrice(cart.getTotalPrice().add(newTotal));
 
         return cartRepository.save(cart);
     }
 
-    public Cart removeCartItem(Long userId, Long listingId) {
-        Cart cart = getCartByUserId(userId);
-
-        CartItem item = cart.getCartItems().stream()
+    private CartItem findCartItem(Cart cart, Long listingId) {
+        return cart.getCartItems().stream()
                 .filter(i -> i.getListing().getId().equals(listingId))
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("Item not found in cart"));
+    }
 
-        BigDecimal reduction = item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
-        cart.setTotalPrice(cart.getTotalPrice().subtract(reduction));
+    private void updateTotalPriceForQuantityChange(Cart cart, CartItem item, int newQuantity) {
+        BigDecimal oldTotal = item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+        BigDecimal newTotal = item.getPrice().multiply(BigDecimal.valueOf(newQuantity));
 
+        cart.setTotalPrice(cart.getTotalPrice().subtract(oldTotal).add(newTotal));
+    }
+
+    public Cart removeCartItem(Long userId, Long listingId) {
+        Cart cart = getCartByUserId(userId);
+        CartItem item = findItemInCart(cart, listingId);
+
+        updateCartTotal(cart, item);
         cart.getCartItems().remove(item);
 
         return cartRepository.save(cart);
+    }
+
+    private CartItem findItemInCart(Cart cart, Long listingId) {
+        return cart.getCartItems().stream()
+                .filter(i -> i.getListing().getId().equals(listingId))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Item not found in cart"));
+    }
+
+    private void updateCartTotal(Cart cart, CartItem item) {
+        BigDecimal itemTotal = item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+        cart.setTotalPrice(cart.getTotalPrice().subtract(itemTotal));
     }
 }

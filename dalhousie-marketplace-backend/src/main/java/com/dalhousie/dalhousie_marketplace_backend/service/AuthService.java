@@ -73,14 +73,19 @@ public class AuthService {
         mailSender.send(message);
     }
 
+    private static final int OTP_MIN = 100000;
+    private static final int OTP_RANGE = 900000;
+    private static final int OTP_EXPIRY_MINUTES = 5;
+
     public void generateAndSendOtp(User user) {
-        String otp = String.valueOf(new Random().nextInt(900000) + 100000);
+        String otp = String.valueOf(new Random().nextInt(OTP_RANGE) + OTP_MIN);
         user.setOtp(otp);
-        user.setOtpExpiry(LocalDateTime.now().plusMinutes(5));
+        user.setOtpExpiry(LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES));
         userRepository.save(user);
 
         String subject = "Email Verification OTP";
-        String body = "Your OTP for email verification is:\n" + otp + "\nThis OTP is valid for 5 minutes.";
+        String body = "Your OTP for email verification is:\n" + otp +
+                "\nThis OTP is valid for " + OTP_EXPIRY_MINUTES + " minutes.";
         sendEmail(user.getEmail(), subject, body);
     }
 

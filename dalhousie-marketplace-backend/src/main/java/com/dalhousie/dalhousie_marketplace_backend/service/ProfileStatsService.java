@@ -67,12 +67,12 @@ public class ProfileStatsService {
         List<Listing> listings = listingRepository.findBySellerId(userId);
         List<Long> listingIds = listings.stream().map(Listing::getId).toList();
 
-        sellerStats.put("listingActivity", Map.of(
-                "totalListings", listings.size(),
-                "activeListings", countListingsByStatus(listings, Listing.ListingStatus.ACTIVE),
-                "inactiveListings", countListingsByStatus(listings, Listing.ListingStatus.INACTIVE),
-                "soldListings", countListingsByStatus(listings, Listing.ListingStatus.SOLD)
-        ));
+        Map<String, Object> listingActivity = new HashMap<>();
+        listingActivity.put("totalListings", listings.size());
+        listingActivity.put("activeListings", countListingsByStatus(listings, Listing.ListingStatus.ACTIVE));
+        listingActivity.put("inactiveListings", countListingsByStatus(listings, Listing.ListingStatus.INACTIVE));
+        listingActivity.put("soldListings", countListingsByStatus(listings, Listing.ListingStatus.SOLD));
+        sellerStats.put("listingActivity", listingActivity);
 
         List<OrderItem> soldItems = orderItemRepository.findByListingIdIn(listingIds);
         List<Bid> paidBids = bidRepository.findAcceptedAndPaidBidsBySellerId(userId);
@@ -80,19 +80,22 @@ public class ProfileStatsService {
         BigDecimal regularSales = calculateTotalSalesFromItems(soldItems);
         BigDecimal bidSales = calculateTotalSalesFromBids(paidBids);
         BigDecimal totalSales = regularSales.add(bidSales);
+        int itemsSold = soldItems.size() + paidBids.size();
 
-        sellerStats.put("salesActivity", Map.of(
-                "totalSales", totalSales,
-                "regularSales", regularSales,
-                "bidSales", bidSales,
-                "itemsSold", soldItems.size() + paidBids.size()
-        ));
+        Map<String, Object> salesActivity = new HashMap<>();
+        salesActivity.put("totalSales", totalSales);
+        salesActivity.put("regularSales", regularSales);
+        salesActivity.put("bidSales", bidSales);
+        salesActivity.put("itemsSold", itemsSold);
+        sellerStats.put("salesActivity", salesActivity);
 
         List<Bid> receivedBids = bidRepository.findBySellerListings(listingIds);
-        sellerStats.put("bidActivity", Map.of(
-                "totalBidsReceived", receivedBids.size(),
-                "activeBidsReceived", countBidsByStatuses(receivedBids, BidStatus.PENDING, BidStatus.COUNTERED)
-        ));
+
+        Map<String, Object> bidActivity = new HashMap<>();
+        bidActivity.put("totalBidsReceived", receivedBids.size());
+        bidActivity.put("activeBidsReceived", countBidsByStatuses(
+                receivedBids, BidStatus.PENDING, BidStatus.COUNTERED));
+        sellerStats.put("bidActivity", bidActivity);
 
         return sellerStats;
     }
@@ -116,8 +119,14 @@ public class ProfileStatsService {
 
     private BigDecimal calculateTotalSalesFromItems(List<OrderItem> items) {
         return items.stream()
-                .map(i -> i.getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                .map(this::calculateItemTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal calculateItemTotal(OrderItem item) {
+        BigDecimal price = item.getPrice();
+        BigDecimal quantity = BigDecimal.valueOf(item.getQuantity());
+        return price.multiply(quantity);
     }
 
     private BigDecimal calculateTotalSalesFromBids(List<Bid> bids) {

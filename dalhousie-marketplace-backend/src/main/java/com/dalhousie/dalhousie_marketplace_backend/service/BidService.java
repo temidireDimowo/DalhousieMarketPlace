@@ -54,8 +54,10 @@ public class BidService {
             throw new RuntimeException("You cannot bid on your own listing");
         }
 
-        if (listing.getStartingBid() != null && proposedPrice < listing.getStartingBid()) {
-            throw new IllegalArgumentException("Bid must be at least the starting price of $" + listing.getStartingBid());
+        Double startingBid = listing.getStartingBid();
+        if (startingBid != null && proposedPrice < startingBid) {
+            String errorMsg = "Bid must be at least the starting price of $" + startingBid;
+            throw new IllegalArgumentException(errorMsg);
         }
 
         Bid bid = new Bid();
@@ -67,13 +69,12 @@ public class BidService {
 
         Bid savedBid = bidRepository.save(bid);
 
-        notificationService.sendNotification(
-                listing.getSeller(),
-                NotificationType.BID,
-                "New bid of $" + proposedPrice + " received for your listing: " + listing.getTitle()
-        );
+        String bidNotification = "New bid of $" + proposedPrice + " received for your listing: "
+                + listing.getTitle();
+        notificationService.sendNotification(listing.getSeller(), NotificationType.BID, bidNotification);
 
-        messagingTemplate.convertAndSend("/topic/bids/" + listingId, savedBid);
+        String topic = "/topic/bids/" + listingId;
+        messagingTemplate.convertAndSend(topic, savedBid);
 
         return savedBid;
     }
@@ -131,15 +132,17 @@ public class BidService {
         otherBids.addAll(bidRepository.findByListingIdAndStatus(listingId, BidStatus.COUNTERED));
         otherBids.removeIf(b -> b.getId().equals(bidId));
 
+        String listingTitle = bid.getListing().getTitle();
         for (Bid other : otherBids) {
             other.setStatus(BidStatus.REJECTED);
             bidRepository.save(other);
-            notificationService.sendNotification(
-                    other.getBuyer(),
-                    NotificationType.BID,
-                    "Your bid of $" + other.getProposedPrice() + " for " + bid.getListing().getTitle() + " was not selected."
-            );
-            messagingTemplate.convertAndSend("/topic/bids/" + listingId, other);
+
+            String rejectionMsg = "Your bid of $" + other.getProposedPrice()
+                    + " for " + listingTitle + " was not selected.";
+            notificationService.sendNotification(other.getBuyer(), NotificationType.BID, rejectionMsg);
+
+            String topic = "/topic/bids/" + listingId;
+            messagingTemplate.convertAndSend(topic, other);
         }
 
         Listing listing = bid.getListing();
@@ -166,19 +169,15 @@ public class BidService {
         acceptedBid.setOrderId(savedOrder.getOrderId());
         bidRepository.save(acceptedBid);
 
-        notificationService.sendNotification(
-                bid.getBuyer(),
-                NotificationType.BID,
-                "Your bid has been accepted for " + listing.getTitle() + ". Please proceed to payment."
-        );
+        String buyerMsg = "Your bid has been accepted for " + listingTitle + ". Please proceed to payment.";
+        String sellerMsg = "You've accepted a bid of $" + bid.getProposedPrice()
+                + " for your listing: " + listingTitle;
 
-        notificationService.sendNotification(
-                listing.getSeller(),
-                NotificationType.BID,
-                "You've accepted a bid of $" + bid.getProposedPrice() + " for your listing: " + listing.getTitle()
-        );
+        notificationService.sendNotification(bid.getBuyer(), NotificationType.BID, buyerMsg);
+        notificationService.sendNotification(listing.getSeller(), NotificationType.BID, sellerMsg);
 
-        messagingTemplate.convertAndSend("/topic/bids/" + listingId, acceptedBid);
+        String acceptTopic = "/topic/bids/" + listingId;
+        messagingTemplate.convertAndSend(acceptTopic, acceptedBid);
 
         return acceptedBid;
     }
@@ -228,17 +227,22 @@ public class BidService {
 
         Bid savedCounterBid = bidRepository.save(counterBid);
 
+        String sellerUsername = originalBid.getListing().getSeller().getUsername();
+        String listingTitle = originalBid.getListing().getTitle();
+        String notificationMessage = sellerUsername + " has countered your bid with $" + counterPrice + " for " + listingTitle;
+
         notificationService.sendNotification(
                 originalBid.getBuyer(),
                 NotificationType.BID,
-                originalBid.getListing().getSeller().getUsername() + " has countered your bid with $" +
-                        counterPrice + " for " + originalBid.getListing().getTitle()
+                notificationMessage
         );
 
-        messagingTemplate.convertAndSend("/topic/bids/" + originalBid.getListing().getId(), savedCounterBid);
+        String topic = "/topic/bids/" + originalBid.getListing().getId();
+        messagingTemplate.convertAndSend(topic, savedCounterBid);
 
         return savedCounterBid;
     }
+
 
     /**
      * Gets the count of active bids for a listing.
@@ -268,7 +272,9 @@ public class BidService {
             throw new RuntimeException("Only the seller can finalize bidding");
         }
 
-        List<Bid> pendingBids = bidRepository.findByListingIdAndStatusOrderByProposedPriceDesc(listingId, BidStatus.PENDING);
+        List<Bid> pendingBids = bidRepository
+                .findByListingIdAndStatusOrderByProposedPriceDesc(listingId, BidStatus.PENDING);
+
         if (pendingBids.isEmpty()) {
             throw new RuntimeException("No pending bids to finalize");
         }
@@ -281,10 +287,16 @@ public class BidService {
             Bid other = pendingBids.get(i);
             other.setStatus(BidStatus.REJECTED);
             bidRepository.save(other);
+
+            String price = "$" + other.getProposedPrice();
+            String listingTitle = listing.getTitle();
+            String rejectionMsg = "Your bid of " + price + " for " + listingTitle
+                    + " was not selected as the winning bid.";
+
             notificationService.sendNotification(
                     other.getBuyer(),
                     NotificationType.BID,
-                    "Your bid of $" + other.getProposedPrice() + " for " + listing.getTitle() + " was not selected as the winning bid."
+                    rejectionMsg
             );
         }
 
@@ -311,12 +323,17 @@ public class BidService {
         winningBid.setOrderId(order.getOrderId());
         bidRepository.save(winningBid);
 
+        String listingTitle = listing.getTitle();
+        String acceptedMsg = "Your bid has been accepted as the winner for "
+                + listingTitle + ". Please proceed to payment.";
+
         notificationService.sendNotification(
                 winningBid.getBuyer(),
                 NotificationType.BID,
-                "Your bid has been accepted as the winner for " + listing.getTitle() + ". Please proceed to payment."
+                acceptedMsg
         );
 
         return winningBid;
     }
+
 }

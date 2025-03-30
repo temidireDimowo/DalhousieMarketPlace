@@ -73,11 +73,18 @@ public class ListingService {
             throw new IllegalArgumentException("Category ID is required and must be valid.");
         }
 
-        Category category = categoryRepository.findById(listing.getCategoryId())
-                .orElseThrow(() -> new RuntimeException("Category with ID " + listing.getCategoryId() + " does not exist."));
+        Long categoryId = listing.getCategoryId();
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> {
+                    String msg = "Category with ID " + categoryId + " does not exist.";
+                    return new RuntimeException(msg);
+                });
 
         User seller = userRepository.findByEmail(sellerEmail)
-                .orElseThrow(() -> new RuntimeException("User with email " + sellerEmail + " not found"));
+                .orElseThrow(() -> {
+                    String msg = "User with email " + sellerEmail + " not found";
+                    return new RuntimeException(msg);
+                });
 
         if (!seller.isVerified()) {
             throw new RuntimeException("User is not verified. Please verify your email before posting.");
@@ -92,8 +99,11 @@ public class ListingService {
         if (images != null && images.length > 0) {
             boolean isFirstImage = true;
             for (MultipartFile image : images) {
-                if (!image.isEmpty()) {
-                    listingImageService.saveImage(savedListing.getId(), image, seller.getUserId(), isFirstImage);
+                boolean isValidImage = !image.isEmpty();
+                if (isValidImage) {
+                    Long listingId = savedListing.getId();
+                    Long sellerId = seller.getUserId();
+                    listingImageService.saveImage(listingId, image, sellerId, isFirstImage);
                     isFirstImage = false;
                 }
             }
@@ -157,8 +167,10 @@ public class ListingService {
 
     @Transactional
     public void updateListingRatingStats(Long listingId, Double averageRating, Integer reviewCount) {
-        Listing listing = listingRepository.findById(listingId)
-                .orElseThrow(() -> new RuntimeException("Listing not found with id: " + listingId));
+        Optional<Listing> optionalListing = listingRepository.findById(listingId);
+        String errorMsg = "Listing not found with id: " + listingId;
+
+        Listing listing = optionalListing.orElseThrow(() -> new RuntimeException(errorMsg));
 
         listing.setAverageRating(averageRating);
         listing.setReviewCount(reviewCount);
@@ -179,7 +191,8 @@ public class ListingService {
      */
     @Transactional(readOnly = true)
     public List<Listing> getBiddingListingsBySeller(Long sellerId) {
-        return listingRepository.findBySellerId(sellerId).stream()
+        List<Listing> allListings = listingRepository.findBySellerId(sellerId);
+        return allListings.stream()
                 .filter(Listing::getBiddingAllowed)
                 .collect(Collectors.toList());
     }
