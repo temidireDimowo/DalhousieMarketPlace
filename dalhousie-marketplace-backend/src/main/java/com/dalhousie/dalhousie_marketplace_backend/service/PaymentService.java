@@ -46,6 +46,8 @@ public class PaymentService {
     @Autowired
     private NotificationService notificationService;
 
+    private static final BigDecimal STRIPE_AMOUNT_DIVISOR = BigDecimal.valueOf(100);
+
     public String createCheckoutSession(Order order) throws StripeException {
         logger.info("Creating checkout session for order ID: {} with total price: {}",
                 order.getOrderId(), order.getTotalPrice());
@@ -71,36 +73,70 @@ public class PaymentService {
     }
 
     private SessionCreateParams buildSessionParams(Order order, long amountInCents) {
-        return SessionCreateParams.builder()
-                .setMode(SessionCreateParams.Mode.PAYMENT)
-                .setSuccessUrl(appBaseUrl + "/payment/success?session_id={CHECKOUT_SESSION_ID}")
-                .setCancelUrl(appBaseUrl + "/payment/cancel")
-                .setClientReferenceId(order.getOrderId().toString())
-                .setPaymentIntentData(buildPaymentIntentData(order))
-                .addLineItem(buildLineItem(order, amountInCents))
-                .build();
+        SessionCreateParams.Mode mode = SessionCreateParams.Mode.PAYMENT;
+        String successUrl = appBaseUrl + "/payment/success?session_id={CHECKOUT_SESSION_ID}";
+        String cancelUrl = appBaseUrl + "/payment/cancel";
+        String clientRefId = order.getOrderId().toString();
+        SessionCreateParams.PaymentIntentData paymentIntentData = buildPaymentIntentData(order);
+        SessionCreateParams.LineItem lineItem = buildLineItem(order, amountInCents);
+
+        SessionCreateParams.Builder builder = SessionCreateParams.builder();
+        builder.setMode(mode);
+        builder.setSuccessUrl(successUrl);
+        builder.setCancelUrl(cancelUrl);
+        builder.setClientReferenceId(clientRefId);
+        builder.setPaymentIntentData(paymentIntentData);
+        builder.addLineItem(lineItem);
+
+        return builder.build();
     }
 
     private SessionCreateParams.PaymentIntentData buildPaymentIntentData(Order order) {
-        return SessionCreateParams.PaymentIntentData.builder()
-                .setDescription("Order #" + order.getOrderId())
-                .putMetadata("orderId", order.getOrderId().toString())
-                .setSetupFutureUsage(SessionCreateParams.PaymentIntentData.SetupFutureUsage.OFF_SESSION)
-                .build();
+        Long orderId = order.getOrderId();
+        String label = "Order #";
+        String description = label + orderId;
+        String orderIdStr = orderId.toString();
+
+        SessionCreateParams.PaymentIntentData.SetupFutureUsage usage =
+                SessionCreateParams.PaymentIntentData.SetupFutureUsage.OFF_SESSION;
+
+        SessionCreateParams.PaymentIntentData.Builder builder =
+                SessionCreateParams.PaymentIntentData.builder();
+
+        builder.setDescription(description);
+        builder.putMetadata("orderId", orderIdStr);
+        builder.setSetupFutureUsage(usage);
+
+        return builder.build();
     }
 
     private SessionCreateParams.LineItem buildLineItem(Order order, long amountInCents) {
-        return SessionCreateParams.LineItem.builder()
-                .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
-                        .setCurrency("cad")
-                        .setUnitAmount(amountInCents)
-                        .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                                .setName("Order #" + order.getOrderId())
-                                .build())
-                        .build())
-                .setQuantity(1L)
-                .build();
+        String currency = "cad";
+        Long quantity = 1L;
+
+        Long orderId = order.getOrderId();
+        String productLabel = "Order #";
+        String productName = productLabel + orderId;
+
+        SessionCreateParams.LineItem.PriceData.ProductData.Builder productBuilder =
+                SessionCreateParams.LineItem.PriceData.ProductData.builder();
+        productBuilder.setName(productName);
+        SessionCreateParams.LineItem.PriceData.ProductData productData = productBuilder.build();
+
+        SessionCreateParams.LineItem.PriceData.Builder priceBuilder =
+                SessionCreateParams.LineItem.PriceData.builder();
+        priceBuilder.setCurrency(currency);
+        priceBuilder.setUnitAmount(amountInCents);
+        priceBuilder.setProductData(productData);
+        SessionCreateParams.LineItem.PriceData priceData = priceBuilder.build();
+
+        SessionCreateParams.LineItem.Builder lineItemBuilder = SessionCreateParams.LineItem.builder();
+        lineItemBuilder.setPriceData(priceData);
+        lineItemBuilder.setQuantity(quantity);
+
+        return lineItemBuilder.build();
     }
+
 
     private void handleInitialPaymentRecord(Session session, Order order) {
         String paymentIntentId = session.getPaymentIntent();
@@ -245,12 +281,9 @@ public class PaymentService {
     }
 
     private void logFallbackPaymentFailure(PaymentIntent paymentIntent) {
-        logger.error(
-                "Cannot create fallback payment: Unable to determine order ID from description: {}",
-                paymentIntent.getDescription()
-        );
+        String errorMsg = "Cannot create fallback payment: Unable to determine order ID from description: {}";
+        logger.error(errorMsg, paymentIntent.getDescription());
     }
-
 
     private Long extractOrderIdFromDescription(String description) {
         if (description != null && description.startsWith("Order #")) {
@@ -270,7 +303,7 @@ public class PaymentService {
         payment.setOrderId(orderId);
         payment.setPaymentMethod(Payment.PaymentMethod.STRIPE);
         payment.setCurrency("CAD");
-        payment.setAmount(BigDecimal.valueOf(paymentIntent.getAmount()).divide(BigDecimal.valueOf(100)));
+        payment.setAmount(BigDecimal.valueOf(paymentIntent.getAmount()).divide(STRIPE_AMOUNT_DIVISOR));
         payment.setCreatedAt(LocalDateTime.now());
         payment.setUpdatedAt(LocalDateTime.now());
         updatePaymentWithChargeDetails(payment, paymentIntent);
@@ -325,9 +358,15 @@ public class PaymentService {
     private void updatePaymentOnFailure(Payment payment, PaymentIntent paymentIntent) {
         payment.setPaymentStatus(Payment.PaymentStatus.FAILED);
         payment.setUpdatedAt(LocalDateTime.now());
-        payment.setFailureReason(paymentIntent.getLastPaymentError() != null ?
-                paymentIntent.getLastPaymentError().getMessage() : "Unknown error");
+
+        String failureReason = "Unknown error";
+        if (paymentIntent.getLastPaymentError() != null) {
+            failureReason = paymentIntent.getLastPaymentError().getMessage();
+        }
+
+        payment.setFailureReason(failureReason);
     }
+
 
     private void handleFailedOrderUpdate(Long orderId, PaymentIntent paymentIntent) {
         Order order = updateOrderStatus(orderId, OrderStatus.CANCELLED);
@@ -336,19 +375,30 @@ public class PaymentService {
     }
 
     private void processNewFailedPayment(PaymentIntent paymentIntent) {
-        logger.error("Payment not found for PaymentIntent: {}", paymentIntent.getId());
-        Long orderId = extractOrderIdFromDescription(paymentIntent.getDescription());
+        String paymentIntentId = paymentIntent.getId();
+        String description = paymentIntent.getDescription();
+
+        logger.error("Payment not found for PaymentIntent: {}", paymentIntentId);
+
+        Long orderId = extractOrderIdFromDescription(description);
         if (orderId == null) {
-            logger.error("Cannot create failed payment record: Unable to determine order ID from description: {}",
-                    paymentIntent.getDescription());
+            String errorMsg = "Cannot create failed payment record: "
+                    + "Unable to determine order ID from description: {}";
+            logger.error(errorMsg, description);
             return;
         }
+
         Payment payment = createFailedPayment(paymentIntent, orderId);
         paymentRepository.save(payment);
+
         handleFailedOrderUpdate(orderId, paymentIntent);
-        logger.info("Created new payment record with failed status for order ID: {}", orderId);
+        logger.info(
+                "Created new payment record with failed status for order ID: {}",
+                orderId
+        );
     }
 
+    private static final BigDecimal CENTS_IN_DOLLAR = BigDecimal.valueOf(100);
     private Payment createFailedPayment(PaymentIntent paymentIntent, Long orderId) {
         Payment payment = new Payment();
         payment.setStripePaymentIntentId(paymentIntent.getId());
@@ -356,12 +406,25 @@ public class PaymentService {
         payment.setOrderId(orderId);
         payment.setPaymentMethod(Payment.PaymentMethod.STRIPE);
         payment.setCurrency("CAD");
-        payment.setAmount(BigDecimal.valueOf(paymentIntent.getAmount()).divide(BigDecimal.valueOf(100)));
+
+        BigDecimal rawAmount = BigDecimal.valueOf(paymentIntent.getAmount());
+        BigDecimal amount = rawAmount.divide(CENTS_IN_DOLLAR);
+        payment.setAmount(amount);
+
         payment.setCreatedAt(LocalDateTime.now());
         payment.setUpdatedAt(LocalDateTime.now());
-        payment.setFailureReason(paymentIntent.getLastPaymentError() != null ?
-                paymentIntent.getLastPaymentError().getMessage() : "Unknown error");
+
+        String failureReason = getFailureReason(paymentIntent);
+        payment.setFailureReason(failureReason);
+
         return payment;
+    }
+
+    private String getFailureReason(PaymentIntent paymentIntent) {
+        if (paymentIntent.getLastPaymentError() != null) {
+            return paymentIntent.getLastPaymentError().getMessage();
+        }
+        return "Unknown error";
     }
 
     @Transactional
@@ -392,20 +455,30 @@ public class PaymentService {
     }
 
     private Payment updateExistingPaymentByOrder(Payment payment, PaymentIntent paymentIntent) {
-        logger.info("Updating payment record for order ID: {} from intent ID: {} to: {}",
-                payment.getOrderId(), payment.getStripePaymentIntentId(), paymentIntent.getId());
-        payment.setStripePaymentIntentId(paymentIntent.getId());
+        Long orderId = payment.getOrderId();
+        String oldIntentId = payment.getStripePaymentIntentId();
+        String newIntentId = paymentIntent.getId();
+
+        logger.info("Updating payment record for order ID: {}", orderId);
+        logger.info("Changing payment intent ID from {} to {}", oldIntentId, newIntentId);
+
+        payment.setStripePaymentIntentId(newIntentId);
         updateReceiptUrlIfNeeded(payment, paymentIntent);
         payment.setUpdatedAt(LocalDateTime.now());
+
         return paymentRepository.save(payment);
     }
 
     private void updateReceiptUrlIfNeeded(Payment payment, PaymentIntent paymentIntent) {
-        if (paymentIntent.getLatestCharge() != null && (payment.getReceiptUrl() == null || payment.getReceiptUrl().isEmpty())) {
-            updateReceiptUrl(payment, paymentIntent.getLatestCharge());
+        String latestCharge = paymentIntent.getLatestCharge();
+        boolean isReceiptUrlMissing = payment.getReceiptUrl() == null || payment.getReceiptUrl().isEmpty();
+
+        if (latestCharge != null && isReceiptUrlMissing) {
+            updateReceiptUrl(payment, latestCharge);
         }
     }
 
+    private static final BigDecimal STRIPE_CENTS_DIVISOR = BigDecimal.valueOf(100);
     private Payment createNewPayment(PaymentIntent paymentIntent, Long orderId) {
         Payment payment = new Payment();
         payment.setStripePaymentIntentId(paymentIntent.getId());
@@ -413,12 +486,17 @@ public class PaymentService {
         payment.setOrderId(orderId);
         payment.setPaymentMethod(Payment.PaymentMethod.STRIPE);
         payment.setCurrency("CAD");
-        payment.setAmount(BigDecimal.valueOf(paymentIntent.getAmount()).divide(BigDecimal.valueOf(100)));
+        payment.setAmount(BigDecimal.valueOf(paymentIntent.getAmount()).divide(STRIPE_CENTS_DIVISOR));
         payment.setCreatedAt(LocalDateTime.now());
         payment.setUpdatedAt(LocalDateTime.now());
         updateReceiptUrlIfNeeded(payment, paymentIntent);
-        logger.info("Created new payment record for order ID: {} with payment intent ID: {}",
-                orderId, paymentIntent.getId());
+
+        logger.info(
+                "Created new payment record for order ID: {} with payment intent ID: {}",
+                orderId,
+                paymentIntent.getId()
+        );
+
         return paymentRepository.save(payment);
     }
 
@@ -467,26 +545,32 @@ public class PaymentService {
 
     private void processBidCompletion(Bid bid, Order order) {
         Listing listing = bid.getListing();
+
         bid.setStatus(BidStatus.PAID);
         bidRepository.save(bid);
+
         listing.setStatus(Listing.ListingStatus.SOLD);
         listingRepository.save(listing);
+
         sendBidCompletionNotifications(bid, listing);
-        logger.info("Bid payment completed: Bid ID: {}, Order ID: {}, Listing ID: {}",
-                bid.getId(), order.getOrderId(), listing.getId());
+
+        Long bidId = bid.getId();
+        Long orderId = order.getOrderId();
+        Long listingId = listing.getId();
+        logger.info("Bid payment completed:");
+        logger.info("→ Bid ID: {}", bidId);
+        logger.info("→ Order ID: {}", orderId);
+        logger.info("→ Listing ID: {}", listingId);
     }
 
     private void sendBidCompletionNotifications(Bid bid, Listing listing) {
-        notificationService.sendNotification(
-                bid.getBuyer(),
-                NotificationType.BID,
-                "Your payment for " + listing.getTitle() + " has been completed."
-        );
-        notificationService.sendNotification(
-                listing.getSeller(),
-                NotificationType.BID,
-                "Payment received for your listing: " + listing.getTitle()
-        );
+        String title = listing.getTitle();
+
+        String buyerMessage = "Your payment for " + title + " has been completed.";
+        notificationService.sendNotification(bid.getBuyer(), NotificationType.BID, buyerMessage);
+
+        String sellerMessage = "Payment received for your listing: " + title;
+        notificationService.sendNotification(listing.getSeller(), NotificationType.BID, sellerMessage);
     }
 
     @Transactional
@@ -502,21 +586,25 @@ public class PaymentService {
         listing.setStatus(Listing.ListingStatus.ACTIVE);
         listingRepository.save(listing);
         sendBidFailureNotifications(bid, listing);
-        logger.info("Bid payment failed: Bid ID: {}, Order ID: {}, Listing ID: {}",
-                bid.getId(), bid.getOrderId(), listing.getId());
+
+        Long bidId = bid.getId();
+        Long orderId = bid.getOrderId();
+        Long listingId = listing.getId();
+
+        logger.info(
+                "Bid payment failed: Bid ID: {}, Order ID: {}, Listing ID: {}",
+                bidId, orderId, listingId
+        );
     }
 
     private void sendBidFailureNotifications(Bid bid, Listing listing) {
-        notificationService.sendNotification(
-                bid.getBuyer(),
-                NotificationType.BID,
-                "Your payment for " + listing.getTitle() + " has failed. Please try again."
-        );
-        notificationService.sendNotification(
-                listing.getSeller(),
-                NotificationType.BID,
-                "Payment failed for your listing: " + listing.getTitle() + ". The item is now available again."
-        );
+        String title = listing.getTitle();
+
+        String buyerMessage = "Your payment for " + title + " has failed. Please try again.";
+        notificationService.sendNotification(bid.getBuyer(), NotificationType.BID, buyerMessage);
+
+        String sellerMessage = "Payment failed for your listing: " + title + ". The item is now available again.";
+        notificationService.sendNotification(listing.getSeller(), NotificationType.BID, sellerMessage);
     }
 
     private Order updateOrderStatus(Long orderId, OrderStatus status) {

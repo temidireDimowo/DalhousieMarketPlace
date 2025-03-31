@@ -5,7 +5,7 @@ import com.dalhousie.dalhousie_marketplace_backend.repository.*;
 import com.dalhousie.dalhousie_marketplace_backend.service.NotificationService;
 import com.dalhousie.dalhousie_marketplace_backend.service.OrderService;
 import com.dalhousie.dalhousie_marketplace_backend.service.PaymentService;
-import com.stripe.Stripe;
+// import com.stripe.Stripe;
 import com.stripe.model.Charge;
 import com.stripe.model.PaymentIntent;
 import org.junit.jupiter.api.BeforeEach;

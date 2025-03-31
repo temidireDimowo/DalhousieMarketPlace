@@ -29,7 +29,6 @@ public class CartController {
                 Long userId = jwtUtil.extractUserId(token);
                 return Optional.of(userId);
             } catch (Exception e) {
-                // Token extraction or validation error.
                 return Optional.empty();
             }
         }

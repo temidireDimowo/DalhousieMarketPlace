@@ -76,14 +76,19 @@ public class ReviewService {
     }
 
     public List<ReviewResponse> getReviewsByListingId(Long listingId) {
-        return reviewRepository.findByListingId(listingId).stream()
-                .map(r -> buildSafeReviewResponse(r))
+        List<Review> reviews = reviewRepository.findByListingId(listingId);
+
+        return reviews.stream()
+                .map(this::buildSafeReviewResponse)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
 
+
     public List<ReviewResponse> getReviewsByUserId(Long userId) {
-        return reviewRepository.findByUserId(userId).stream()
+        List<Review> userReviews = reviewRepository.findByUserId(userId);
+
+        return userReviews.stream()
                 .map(this::buildSafeReviewResponse)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
@@ -104,11 +109,24 @@ public class ReviewService {
     }
 
     public List<Long> getEligibleOrderItemsForReview(Long userId) {
-        return orderItemRepository.findByUserId(userId).stream()
-                .filter(item -> item.getOrder().getOrderStatus() == OrderStatus.COMPLETED)
-                .filter(item -> !hasUserReviewedOrderItem(userId, item.getOrderItemId()))
+        List<OrderItem> allItems = orderItemRepository.findByUserId(userId);
+        return filterEligibleItems(userId, allItems);
+    }
+
+    private List<Long> filterEligibleItems(Long userId, List<OrderItem> items) {
+        return items.stream()
+                .filter(this::isCompletedOrder)
+                .filter(item -> isNotYetReviewed(userId, item))
                 .map(OrderItem::getOrderItemId)
                 .collect(Collectors.toList());
+    }
+
+    private boolean isCompletedOrder(OrderItem item) {
+        return item.getOrder().getOrderStatus() == OrderStatus.COMPLETED;
+    }
+
+    private boolean isNotYetReviewed(Long userId, OrderItem item) {
+        return !hasUserReviewedOrderItem(userId, item.getOrderItemId());
     }
 
     // -------------------- Private Helpers --------------------

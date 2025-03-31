@@ -173,18 +173,26 @@ public class BidController {
 
         try {
             Long userId = extractUserIdFromToken(authHeader);
-            Bid counterBid = bidService.counterBid(
-                    bidId,
-                    userId,
-                    counterRequest.getProposedPrice(),
-                    counterRequest.getAdditionalTerms()
-            );
+            Bid counterBid = createCounterBid(bidId, userId, counterRequest);
 
             return ResponseEntity.ok(counterBid);
         } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error creating counter offer: " + e.getMessage());
+            return handleCounterBidError(e);
         }
+    }
+
+    private Bid createCounterBid(Long bidId, Long userId, BidRequest counterRequest) {
+        return bidService.counterBid(
+                bidId,
+                userId,
+                counterRequest.getProposedPrice(),
+                counterRequest.getAdditionalTerms()
+        );
+    }
+
+    private ResponseEntity<String> handleCounterBidError(RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Error creating counter offer: " + e.getMessage());
     }
 
 
