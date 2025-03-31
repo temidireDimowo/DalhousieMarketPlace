@@ -7,6 +7,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import com.dalhousie.dalhousie_marketplace_backend.model.User;
+import java.util.Base64;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
@@ -25,7 +26,8 @@ public class JwtUtil {
     }
 
     private Key getSigningKey() {
-        return Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
+         byte[] keyBytes = Base64.getDecoder().decode(secretKey);
+         return Keys.hmacShaKeyFor(keyBytes);
     }
 
     public String generateToken(User user) {
