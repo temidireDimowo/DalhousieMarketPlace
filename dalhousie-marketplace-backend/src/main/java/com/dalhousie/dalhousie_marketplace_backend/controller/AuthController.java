@@ -7,7 +7,7 @@ import com.dalhousie.dalhousie_marketplace_backend.service.AuthService;
 import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import exception.InvalidPasswordException;
 import exception.UserNotFoundException;
-import io.jsonwebtoken.JwtException;
+// import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +28,7 @@ public class AuthController {
     private final UserRepository userRepository;
     private final JwtUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
-
+    private static final int BEARER_PREFIX_LENGTH = 7;
     @Autowired
     public AuthController(AuthService authService, UserRepository userRepository, JwtUtil jwtUtil) {
         this.authService = authService;
@@ -37,11 +37,10 @@ public class AuthController {
         this.passwordEncoder = new BCryptPasswordEncoder();
     }
 
-    // ----------------- Helper Methods -----------------
 
     private Optional<String> extractToken(String authorizationHeader) {
         if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
-            return Optional.of(authorizationHeader.substring(7));
+            return Optional.of(authorizationHeader.substring(BEARER_PREFIX_LENGTH));
         }
         return Optional.empty();
     }
@@ -60,33 +59,60 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
-    // ----------------- Endpoints -----------------
+
 
     @PostMapping("/register")
     public ResponseEntity<String> registerUser(@RequestBody User user) {
-        if (user == null || user.getEmail() == null || user.getEmail().isEmpty()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Invalid user data. Email cannot be empty.");
+        if (isInvalidUser(user)) {
+            return badRequest("Invalid user data. Email cannot be empty.");
         }
+
         try {
             String result = authService.registerUser(user);
-            if ("User registered successfully".equals(result)) {
-                authService.generateAndSendOtp(user);
-                return ResponseEntity.status(HttpStatus.CREATED)
-                        .body("User registered successfully. Please verify your email using the OTP sent to your email.");
-            } else if ("Email is already in use".equals(result)) {
-                return ResponseEntity.status(HttpStatus.CONFLICT).body("Email is already in use");
-            } else if ("Banner ID is already in use".equals(result)) {
-                return ResponseEntity.status(HttpStatus.CONFLICT).body("Banner ID is already in use");
-            } else {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("An error occurred during registration: " + result);
+
+            if (result == null) {
+                return badRequest("An error occurred during registration: No response from registration service.");
+            }
+
+            switch (result) {
+                case "User registered successfully":
+                    authService.generateAndSendOtp(user);
+                    return created("User registered successfully. Please verify your email using the OTP sent to your email.");
+                case "Email is already in use":
+                    return conflict("Email is already in use");
+                case "Banner ID is already in use":
+                    return conflict("Banner ID is already in use");
+                default:
+                    // Default case to handle any unexpected result
+                    return badRequest("An error occurred during registration: Unexpected result - " + result);
             }
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("An error occurred during registration: " + e.getMessage());
+            return internalServerError("An error occurred during registration: " + e.getMessage());
         }
     }
+
+
+
+    private boolean isInvalidUser(User user) {
+        return user == null || user.getEmail() == null || user.getEmail().isEmpty();
+    }
+
+    private ResponseEntity<String> badRequest(String message) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(message);
+    }
+
+    private ResponseEntity<String> created(String message) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(message);
+    }
+
+    private ResponseEntity<String> conflict(String message) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(message);
+    }
+
+    private ResponseEntity<String> internalServerError(String message) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(message);
+    }
+
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, String>> loginUser(@RequestBody User user) {
@@ -109,6 +135,7 @@ public class AuthController {
         response.put("message", "Login successful");
         response.put("token", token);
         response.put("userId", String.valueOf(loggedInUser.getUserId()));
+        response.put("username", String.valueOf(loggedInUser.getUsername()));
         return ResponseEntity.ok(response);
     }
 
@@ -142,31 +169,56 @@ public class AuthController {
     public ResponseEntity<String> verifyOtp(@RequestBody Map<String, String> requestData) {
         String email = requestData.get("email");
         String otp = requestData.get("otp");
-        if (email == null || email.isEmpty() || otp == null || otp.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Email and OTP are required.");
+
+        if (isInvalidOtpRequest(email, otp)) {
+            return badRequest("Email and OTP are required.");
         }
+
         try {
-            User user = userRepository.findByEmail(email)
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-            if (user.getOtp() == null || user.getOtpExpiry().isBefore(LocalDateTime.now())) {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("OTP expired. Please request a new one.");
+            User user = getUserByEmail(email);
+
+            if (isOtpExpired(user)) {
+                return badRequest("OTP expired. Please request a new one.");
             }
-            if (!user.getOtp().equals(otp)) {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("Invalid OTP. Please try again.");
+
+            if (isOtpInvalid(user, otp)) {
+                return badRequest("Invalid OTP. Please try again.");
             }
-            user.setIsVerified(true);
-            user.setOtp(null);
-            user.setOtpExpiry(null);
-            user.setVerificationStatus("verified");
-            userRepository.save(user);
+
+            verifyUser(user);
+
             return ResponseEntity.status(HttpStatus.OK).body("Email verified successfully.");
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("An error occurred during OTP verification: " + e.getMessage());
+            return internalServerError("An error occurred during OTP verification: " + e.getMessage());
         }
     }
+
+    private boolean isInvalidOtpRequest(String email, String otp) {
+        return email == null || email.isEmpty() || otp == null || otp.isEmpty();
+    }
+
+    private User getUserByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    private boolean isOtpExpired(User user) {
+        return user.getOtp() == null || user.getOtpExpiry().isBefore(LocalDateTime.now());
+    }
+
+    private boolean isOtpInvalid(User user, String otp) {
+        return !user.getOtp().equals(otp);
+    }
+
+    private void verifyUser(User user) {
+        user.setIsVerified(true);
+        user.setOtp(null);
+        user.setOtpExpiry(null);
+        user.setVerificationStatus("verified");
+        userRepository.save(user);
+    }
+
+
 
     @PostMapping("/forgot-password")
     public ResponseEntity<String> forgotPassword(@RequestParam String email) {
@@ -243,6 +295,7 @@ public class AuthController {
         }
     }
 }
+
 
 
 

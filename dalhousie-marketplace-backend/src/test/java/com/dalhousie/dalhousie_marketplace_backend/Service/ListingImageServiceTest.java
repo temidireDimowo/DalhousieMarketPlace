@@ -43,39 +43,48 @@ public class ListingImageServiceTest {
     private Long sellerId;
     private byte[] imageData;
 
+    private static final long TEST_LISTING_ID = 1L;
+    private static final long TEST_SELLER_ID = 2L;
+    private static final long NON_EXISTENT_LISTING_ID = 99L;
+
+    private static final double TEST_LISTING_PRICE = 100.0;
+    private static final long TEST_IMAGE_SIZE = 4L;
+
+
+
     @BeforeEach
     void setUp() throws IOException {
         // Sample listing
         listing = new Listing();
-        listing.setId(1L);
+        listing.setId(TEST_LISTING_ID);
         listing.setTitle("Test Listing");
-        listing.setPrice(100.0);
+        listing.setPrice(TEST_LISTING_PRICE);
         listing.setStatus(Listing.ListingStatus.ACTIVE);
         listing.setCreatedAt(new Date());
         listing.setUpdatedAt(new Date());
 
-        sellerId = 2L;
+        sellerId = TEST_SELLER_ID;
         imageData = new byte[]{1, 2, 3, 4}; // Sample image data
 
 //        // Mock MultipartFile behavior
 //        when(imageFile.getBytes()).thenReturn(imageData);
 //        when(imageFile.getContentType()).thenReturn("image/jpeg");
-//        when(imageFile.getSize()).thenReturn(4L);
+//        when(imageFile.getSize()).thenReturn(TEST_IMAGE_SIZE);
     }
 
     @Test
     void saveImage_ReturnsNonNullResult() throws IOException {
         when(imageFile.getBytes()).thenReturn(imageData);
         when(imageFile.getContentType()).thenReturn("image/jpeg");
-        when(imageFile.getSize()).thenReturn(4L);
+        when(imageFile.getSize()).thenReturn(TEST_IMAGE_SIZE);
         when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
         ListingImage savedImage = new ListingImage();
-        savedImage.setId(1L);
+        savedImage.setId(TEST_LISTING_ID);
         savedImage.setListing(listing);
         savedImage.setSellerId(sellerId);
         savedImage.setImageData(imageData);
         savedImage.setImageType("image/jpeg");
-        savedImage.setImageSize(4L);
+        savedImage.setImageSize(TEST_IMAGE_SIZE);
         savedImage.setIsPrimary(true);
         when(listingImageRepository.save(any(ListingImage.class))).thenReturn(savedImage);
 
@@ -90,15 +99,15 @@ public class ListingImageServiceTest {
     void saveImage_SetsCorrectListing() throws IOException {
         when(imageFile.getBytes()).thenReturn(imageData);
         when(imageFile.getContentType()).thenReturn("image/jpeg");
-        when(imageFile.getSize()).thenReturn(4L);
+        when(imageFile.getSize()).thenReturn(TEST_IMAGE_SIZE);
         when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
         ListingImage savedImage = new ListingImage();
-        savedImage.setId(1L);
+        savedImage.setId(TEST_LISTING_ID);
         savedImage.setListing(listing);
         savedImage.setSellerId(sellerId);
         savedImage.setImageData(imageData);
         savedImage.setImageType("image/jpeg");
-        savedImage.setImageSize(4L);
+        savedImage.setImageSize(TEST_IMAGE_SIZE);
         savedImage.setIsPrimary(true);
         when(listingImageRepository.save(any(ListingImage.class))).thenReturn(savedImage);
 
@@ -113,15 +122,15 @@ public class ListingImageServiceTest {
     void saveImage_SetsCorrectSellerId() throws IOException {
         when(imageFile.getBytes()).thenReturn(imageData);
         when(imageFile.getContentType()).thenReturn("image/jpeg");
-        when(imageFile.getSize()).thenReturn(4L);
+        when(imageFile.getSize()).thenReturn(TEST_IMAGE_SIZE);
         when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
         ListingImage savedImage = new ListingImage();
-        savedImage.setId(1L);
+        savedImage.setId(TEST_LISTING_ID);
         savedImage.setListing(listing);
         savedImage.setSellerId(sellerId);
         savedImage.setImageData(imageData);
         savedImage.setImageType("image/jpeg");
-        savedImage.setImageSize(4L);
+        savedImage.setImageSize(TEST_IMAGE_SIZE);
         savedImage.setIsPrimary(true);
         when(listingImageRepository.save(any(ListingImage.class))).thenReturn(savedImage);
 
@@ -136,15 +145,15 @@ public class ListingImageServiceTest {
     void saveImage_SetsCorrectImageData() throws IOException {
         when(imageFile.getBytes()).thenReturn(imageData);
         when(imageFile.getContentType()).thenReturn("image/jpeg");
-        when(imageFile.getSize()).thenReturn(4L);
+        when(imageFile.getSize()).thenReturn(TEST_IMAGE_SIZE);
         when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
         ListingImage savedImage = new ListingImage();
-        savedImage.setId(1L);
+        savedImage.setId(TEST_LISTING_ID);
         savedImage.setListing(listing);
         savedImage.setSellerId(sellerId);
         savedImage.setImageData(imageData);
         savedImage.setImageType("image/jpeg");
-        savedImage.setImageSize(4L);
+        savedImage.setImageSize(TEST_IMAGE_SIZE);
         savedImage.setIsPrimary(true);
         when(listingImageRepository.save(any(ListingImage.class))).thenReturn(savedImage);
 
@@ -159,15 +168,15 @@ public class ListingImageServiceTest {
     void saveImage_SetsCorrectImageType() throws IOException {
         when(imageFile.getBytes()).thenReturn(imageData);
         when(imageFile.getContentType()).thenReturn("image/jpeg");
-        when(imageFile.getSize()).thenReturn(4L);
+        when(imageFile.getSize()).thenReturn(TEST_IMAGE_SIZE);
         when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
         ListingImage savedImage = new ListingImage();
-        savedImage.setId(1L);
+        savedImage.setId(TEST_LISTING_ID);
         savedImage.setListing(listing);
         savedImage.setSellerId(sellerId);
         savedImage.setImageData(imageData);
         savedImage.setImageType("image/jpeg");
-        savedImage.setImageSize(4L);
+        savedImage.setImageSize(TEST_IMAGE_SIZE);
         savedImage.setIsPrimary(true);
         when(listingImageRepository.save(any(ListingImage.class))).thenReturn(savedImage);
 
@@ -182,21 +191,21 @@ public class ListingImageServiceTest {
     void saveImage_SetsCorrectImageSize() throws IOException {
         when(imageFile.getBytes()).thenReturn(imageData);
         when(imageFile.getContentType()).thenReturn("image/jpeg");
-        when(imageFile.getSize()).thenReturn(4L);
+        when(imageFile.getSize()).thenReturn(TEST_IMAGE_SIZE);
         when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
         ListingImage savedImage = new ListingImage();
-        savedImage.setId(1L);
+        savedImage.setId(TEST_LISTING_ID);
         savedImage.setListing(listing);
         savedImage.setSellerId(sellerId);
         savedImage.setImageData(imageData);
         savedImage.setImageType("image/jpeg");
-        savedImage.setImageSize(4L);
+        savedImage.setImageSize(TEST_IMAGE_SIZE);
         savedImage.setIsPrimary(true);
         when(listingImageRepository.save(any(ListingImage.class))).thenReturn(savedImage);
 
         ListingImage result = listingImageService.saveImage(listing.getId(), imageFile, sellerId, true);
 
-        assertEquals(4L, result.getImageSize());
+        assertEquals(TEST_IMAGE_SIZE, result.getImageSize());
         verify(listingRepository).findById(listing.getId());
         verify(listingImageRepository).save(any(ListingImage.class));
     }
@@ -205,15 +214,15 @@ public class ListingImageServiceTest {
     void saveImage_SetsCorrectIsPrimary() throws IOException {
         when(imageFile.getBytes()).thenReturn(imageData);
         when(imageFile.getContentType()).thenReturn("image/jpeg");
-        when(imageFile.getSize()).thenReturn(4L);
+        when(imageFile.getSize()).thenReturn(TEST_IMAGE_SIZE);
         when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
         ListingImage savedImage = new ListingImage();
-        savedImage.setId(1L);
+        savedImage.setId(TEST_LISTING_ID);
         savedImage.setListing(listing);
         savedImage.setSellerId(sellerId);
         savedImage.setImageData(imageData);
         savedImage.setImageType("image/jpeg");
-        savedImage.setImageSize(4L);
+        savedImage.setImageSize(TEST_IMAGE_SIZE);
         savedImage.setIsPrimary(true);
         when(listingImageRepository.save(any(ListingImage.class))).thenReturn(savedImage);
 
@@ -226,43 +235,15 @@ public class ListingImageServiceTest {
 
     @Test
     void saveImage_ListingNotFound() {
-        when(listingRepository.findById(99L)).thenReturn(Optional.empty());
+        when(listingRepository.findById(NON_EXISTENT_LISTING_ID)).thenReturn(Optional.empty());
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            listingImageService.saveImage(99L, imageFile, sellerId, true);
+            listingImageService.saveImage(NON_EXISTENT_LISTING_ID, imageFile, sellerId, true);
         });
 
         assertEquals("Listing not found", exception.getMessage());
-        verify(listingRepository).findById(99L);
+        verify(listingRepository).findById(NON_EXISTENT_LISTING_ID);
         verify(listingImageRepository, never()).save(any());
     }
-//    @Test
-//    void saveImage_Success() throws IOException {
-//        // Arrange
-//        when(listingRepository.findById(listing.getId())).thenReturn(Optional.of(listing));
-//        ListingImage savedImage = new ListingImage();
-//        savedImage.setId(1L);
-//        savedImage.setListing(listing);
-//        savedImage.setSellerId(sellerId);
-//        savedImage.setImageData(imageData);
-//        savedImage.setImageType("image/jpeg");
-//        savedImage.setImageSize(4L);
-//        savedImage.setIsPrimary(true);
-//        when(listingImageRepository.save(any(ListingImage.class))).thenReturn(savedImage);
-//
-//        // Act
-//        ListingImage result = listingImageService.saveImage(listing.getId(), imageFile, sellerId, true);
-//
-//        // Assert
-//        assertNotNull(result);
-//        assertEquals(listing, result.getListing());
-//        assertEquals(sellerId, result.getSellerId());
-//        assertArrayEquals(imageData, result.getImageData());
-//        assertEquals("image/jpeg", result.getImageType());
-//        assertEquals(4L, result.getImageSize());
-//        assertTrue(result.getIsPrimary());
-//        verify(listingRepository).findById(listing.getId());
-//        verify(listingImageRepository).save(any(ListingImage.class));
-//    }
 
 }

@@ -63,6 +63,17 @@ public class BidPaymentServiceTest {
     private Bid pendingBid;
     private Order order;
 
+    private static final long TEST_BUYER_ID = 1L;
+    private static final long TEST_ORDER_ID = 1L;
+    private static final long TEST_SELLER_ID = 2L;
+    private static final long NON_EXISTENT_BID_ID = 99L;
+    private static final long WRONG_USER_ID = 999L;
+    private static final double LISTING_PRICE = 100.0;
+    private static final double STARTING_BID = 50.0;
+    private static final double ACCEPTED_BID_PRICE = 80.0;
+    private static final double PENDING_BID_PRICE = 75.0;
+    private static final int STRIPE_ERROR_CODE = 500;
+
     /**
      * Sets up test data before each test.
      * Creates test user, listing, bid, and order objects.
@@ -71,32 +82,32 @@ public class BidPaymentServiceTest {
     void setUp() {
         // Setup buyer
         buyer = new User();
-        buyer.setUserId(1L);
+        buyer.setUserId(TEST_BUYER_ID);
         buyer.setEmail("buyer@example.com");
         buyer.setusername("Buyer User");
 
         // Setup seller
         seller = new User();
-        seller.setUserId(2L);
+        seller.setUserId(TEST_SELLER_ID);
         seller.setEmail("seller@example.com");
         seller.setusername("Seller User");
 
         // Setup listing
         listing = new Listing();
-        listing.setId(1L);
+        listing.setId(TEST_BUYER_ID);
         listing.setTitle("Test Listing");
         listing.setDescription("A listing for testing");
-        listing.setPrice(100.0);
+        listing.setPrice(LISTING_PRICE);
         listing.setBiddingAllowed(true);
-        listing.setStartingBid(50.0);
+        listing.setStartingBid(STARTING_BID);
         listing.setSeller(seller);
 
         // Setup accepted bid
         acceptedBid = new Bid();
-        acceptedBid.setId(1L);
+        acceptedBid.setId(TEST_BUYER_ID);
         acceptedBid.setListing(listing);
         acceptedBid.setBuyer(buyer);
-        acceptedBid.setProposedPrice(80.0);
+        acceptedBid.setProposedPrice(ACCEPTED_BID_PRICE);
         acceptedBid.setAdditionalTerms("I can pick it up today");
         acceptedBid.setStatus(BidStatus.ACCEPTED);
         acceptedBid.setCreatedAt(new Date());
@@ -104,10 +115,10 @@ public class BidPaymentServiceTest {
 
         // Setup pending bid (not accepted)
         pendingBid = new Bid();
-        pendingBid.setId(2L);
+        pendingBid.setId(TEST_SELLER_ID);
         pendingBid.setListing(listing);
         pendingBid.setBuyer(buyer);
-        pendingBid.setProposedPrice(75.0);
+        pendingBid.setProposedPrice(PENDING_BID_PRICE);
         pendingBid.setAdditionalTerms("My offer");
         pendingBid.setStatus(BidStatus.PENDING);
         pendingBid.setCreatedAt(new Date());
@@ -115,9 +126,9 @@ public class BidPaymentServiceTest {
 
         // Setup order
         order = new Order();
-        order.setOrderId(1L);
+        order.setOrderId(TEST_ORDER_ID);
         order.setUserId(buyer.getUserId());
-        order.setTotalPrice(BigDecimal.valueOf(80.0));
+        order.setTotalPrice(BigDecimal.valueOf(ACCEPTED_BID_PRICE));
         order.setOrderStatus(OrderStatus.PENDING);
         order.setOrderDate(LocalDateTime.now());
         order.setItems(new ArrayList<>());
@@ -165,18 +176,6 @@ public class BidPaymentServiceTest {
         assertEquals("https://checkout.com/existing", result);
         verify(orderRepository, never()).save(any(Order.class));
     }
-
-//    @Test
-//    void testBidNotFound() {
-//        when(bidRepository.findById(99L)).thenReturn(Optional.empty());
-//
-//        Exception e = assertThrows(RuntimeException.class, () -> {
-//            bidPaymentService.createBidCheckoutSession(99L, buyer.getUserId());
-//        });
-//
-//        assertEquals("Bid not found", e.getMessage());
-//    }
-
     @Test
     void testOnlyAcceptedBidsAllowed() {
         when(bidRepository.findById(pendingBid.getId())).thenReturn(Optional.of(pendingBid));
@@ -193,33 +192,18 @@ public class BidPaymentServiceTest {
         when(bidRepository.findById(acceptedBid.getId())).thenReturn(Optional.of(acceptedBid));
 
         Exception e = assertThrows(RuntimeException.class, () -> {
-            bidPaymentService.createBidCheckoutSession(acceptedBid.getId(), 999L); // wrong user
+            bidPaymentService.createBidCheckoutSession(acceptedBid.getId(), WRONG_USER_ID); // wrong user
         });
 
         assertEquals("You can only pay for your own bids", e.getMessage());
     }
-
-//    @Test
-//    void testAlreadyPaidBid() {
-//        acceptedBid.setOrderId(order.getOrderId());
-//        order.setOrderStatus(OrderStatus.COMPLETED);
-//
-//        when(bidRepository.findById(acceptedBid.getId())).thenReturn(Optional.of(acceptedBid));
-//        when(orderRepository.findById(order.getOrderId())).thenReturn(Optional.of(order));
-//
-//        Exception e = assertThrows(RuntimeException.class, () -> {
-//            bidPaymentService.createBidCheckoutSession(acceptedBid.getId(), buyer.getUserId());
-//        });
-//
-//        assertEquals("This bid has already been paid for", e.getMessage());
-//    }
 
     @Test
     void testStripeExceptionHandled() throws Exception {
         when(bidRepository.findById(acceptedBid.getId())).thenReturn(Optional.of(acceptedBid));
         when(orderRepository.save(any(Order.class))).thenReturn(order);
         when(orderItemRepository.save(any(OrderItem.class))).thenReturn(new OrderItem());
-        when(paymentService.createCheckoutSession(any(Order.class))).thenThrow(new StripeException("Stripe failed", null, null, 500) {});
+        when(paymentService.createCheckoutSession(any(Order.class))).thenThrow(new StripeException("Stripe failed", null, null, STRIPE_ERROR_CODE) {});
 
         RuntimeException e = assertThrows(RuntimeException.class, () -> {
             bidPaymentService.createBidCheckoutSession(acceptedBid.getId(), buyer.getUserId());
@@ -281,7 +265,7 @@ public class BidPaymentServiceTest {
     @Test
     void testWrongUserBid() throws Exception {
         // Arrange
-        Long wrongUserId = 99L;
+        Long wrongUserId = NON_EXISTENT_BID_ID;
 
         when(bidRepository.findById(acceptedBid.getId())).thenReturn(Optional.of(acceptedBid));
 
@@ -320,33 +304,6 @@ public class BidPaymentServiceTest {
         verify(paymentService, never()).createCheckoutSession(any(Order.class));
     }
 
-    /**
-     * Tests handling of Stripe exceptions during checkout session creation.
-     */
-//    @Test
-//    void testStripeError() throws Exception {
-//        // Arrange
-//        when(bidRepository.findById(acceptedBid.getId())).thenReturn(Optional.of(acceptedBid));
-//        when(orderRepository.save(any(Order.class))).thenReturn(order);
-//        when(orderItemRepository.save(any(OrderItem.class))).thenReturn(new OrderItem());
-//
-//        // Mock Stripe exception
-//        when(paymentService.createCheckoutSession(any(Order.class)))
-//                .thenThrow(new StripeException("Stripe API error", null, null, 0) {});
-//
-//        // Act & Assert
-//        Exception exception = assertThrows(RuntimeException.class, () -> {
-//            bidPaymentService.createBidCheckoutSession(acceptedBid.getId(), buyer.getUserId());
-//        });
-//
-//        assertTrue(exception.getMessage().contains("Error creating payment session"));
-//
-//        // Verify order creation happened but checkout failed
-//        verify(orderRepository).save(any(Order.class));
-//        verify(orderItemRepository).save(any(OrderItem.class));
-//        verify(bidRepository).save(any(Bid.class));
-//        verify(paymentService).createCheckoutSession(any(Order.class));
-//    }
 
     /**
      * Tests that a bid not found scenario is handled properly.
@@ -354,11 +311,11 @@ public class BidPaymentServiceTest {
     @Test
     void testBidNotFound() throws Exception {
         // Arrange
-        when(bidRepository.findById(99L)).thenReturn(Optional.empty());
+        when(bidRepository.findById(NON_EXISTENT_BID_ID)).thenReturn(Optional.empty());
 
         // Act & Assert
         Exception exception = assertThrows(RuntimeException.class, () -> {
-            bidPaymentService.createBidCheckoutSession(99L, buyer.getUserId());
+            bidPaymentService.createBidCheckoutSession(NON_EXISTENT_BID_ID, buyer.getUserId());
         });
 
         assertEquals("Bid not found", exception.getMessage());

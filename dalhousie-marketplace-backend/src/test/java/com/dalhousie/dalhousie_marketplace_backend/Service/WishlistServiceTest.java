@@ -20,6 +20,12 @@ class WishlistServiceTest {
     private ListingRepository listingRepository;
     private WishlistService wishlistService;
 
+    private static final Long NEW_USER_ID = 2L;
+    private static final Long LISTING_ID_VALID = 10L;
+    private static final Long LISTING_ID_INVALID = 20L;
+    private static final Long USER_ID_CLEAR = 99L;
+    private static final Long LISTING_ID_MISSING = 100L;
+
     @BeforeEach
     void setUp() {
         wishlistRepository = mock(WishlistRepository.class);
@@ -39,18 +45,18 @@ class WishlistServiceTest {
 
     @Test
     void testGetWishlistByUserId_createsNewWishlistIfNotExists() {
-        Wishlist newWishlist = new Wishlist(2L);
-        when(wishlistRepository.findByUserId(2L)).thenReturn(Optional.empty());
+        Wishlist newWishlist = new Wishlist(NEW_USER_ID);
+        when(wishlistRepository.findByUserId(NEW_USER_ID)).thenReturn(Optional.empty());
         when(wishlistRepository.save(any(Wishlist.class))).thenReturn(newWishlist);
 
-        Wishlist result = wishlistService.getWishlistByUserId(2L);
+        Wishlist result = wishlistService.getWishlistByUserId(NEW_USER_ID);
 
         assertEquals(newWishlist, result);
     }
 
     @Test
     void testAddItemToWishlist_successfulAddition() {
-        Long userId = 1L, listingId = 10L;
+        Long userId = 1L, listingId = LISTING_ID_VALID;
 
         Wishlist wishlist = new Wishlist(userId);
         wishlist.setWishlistItems(new ArrayList<>());
@@ -69,7 +75,7 @@ class WishlistServiceTest {
 
     @Test
     void testAddItemToWishlist_throwsIfItemAlreadyExists() {
-        Long userId = 1L, listingId = 10L;
+        Long userId = 1L, listingId = LISTING_ID_VALID;
 
         Listing listing = new Listing();
         listing.setId(listingId);
@@ -90,7 +96,7 @@ class WishlistServiceTest {
 
     @Test
     void testAddItemToWishlist_throwsIfListingNotFound() {
-        Long userId = 1L, listingId = 20L;
+        Long userId = 1L, listingId = LISTING_ID_INVALID;
 
         Wishlist wishlist = new Wishlist(userId);
         wishlist.setWishlistItems(new ArrayList<>());
@@ -106,15 +112,15 @@ class WishlistServiceTest {
 
     @Test
     void testClearWishlist_deletesById() {
-        wishlistService.clearWishlist(99L);
+        wishlistService.clearWishlist(USER_ID_CLEAR);
 
-        verify(wishlistRepository, times(1)).deleteById(99L);
+        verify(wishlistRepository, times(1)).deleteById(USER_ID_CLEAR);
         assertTrue(true); // Single assert required
     }
 
     @Test
     void testRemoveWishlistItem_successfulRemoval() {
-        Long userId = 1L, listingId = 10L;
+        Long userId = 1L, listingId = LISTING_ID_VALID;
 
         Listing listing = new Listing();
         listing.setId(listingId);
@@ -135,7 +141,7 @@ class WishlistServiceTest {
 
     @Test
     void testRemoveWishlistItem_throwsIfItemNotFound() {
-        Long userId = 1L, listingId = 100L;
+        Long userId = 1L, listingId = LISTING_ID_MISSING;
 
         Wishlist wishlist = new Wishlist(userId);
         wishlist.setWishlistItems(new ArrayList<>()); // empty list

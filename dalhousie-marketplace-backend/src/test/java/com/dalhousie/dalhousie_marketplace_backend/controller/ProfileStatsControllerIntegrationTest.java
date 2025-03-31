@@ -31,6 +31,7 @@ public class ProfileStatsControllerIntegrationTest {
     private ProfileStatsController profileStatsController;
 
     private String validJwtToken;
+    private static final long USER_ID = 2L;
 
     @BeforeEach
     void setUp() {
@@ -78,7 +79,7 @@ public class ProfileStatsControllerIntegrationTest {
         when(profileStatsService.getProfileStats(anyLong())).thenReturn(Map.of("profile", "stats"));
 
         // Simulate the API call with a valid JWT token but trying to access another user's data
-        mockMvc.perform(get("/api/profile/stats/{userId}", 2L)
+        mockMvc.perform(get("/api/profile/stats/{userId}", USER_ID)
                         .header("Authorization", "Bearer " + validJwtToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$").value("You don't have permission to view this user's statistics"));

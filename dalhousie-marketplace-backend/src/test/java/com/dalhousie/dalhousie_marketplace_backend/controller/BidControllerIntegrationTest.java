@@ -44,10 +44,14 @@ public class BidControllerIntegrationTest {
 
     private String authHeader;
 
+    private static final double TEST_BID_PRICE = 100.0;
+    private static final long TEST_BID_ID = 1L;
+    private static final String TEST_ADDITIONAL_TERMS = "Additional terms";
+
     @BeforeEach
     public void setUp() {
         authHeader = "Bearer valid-token";
-        when(jwtUtil.extractUserId("valid-token")).thenReturn(1L);
+        when(jwtUtil.extractUserId("valid-token")).thenReturn(TEST_BID_ID);
         when(jwtUtil.extractUsername("valid-token")).thenReturn("testuser");
         when(jwtUtil.validateToken(eq("valid-token"), anyString())).thenReturn(true);
     }
@@ -55,13 +59,13 @@ public class BidControllerIntegrationTest {
     @Test
     public void testCreateBid_Success() throws Exception {
         BidRequest bidRequest = new BidRequest();
-        bidRequest.setProposedPrice(100.0);
-        bidRequest.setAdditionalTerms("Additional terms");
+        bidRequest.setProposedPrice(TEST_BID_PRICE);
+        bidRequest.setAdditionalTerms(TEST_ADDITIONAL_TERMS);
 
         Bid bid = new Bid();
-        bid.setId(1L);
-        bid.setProposedPrice(100.0);
-        bid.setAdditionalTerms("Additional terms");
+        bid.setId(TEST_BID_ID);
+        bid.setProposedPrice(TEST_BID_PRICE);
+        bid.setAdditionalTerms(TEST_ADDITIONAL_TERMS);
 
         when(bidService.createBid(anyLong(), anyLong(), anyDouble(), any())).thenReturn(bid);
 
@@ -70,20 +74,20 @@ public class BidControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bidRequest)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.proposedPrice").value(100.0));
+                .andExpect(jsonPath("$.id").value(TEST_BID_ID))
+                .andExpect(jsonPath("$.proposedPrice").value(TEST_BID_PRICE));
     }
 
     @Test
     public void testGetUserBids_Success() throws Exception {
         Bid bid = new Bid();
-        bid.setId(1L);
+        bid.setId(TEST_BID_ID);
         when(bidService.getBidsByUser(anyLong())).thenReturn(Collections.singletonList(bid));
 
         mockMvc.perform(get("/api/bids/user")
                         .header("Authorization", authHeader))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1L));
+                .andExpect(jsonPath("$[0].id").value(TEST_BID_ID));
     }
 
     @Test

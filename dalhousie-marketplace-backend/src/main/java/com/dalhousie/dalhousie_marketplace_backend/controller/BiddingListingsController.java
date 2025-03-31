@@ -19,7 +19,7 @@ public class BiddingListingsController {
 
     @Autowired
     private JwtUtil jwtUtil;
-
+    private static final int BEARER_PREFIX_LENGTH = 7;
 
     @GetMapping("/bidding/seller/{sellerId}")
     public ResponseEntity<?> getBiddingListingsBySeller(@PathVariable Long sellerId) {
@@ -52,7 +52,7 @@ public class BiddingListingsController {
             throw new IllegalArgumentException("Missing or invalid authorization token");
         }
 
-        String token = authHeader.substring(7);
+        String token = authHeader.substring(BEARER_PREFIX_LENGTH);
         return jwtUtil.extractUserId(token);
     }
 }

@@ -54,6 +54,9 @@ class OrderControllerIntegrationTest {
     private Long userId;
     private String token;
 
+    private static final double PRICE = 50.00;
+    private static final int QUANTITY = 10;
+
     @BeforeEach
     void setUp() {
         // Create User
@@ -77,8 +80,8 @@ class OrderControllerIntegrationTest {
         Listing listing = new Listing();
         listing.setSeller(user);
         listing.setTitle("Sample Item");
-        listing.setPrice(BigDecimal.valueOf(50.00).doubleValue());
-        listing.setQuantity(10);
+        listing.setPrice(BigDecimal.valueOf(PRICE).doubleValue());
+        listing.setQuantity(QUANTITY);
         listing.setStatus(Listing.ListingStatus.ACTIVE);
         listing.setCategoryId(category.getId()); // Set the category
         listing = listingRepository.saveAndFlush(listing);

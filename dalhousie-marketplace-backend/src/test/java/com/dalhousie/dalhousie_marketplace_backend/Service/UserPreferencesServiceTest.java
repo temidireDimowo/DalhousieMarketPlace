@@ -29,6 +29,8 @@ public class UserPreferencesServiceTest {
 
     private User user;
     private UserPreferences existingPreferences;
+    private static final Long NON_EXISTENT_USER_ID = 2L;
+    private static final int INITIAL_KEYWORD_COUNT = 2;
 
     @BeforeEach
     void setUp() {
@@ -58,9 +60,9 @@ public class UserPreferencesServiceTest {
 
     @Test
     void getUserPreferences_ReturnsNullWhenNotFound() {
-        when(userPreferencesRepository.findByUser_UserId(2L)).thenReturn(null);
+        when(userPreferencesRepository.findByUser_UserId(NON_EXISTENT_USER_ID)).thenReturn(null);
 
-        UserPreferences result = userPreferencesService.getUserPreferences(2L);
+        UserPreferences result = userPreferencesService.getUserPreferences(NON_EXISTENT_USER_ID);
 
         assertNull(result);
     }
@@ -173,7 +175,7 @@ public class UserPreferencesServiceTest {
 
         userPreferencesService.addKeyword(1L, null);
 
-        assertEquals(2, existingPreferences.getKeywords().size());
+        assertEquals(INITIAL_KEYWORD_COUNT, existingPreferences.getKeywords().size());
     }
 
     @Test
@@ -182,7 +184,7 @@ public class UserPreferencesServiceTest {
 
         userPreferencesService.addKeyword(1L, "   ");
 
-        assertEquals(2, existingPreferences.getKeywords().size());
+        assertEquals(INITIAL_KEYWORD_COUNT, existingPreferences.getKeywords().size());
     }
 
     @Test
@@ -210,7 +212,7 @@ public class UserPreferencesServiceTest {
 
         userPreferencesService.removeKeyword(1L, "games");
 
-        assertEquals(2, existingPreferences.getKeywords().size());
+        assertEquals(INITIAL_KEYWORD_COUNT, existingPreferences.getKeywords().size());
     }
 
     @Test

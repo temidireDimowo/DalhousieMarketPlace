@@ -21,6 +21,10 @@ public class WishlistControllerTest {
     private JwtUtil jwtUtil;
     private WishlistController wishlistController;
 
+    private static final long LISTING_ID = 100L;
+    private static final long LISTING_ID_2 = 50L;
+    private static final long WISHLIST_ID = 999L;
+
     @BeforeEach
     void setup() {
         wishlistService = mock(WishlistService.class);
@@ -48,13 +52,13 @@ public class WishlistControllerTest {
 
     @Test
     void testAddItemToWishlist() throws Exception {
-        Long userId = 1L, listingId = 100L;
+        Long userId = 1L;
         Wishlist wishlist = new Wishlist();
         wishlist.setUserId(userId);
 
-        when(wishlistService.addItemToWishlist(userId, listingId)).thenReturn(wishlist);
+        when(wishlistService.addItemToWishlist(userId, LISTING_ID)).thenReturn(wishlist);
 
-        mockMvc.perform(post("/api/wishlist/{userId}/add/{listingId}", userId, listingId)
+        mockMvc.perform(post("/api/wishlist/{userId}/add/{listingId}", userId, LISTING_ID)
                         .header("Authorization", "Bearer token")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -63,13 +67,13 @@ public class WishlistControllerTest {
 
     @Test
     void testRemoveItemFromWishlist() throws Exception {
-        Long userId = 1L, listingId = 50L;
+        Long userId = 1L;
         Wishlist wishlist = new Wishlist();
         wishlist.setUserId(userId);
 
-        when(wishlistService.removeWishlistItem(userId, listingId)).thenReturn(wishlist);
+        when(wishlistService.removeWishlistItem(userId, LISTING_ID_2)).thenReturn(wishlist);
 
-        mockMvc.perform(delete("/api/wishlist/{userId}/items/{listingId}", userId, listingId)
+        mockMvc.perform(delete("/api/wishlist/{userId}/items/{listingId}", userId, LISTING_ID_2)
                         .header("Authorization", "Bearer token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value(userId));
@@ -80,7 +84,7 @@ public class WishlistControllerTest {
         Long userId = 1L;
         Wishlist wishlist = new Wishlist();
         wishlist.setUserId(userId);
-        wishlist.setWishlistId(999L);
+        wishlist.setWishlistId(WISHLIST_ID);
 
         when(wishlistService.getWishlistByUserId(userId)).thenReturn(wishlist);
         doNothing().when(wishlistService).clearWishlist(anyLong());

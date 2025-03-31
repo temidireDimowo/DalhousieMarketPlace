@@ -63,7 +63,8 @@ public class BidPaymentService {
             Order existingOrder = orderRepository.findById(bid.getOrderId())
                     .orElseThrow(() -> new RuntimeException("Associated order not found"));
 
-            if (existingOrder.getOrderStatus() == OrderStatus.COMPLETED) {
+            boolean isAlreadyPaid = existingOrder.getOrderStatus() == OrderStatus.COMPLETED;
+            if (isAlreadyPaid) {
                 throw new RuntimeException("This bid has already been paid for");
             }
 
@@ -87,19 +88,21 @@ public class BidPaymentService {
         savedOrder.setItems(List.of(orderItem));
         orderRepository.save(savedOrder);
 
-        bid.setOrderId(savedOrder.getOrderId());
+        Long orderId = savedOrder.getOrderId();
+        bid.setOrderId(orderId);
         bidRepository.save(bid);
 
-        notificationService.sendNotification(
-                bid.getListing().getSeller(),
-                NotificationType.BID,
-                "Payment initiated for your listing: " + bid.getListing().getTitle()
-        );
+        String listingTitle = bid.getListing().getTitle();
+        User seller = bid.getListing().getSeller();
+        String message = "Payment initiated for your listing: " + listingTitle;
+
+        notificationService.sendNotification(seller, NotificationType.BID, message);
 
         try {
             return paymentService.createCheckoutSession(savedOrder);
         } catch (StripeException e) {
-            throw new RuntimeException("Error creating payment session: " + e.getMessage());
+            String errorMessage = "Error creating payment session: " + e.getMessage();
+            throw new RuntimeException(errorMessage);
         }
     }
 }

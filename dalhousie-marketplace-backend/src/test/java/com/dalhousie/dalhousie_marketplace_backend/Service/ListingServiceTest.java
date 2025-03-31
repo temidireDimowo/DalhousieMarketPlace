@@ -59,8 +59,31 @@ public class ListingServiceTest {
     private Listing activeListing2;
     private Listing inactiveListing;
     private Listing soldListing;
-    private User seller;
     private Category category;
+    // Constants to eliminate magic numbers
+    private static final long SELLER_ID = 1L;
+    private static final long UNVERIFIED_SELLER_ID = 2L;
+    private static final long LISTING_ID_1 = 1L;
+    private static final long LISTING_ID_2 = 2L;
+    private static final long LISTING_ID_3 = 3L;
+    private static final long LISTING_ID_4 = 4L;
+    private static final long NON_EXISTENT_ID = 99L;
+    private static final long INVALID_LISTING_ID = 6L;
+
+    private static final long CATEGORY_ID = 1L;
+    private static final long INVALID_CATEGORY_ID = 99L;
+
+    private static final double PRICE_100 = 100.0;
+    private static final double PRICE_150 = 150.0;
+    private static final double PRICE_200 = 200.0;
+    private static final double PRICE_300 = 300.0;
+    private static final double RATING_4_5 = 4.5;
+
+    private static final int QUANTITY = 1;
+    private static final int EXPECTED_VALUE = 2;
+    private static final int EXPECTED_VALUE_3 = 3;
+    private static final int REVIEW_COUNT_10 = 10;
+    private static final long IMAGE_SIZE_3L = 3L;
 
     /**
      * Setup method that runs before each test
@@ -71,18 +94,18 @@ public class ListingServiceTest {
 
         // Create a mock seller
         User seller = new User();
-        seller.setUserId(1L);
+        seller.setUserId(SELLER_ID);
         seller.setEmail("seller@example.com");
         seller.setIsVerified(true);
 
         // Create sample listings with different statuses
-        activeListing1 = createListing(1L, "Active Listing 1", 100.0, Listing.ListingStatus.ACTIVE);
-        activeListing2 = createListing(2L, "Active Listing 2", 200.0, Listing.ListingStatus.ACTIVE);
-        inactiveListing = createListing(3L, "Inactive Listing", 150.0, Listing.ListingStatus.INACTIVE);
-        soldListing = createListing(4L, "Sold Listing", 300.0, Listing.ListingStatus.SOLD);
+        activeListing1 = createListing(LISTING_ID_1, "Active Listing 1", PRICE_100, Listing.ListingStatus.ACTIVE);
+        activeListing2 = createListing(LISTING_ID_2, "Active Listing 2", PRICE_200, Listing.ListingStatus.ACTIVE);
+        inactiveListing = createListing(LISTING_ID_3, "Inactive Listing", PRICE_150, Listing.ListingStatus.INACTIVE);
+        soldListing = createListing(LISTING_ID_4, "Sold Listing", PRICE_300, Listing.ListingStatus.SOLD);
 
         category = new Category();
-        category.setId(1L);
+        category.setId(CATEGORY_ID);
         category.setName("Electronics");
     }
 
@@ -95,8 +118,8 @@ public class ListingServiceTest {
         listing.setTitle(title);
         listing.setDescription("Description for " + title);
         listing.setPrice(price);
-        listing.setQuantity(1);
-        listing.setCategoryId(1L);
+        listing.setQuantity(QUANTITY);
+        listing.setCategoryId(CATEGORY_ID);
         listing.setStatus(status);
         listing.setViews(0);
         listing.setCreatedAt(new Date());
@@ -104,7 +127,7 @@ public class ListingServiceTest {
         try {
             listing.setBiddingAllowed(false);
         } catch (NoSuchMethodError | NoSuchFieldError e) {
-            // Ignore if field doesn’t exist
+            System.err.println("Field 'biddingAllowed' not found in Listing: " + e.getMessage());
         }
         return listing;
     }
@@ -124,7 +147,7 @@ public class ListingServiceTest {
         List<Listing> result = listingService.getActiveListings();
 
         // Assert
-        assertEquals(2, result.size());
+        assertEquals(EXPECTED_VALUE, result.size());
 
         // Verify only active listings are returned
         for (Listing listing : result) {
@@ -150,7 +173,7 @@ public class ListingServiceTest {
 
         List<Listing> result = listingService.getAllListings();
 
-        assertEquals(3, result.size());
+        assertEquals(EXPECTED_VALUE_3, result.size());
         verify(listingRepository).findAll();
     }
 
@@ -173,27 +196,27 @@ public class ListingServiceTest {
 
         List<Listing> result = listingService.searchListings("");
 
-        assertEquals(2, result.size());
+        assertEquals(EXPECTED_VALUE, result.size());
         verify(listingRepository).findByStatus(Listing.ListingStatus.ACTIVE);
     }
 
     @Test
     void createListing_Success() throws IOException {
         User seller = new User();
-        seller.setUserId(1L);
+        seller.setUserId(SELLER_ID);
         seller.setEmail("seller@example.com");
         seller.setusername("SellerUser");
         seller.setIsVerified(true);
 
         activeListing1.setSeller(seller);
-        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(categoryRepository.findById(CATEGORY_ID)).thenReturn(Optional.of(category));
         when(userRepository.findByEmail(seller.getEmail())).thenReturn(Optional.of(seller));
         when(listingRepository.save(any(Listing.class))).thenReturn(activeListing1);
         when(userRepository.findAll()).thenReturn(Arrays.asList(seller, new User()));
         when(imageFile.isEmpty()).thenReturn(false);
         when(imageFile.getBytes()).thenReturn(new byte[]{1, 2, 3});
         when(imageFile.getContentType()).thenReturn("image/jpeg");
-        when(imageFile.getSize()).thenReturn(3L);
+        when(imageFile.getSize()).thenReturn(IMAGE_SIZE_3L);
         when(listingImageService.saveImage(eq(activeListing1.getId()), any(MultipartFile.class), eq(seller.getUserId()), anyBoolean()))
                 .thenReturn(new ListingImage());
 
@@ -209,12 +232,12 @@ public class ListingServiceTest {
     @Test
     void createListing_InvalidCategory_ThrowsException() throws IOException {
         User seller = new User();
-        seller.setUserId(1L);
+        seller.setUserId(SELLER_ID);
         seller.setEmail("seller@example.com");
         seller.setusername("SellerUser");
         seller.setIsVerified(true);
-        activeListing1.setCategoryId(99L);
-        when(categoryRepository.findById(99L)).thenReturn(Optional.empty());
+        activeListing1.setCategoryId(INVALID_CATEGORY_ID);
+        when(categoryRepository.findById(INVALID_CATEGORY_ID)).thenReturn(Optional.empty());
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
             listingService.createListing(activeListing1, seller.getEmail(), null);
@@ -227,15 +250,15 @@ public class ListingServiceTest {
     @Test
     void createListing_UnverifiedSeller_ThrowsException() throws IOException {
         User unverifiedSeller = new User(); // Local initialization
-        unverifiedSeller.setUserId(2L);
+        unverifiedSeller.setUserId(UNVERIFIED_SELLER_ID);
         unverifiedSeller.setEmail("unverified@example.com");
         unverifiedSeller.setusername("UnverifiedUser");
         unverifiedSeller.setIsVerified(false); // This line should now work
 
-        Listing listing = createListing(6L, "Test Listing", 100.0, Listing.ListingStatus.ACTIVE);
+        Listing listing = createListing(INVALID_LISTING_ID, "Test Listing", 100.0, Listing.ListingStatus.ACTIVE);
         listing.setSeller(unverifiedSeller);
 
-        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(categoryRepository.findById(CATEGORY_ID)).thenReturn(Optional.of(category));
         when(userRepository.findByEmail(unverifiedSeller.getEmail())).thenReturn(Optional.of(unverifiedSeller));
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
@@ -248,31 +271,22 @@ public class ListingServiceTest {
 
     @Test
     void getListingById_Success() {
-//        User seller = new User();
-//        seller.setUserId(1L);
-//        seller.setEmail("seller@example.com");
-//        seller.setusername("SellerUser");
-//        seller.setIsVerified(true);
 
         when(listingRepository.findById(activeListing1.getId())).thenReturn(Optional.of(activeListing1));
-        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(categoryRepository.findById(CATEGORY_ID)).thenReturn(Optional.of(category));
         when(listingRepository.save(any(Listing.class))).thenReturn(activeListing1);
 
         ListingDTO result = listingService.getListingById(activeListing1.getId());
-
-//        assertEquals(activeListing1.getId(), result.getId());
-//        assertEquals("Electronics", result.getCategoryName());
-//        assertEquals(seller.getUsername(), result.getSeller().getUsername());
         assertNotNull(result);
         verify(listingRepository).save(any(Listing.class)); // Views incremented
     }
 
     @Test
     void getListingById_NotFound_ThrowsException() {
-        when(listingRepository.findById(99L)).thenReturn(Optional.empty());
+        when(listingRepository.findById(NON_EXISTENT_ID)).thenReturn(Optional.empty());
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            listingService.getListingById(99L);
+            listingService.getListingById(NON_EXISTENT_ID);
         });
 
         assertEquals("Listing not found", exception.getMessage());
@@ -284,17 +298,17 @@ public class ListingServiceTest {
         when(listingRepository.findById(activeListing1.getId())).thenReturn(Optional.of(activeListing1));
         when(listingRepository.save(any(Listing.class))).thenReturn(activeListing1);
 
-        listingService.updateListingRatingStats(activeListing1.getId(), 4.5, 10);
+        listingService.updateListingRatingStats(activeListing1.getId(), RATING_4_5, REVIEW_COUNT_10);
 
-        verify(listingRepository).save(argThat(l -> l.getAverageRating() == 4.5 && l.getReviewCount() == 10));
+        verify(listingRepository).save(argThat(l -> l.getAverageRating() == RATING_4_5 && l.getReviewCount() == REVIEW_COUNT_10));
     }
 
     @Test
     void updateListingRatingStats_ListingNotFound_ThrowsException() {
-        when(listingRepository.findById(99L)).thenReturn(Optional.empty());
+        when(listingRepository.findById(NON_EXISTENT_ID)).thenReturn(Optional.empty());
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            listingService.updateListingRatingStats(99L, 4.5, 10);
+            listingService.updateListingRatingStats(NON_EXISTENT_ID, RATING_4_5, REVIEW_COUNT_10);
         });
 
         assertEquals("Listing not found with id: 99", exception.getMessage());
@@ -317,7 +331,7 @@ public class ListingServiceTest {
     @Test
     void getBiddingListingsBySeller_ReturnsSellerBiddableListings() {
         User seller = new User();
-        seller.setUserId(1L);
+        seller.setUserId(SELLER_ID);
         seller.setEmail("seller@example.com");
         seller.setusername("SellerUser");
         seller.setIsVerified(true);

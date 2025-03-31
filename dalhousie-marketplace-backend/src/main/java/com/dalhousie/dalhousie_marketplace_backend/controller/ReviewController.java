@@ -34,7 +34,7 @@ public class ReviewController {
 
     @Autowired
     private JwtUtil jwtUtil;
-
+    private static final int BEARER_PREFIX_LENGTH = 7;
 
     @PostMapping
     public ResponseEntity<?> createReview(
@@ -245,7 +245,7 @@ public class ReviewController {
             return null;
         }
 
-        String token = authHeader.substring(7);
+        String token = authHeader.substring(BEARER_PREFIX_LENGTH);
         try {
             return jwtUtil.extractUserId(token);
         } catch (Exception e) {

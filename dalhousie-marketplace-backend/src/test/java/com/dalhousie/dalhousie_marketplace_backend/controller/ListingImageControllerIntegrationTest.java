@@ -34,6 +34,10 @@ public class ListingImageControllerIntegrationTest {
     private User seller;
     private Long listingId;
     private String authHeader;
+    private static final int QUANTITY = 5;
+    private static final double PRICE = 100.0;
+
+
 
     @BeforeEach
     void setup() {
@@ -56,8 +60,8 @@ public class ListingImageControllerIntegrationTest {
         Listing listing = new Listing();
         listing.setTitle("Test Listing");
         listing.setDescription("Test description");
-        listing.setPrice(100.0);
-        listing.setQuantity(5);
+        listing.setPrice(PRICE);
+        listing.setQuantity(QUANTITY);
         listing.setSeller(seller);
         listing.setCategoryId(category.getId());
         listing = listingRepository.saveAndFlush(listing);
