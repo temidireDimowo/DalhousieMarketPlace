@@ -19,42 +19,59 @@ public class ChatController {
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
 
-    /**
-     * Handles WebSocket messages sent to "/app/sendMessage".
-     * - Saves the message in the database.
-     * - Broadcasts to the correct conversation topic.
-     */
+
     @MessageMapping("/sendMessage")
     public void sendMessage(@Payload MessageRequest messageRequest) {
         try {
-            if (messageRequest.getSenderId() == null || messageRequest.getReceiverId() == null || messageRequest.getListingId() == null) {
-                System.err.println("Invalid message request: Missing sender, receiver, or listing ID.");
+            if (isMessageRequestInvalid(messageRequest)) {
+                logInvalidRequest();
                 return;
             }
 
-            // 🔹 Generate conversation ID using senderId, receiverId, and listingId
-            String conversationId = messageService.generateConversationId(
-                    messageRequest.getSenderId(), 
-                    messageRequest.getReceiverId(), 
-                    messageRequest.getListingId()
-            );
+            String conversationId = generateConversationId(messageRequest);
 
-            // 🔹 Persist message in database
-            Message savedMessage = messageService.sendMessage(
-                    messageRequest.getSenderId(), 
-                    messageRequest.getReceiverId(),
-                    messageRequest.getListingId(), 
-                    messageRequest.getContent(), 
-                    conversationId
-            );
+            Message savedMessage = sendAndSaveMessage(messageRequest, conversationId);
 
-            // 🔹 Send message to the correct WebSocket topic for **both users**
-            messagingTemplate.convertAndSend("/topic/messages/" + conversationId, savedMessage);
-            messagingTemplate.convertAndSend("/user/" + messageRequest.getReceiverId() + "/queue/messages", savedMessage);
-            messagingTemplate.convertAndSend("/user/" + messageRequest.getSenderId() + "/queue/messages", savedMessage);
+            sendMessageToUsers(savedMessage, conversationId, messageRequest);
 
         } catch (Exception e) {
-            System.err.println("Error sending message: " + e.getMessage());
+            logErrorSendingMessage(e);
         }
+    }
+
+    private boolean isMessageRequestInvalid(MessageRequest messageRequest) {
+        return messageRequest.getSenderId() == null || messageRequest.getReceiverId() == null || messageRequest.getListingId() == null;
+    }
+
+    private void logInvalidRequest() {
+        System.err.println("Invalid message request: Missing sender, receiver, or listing ID.");
+    }
+
+    private String generateConversationId(MessageRequest messageRequest) {
+        return messageService.generateConversationId(
+                messageRequest.getSenderId(),
+                messageRequest.getReceiverId(),
+                messageRequest.getListingId()
+        );
+    }
+
+    private Message sendAndSaveMessage(MessageRequest messageRequest, String conversationId) {
+        return messageService.sendMessage(
+                messageRequest.getSenderId(),
+                messageRequest.getReceiverId(),
+                messageRequest.getListingId(),
+                messageRequest.getContent(),
+                conversationId
+        );
+    }
+
+    private void sendMessageToUsers(Message savedMessage, String conversationId, MessageRequest messageRequest) {
+        messagingTemplate.convertAndSend("/topic/messages/" + conversationId, savedMessage);
+        messagingTemplate.convertAndSend("/user/" + messageRequest.getReceiverId() + "/queue/messages", savedMessage);
+        messagingTemplate.convertAndSend("/user/" + messageRequest.getSenderId() + "/queue/messages", savedMessage);
+    }
+
+    private void logErrorSendingMessage(Exception e) {
+        System.err.println("Error sending message: " + e.getMessage());
     }
 }

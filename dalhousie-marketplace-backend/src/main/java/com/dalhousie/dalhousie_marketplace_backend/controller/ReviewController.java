@@ -34,26 +34,20 @@ public class ReviewController {
 
     @Autowired
     private JwtUtil jwtUtil;
+    private static final int BEARER_PREFIX_LENGTH = 7;
 
-    /**
-     * Create a new review
-     */
     @PostMapping
     public ResponseEntity<?> createReview(
             @Valid @RequestBody ReviewRequest reviewRequest,
             @RequestHeader("Authorization") String authHeader) {
 
         try {
-            // Validate token
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            Long userId = validateAndExtractUserId(authHeader);
+            if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body("Missing or invalid authorization token");
             }
 
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
-
-            // Check if user has already reviewed this order item
             if (reviewService.hasUserReviewedOrderItem(userId, reviewRequest.getOrderItemId())) {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
                         .body("You have already reviewed this purchase");
@@ -71,9 +65,7 @@ public class ReviewController {
         }
     }
 
-    /**
-     * Update an existing review
-     */
+
     @PutMapping("/{reviewId}")
     public ResponseEntity<?> updateReview(
             @PathVariable Long reviewId,
@@ -81,14 +73,11 @@ public class ReviewController {
             @RequestHeader("Authorization") String authHeader) {
 
         try {
-            // Validate token
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            Long userId = validateAndExtractUserId(authHeader);
+            if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body("Missing or invalid authorization token");
             }
-
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
 
             ReviewResponse updatedReview = reviewService.updateReview(userId, reviewId, reviewRequest);
             return ResponseEntity.ok(updatedReview);
@@ -100,23 +89,18 @@ public class ReviewController {
         }
     }
 
-    /**
-     * Delete a review
-     */
+
     @DeleteMapping("/{reviewId}")
     public ResponseEntity<?> deleteReview(
             @PathVariable Long reviewId,
             @RequestHeader("Authorization") String authHeader) {
 
         try {
-            // Validate token
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            Long userId = validateAndExtractUserId(authHeader);
+            if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body("Missing or invalid authorization token");
             }
-
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
 
             reviewService.deleteReview(userId, reviewId);
             return ResponseEntity.noContent().build();
@@ -128,9 +112,7 @@ public class ReviewController {
         }
     }
 
-    /**
-     * Get a review by ID
-     */
+
     @GetMapping("/{reviewId}")
     public ResponseEntity<?> getReviewById(@PathVariable Long reviewId) {
         try {
@@ -142,15 +124,12 @@ public class ReviewController {
         }
     }
 
-    /**
-     * Get all reviews for a listing
-     */
+
     @GetMapping("/listing/{listingId}")
     public ResponseEntity<?> getReviewsByListingId(@PathVariable Long listingId) {
         try {
             List<ReviewResponse> reviews = reviewService.getReviewsByListingId(listingId);
 
-            // Get average rating and review count
             Double averageRating = reviewService.getAverageRatingForListing(listingId);
             Long reviewCount = reviewService.getReviewCountForListing(listingId);
 
@@ -166,20 +145,15 @@ public class ReviewController {
         }
     }
 
-    /**
-     * Get reviews by a user
-     */
+
     @GetMapping("/user")
     public ResponseEntity<?> getUserReviews(@RequestHeader("Authorization") String authHeader) {
         try {
-            // Validate token
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            Long userId = validateAndExtractUserId(authHeader);
+            if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body("Missing or invalid authorization token");
             }
-
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
 
             List<ReviewResponse> reviews = reviewService.getReviewsByUserId(userId);
             return ResponseEntity.ok(reviews);
@@ -189,20 +163,15 @@ public class ReviewController {
         }
     }
 
-    /**
-     * Get eligible order items for review by the authenticated user
-     */
+
     @GetMapping("/eligible-items")
     public ResponseEntity<?> getEligibleItemsForReview(@RequestHeader("Authorization") String authHeader) {
         try {
-            // Validate token
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            Long userId = validateAndExtractUserId(authHeader);
+            if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body("Missing or invalid authorization token");
             }
-
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
 
             List<OrderItem> eligibleItems = orderItemService.getEligibleOrderItemsForReview(userId);
 
@@ -234,23 +203,18 @@ public class ReviewController {
         }
     }
 
-    /**
-     * Check if a user is eligible to review a specific listing
-     */
+
     @GetMapping("/eligibility/listing/{listingId}")
     public ResponseEntity<?> checkReviewEligibilityForListing(
             @PathVariable Long listingId,
             @RequestHeader("Authorization") String authHeader) {
 
         try {
-            // Validate token
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            Long userId = validateAndExtractUserId(authHeader);
+            if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body("Missing or invalid authorization token");
             }
-
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
 
             // Check if the user has purchased this item and not reviewed it yet
             List<OrderItem> completedItems = orderItemService.getEligibleOrderItemsForReview(userId).stream()
@@ -274,4 +238,20 @@ public class ReviewController {
                     .body("Error checking review eligibility: " + e.getMessage());
         }
     }
+
+
+    private Long validateAndExtractUserId(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return null;
+        }
+
+        String token = authHeader.substring(BEARER_PREFIX_LENGTH);
+        try {
+            return jwtUtil.extractUserId(token);
+        } catch (Exception e) {
+            logger.error("Token extraction error: {}", e.getMessage());
+            return null;
+        }
+    }
 }
+

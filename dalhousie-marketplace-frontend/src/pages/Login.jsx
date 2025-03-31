@@ -62,6 +62,7 @@ const Login = () => {
       if (response.data.token && response.data.userId) {
         localStorage.setItem("token", response.data.token);
         localStorage.setItem("userId", response.data.userId);
+        localStorage.setItem("username", response.data.username);
 
         const userResponse = await axios.get(`${BASE_URL}/api/auth/user/${response.data.userId}`, {
           headers: { Authorization: `Bearer ${response.data.token}` },

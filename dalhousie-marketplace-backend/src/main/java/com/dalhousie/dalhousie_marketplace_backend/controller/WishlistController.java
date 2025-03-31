@@ -13,7 +13,7 @@ public class WishlistController {
 
     private final WishlistService wishlistService;
     private final JwtUtil jwtUtil;
-
+    private static final int BEARER_PREFIX_LENGTH = 7;
     public WishlistController(WishlistService wishlistService, JwtUtil jwtUtil) {
         this.wishlistService = wishlistService;
         this.jwtUtil = jwtUtil;
@@ -29,7 +29,7 @@ public class WishlistController {
                         .body("Missing or invalid authorization token");
             }
 
-            String token = authHeader.substring(7);
+            String token = authHeader.substring(BEARER_PREFIX_LENGTH);
             Long tokenUserId = jwtUtil.extractUserId(token);
 
             if (!userId.equals(tokenUserId)) {
@@ -56,7 +56,7 @@ public class WishlistController {
                         .body("Missing or invalid authorization token");
             }
 
-            String token = authHeader.substring(7);
+            String token = authHeader.substring(BEARER_PREFIX_LENGTH);
             Long tokenUserId = jwtUtil.extractUserId(token);
 
             if (!userId.equals(tokenUserId)) {
@@ -90,7 +90,7 @@ public class WishlistController {
                         .body("Missing or invalid authorization token");
             }
 
-            String token = authHeader.substring(7);
+            String token = authHeader.substring(BEARER_PREFIX_LENGTH);
             Long tokenUserId = jwtUtil.extractUserId(token);
 
             if (!userId.equals(tokenUserId)) {
@@ -116,7 +116,7 @@ public class WishlistController {
                         .body("Missing or invalid authorization token");
             }
 
-            String token = authHeader.substring(7);
+            String token = authHeader.substring(BEARER_PREFIX_LENGTH);
             Long tokenUserId = jwtUtil.extractUserId(token);
 
             if (!userId.equals(tokenUserId)) {

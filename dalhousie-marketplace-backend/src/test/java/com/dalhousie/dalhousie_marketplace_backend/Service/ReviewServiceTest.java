@@ -1,4 +1,4 @@
-package com.dalhousie.dalhousie_marketplace_backend;
+package com.dalhousie.dalhousie_marketplace_backend.Service;
 
 import com.dalhousie.dalhousie_marketplace_backend.DTO.ReviewRequest;
 import com.dalhousie.dalhousie_marketplace_backend.DTO.ReviewResponse;
@@ -53,6 +53,13 @@ public class ReviewServiceTest {
     private final Long ORDER_ITEM_ID = 201L;
     private final Long REVIEW_ID = 301L;
     private final Long ORDER_ID = 401L;
+    private static final double TEST_LISTING_PRICE = 99.99;
+    private static final int INITIAL_RATING = 5;
+    private static final int UPDATED_RATING = 4;
+    private static final double AVERAGE_RATING = 4.5;
+    private static final long INVALID_ID = 999L;
+    private static final long REVIEW_COUNT = 10L;
+
 
     private User testUser;
     private Listing testListing;
@@ -74,7 +81,7 @@ public class ReviewServiceTest {
         testListing.setId(LISTING_ID);
         testListing.setTitle("Test Product");
         testListing.setDescription("Test Description");
-        testListing.setPrice(99.99);
+        testListing.setPrice(TEST_LISTING_PRICE);
 
         // Setup test order
         testOrder = new Order();
@@ -95,14 +102,14 @@ public class ReviewServiceTest {
         testReview.setUserId(USER_ID);
         testReview.setListingId(LISTING_ID);
         testReview.setOrderItemId(ORDER_ITEM_ID);
-        testReview.setRating(5);
+        testReview.setRating(INITIAL_RATING);
         testReview.setReviewText("Great product!");
 
         // Setup review request
         testReviewRequest = new ReviewRequest();
         testReviewRequest.setOrderItemId(ORDER_ITEM_ID);
         testReviewRequest.setListingId(LISTING_ID);
-        testReviewRequest.setRating(5);
+        testReviewRequest.setRating(INITIAL_RATING);
         testReviewRequest.setReviewText("Great product!");
 
         // Setup a mock response
@@ -110,7 +117,7 @@ public class ReviewServiceTest {
         mockReviewResponse.setReviewId(REVIEW_ID);
         mockReviewResponse.setUserId(USER_ID);
         mockReviewResponse.setListingId(LISTING_ID);
-        mockReviewResponse.setRating(5);
+        mockReviewResponse.setRating(INITIAL_RATING);
         mockReviewResponse.setReviewText("Great product!");
     }
 
@@ -135,7 +142,7 @@ public class ReviewServiceTest {
         assertEquals(REVIEW_ID, response.getReviewId());
         assertEquals(USER_ID, response.getUserId());
         assertEquals(LISTING_ID, response.getListingId());
-        assertEquals(5, response.getRating());
+        assertEquals(INITIAL_RATING, response.getRating());
         assertEquals("Great product!", response.getReviewText());
 
         verify(reviewRepository).save(any(Review.class));
@@ -158,7 +165,7 @@ public class ReviewServiceTest {
     @Test
     void testCreateReview_ListingMismatch() {
         // Arrange
-        testOrderItem.getListing().setId(999L); // Different from request
+        testOrderItem.getListing().setId(INVALID_ID); // Different from request
         when(orderItemRepository.findById(ORDER_ITEM_ID)).thenReturn(Optional.of(testOrderItem));
 
         // Act & Assert
@@ -173,7 +180,7 @@ public class ReviewServiceTest {
     @Test
     void testCreateReview_UserMismatch() {
         // Arrange
-        testOrder.setUserId(999L); // Different from requesting user
+        testOrder.setUserId(INVALID_ID); // Different from requesting user
         when(orderItemRepository.findById(ORDER_ITEM_ID)).thenReturn(Optional.of(testOrderItem));
 
         // Act & Assert
@@ -204,7 +211,7 @@ public class ReviewServiceTest {
     @Test
     void testUpdateReview_Success() {
         // Arrange
-        testReviewRequest.setRating(4);
+        testReviewRequest.setRating(UPDATED_RATING);
         testReviewRequest.setReviewText("Updated review text");
 
         when(reviewRepository.findById(REVIEW_ID)).thenReturn(Optional.of(testReview));
@@ -244,7 +251,7 @@ public class ReviewServiceTest {
     @Test
     void testUpdateReview_NotOwnedByUser() {
         // Arrange
-        testReview.setUserId(999L); // Different user
+        testReview.setUserId(INVALID_ID); // Different user
         when(reviewRepository.findById(REVIEW_ID)).thenReturn(Optional.of(testReview));
 
         // Act & Assert
@@ -287,7 +294,7 @@ public class ReviewServiceTest {
     @Test
     void testDeleteReview_NotOwnedByUser() {
         // Arrange
-        testReview.setUserId(999L); // Different user
+        testReview.setUserId(INVALID_ID); // Different user
         when(reviewRepository.findById(REVIEW_ID)).thenReturn(Optional.of(testReview));
 
         // Act & Assert
@@ -360,26 +367,26 @@ public class ReviewServiceTest {
     @Test
     void testGetAverageRatingForListing() {
         // Arrange
-        when(reviewRepository.getAverageRatingForListing(LISTING_ID)).thenReturn(4.5);
+        when(reviewRepository.getAverageRatingForListing(LISTING_ID)).thenReturn(AVERAGE_RATING);
 
         // Act
         Double averageRating = reviewService.getAverageRatingForListing(LISTING_ID);
 
         // Assert
-        assertEquals(4.5, averageRating);
+        assertEquals(AVERAGE_RATING, averageRating);
         verify(reviewRepository).getAverageRatingForListing(LISTING_ID);
     }
 
     @Test
     void testGetReviewCountForListing() {
         // Arrange
-        when(reviewRepository.getReviewCountForListing(LISTING_ID)).thenReturn(10L);
+        when(reviewRepository.getReviewCountForListing(LISTING_ID)).thenReturn(REVIEW_COUNT);
 
         // Act
         Long count = reviewService.getReviewCountForListing(LISTING_ID);
 
         // Assert
-        assertEquals(10L, count);
+        assertEquals(REVIEW_COUNT, count);
         verify(reviewRepository).getReviewCountForListing(LISTING_ID);
     }
 

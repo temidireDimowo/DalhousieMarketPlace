@@ -33,7 +33,7 @@ public class ListingController {
     @Autowired
     private ListingImageRepository listingImageRepository;
     private UserRepository userRepository;
-
+    private static final int BEARER_PREFIX_LENGTH = 7;
     /**
      * Get all active listings
      * @return List of active listings
@@ -95,11 +95,11 @@ public class ListingController {
         }
 
 
-        String jwtToken = token.substring(7);
+        String jwtToken = token.substring(BEARER_PREFIX_LENGTH);
         String userEmail = jwtUtil.extractUsername(jwtToken);
 
         if (userEmail == null || userEmail.isEmpty()) {
-            return ResponseEntity.status(401).body("Unauthorized: Invalid token.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized: Invalid token.");
         }
 
 

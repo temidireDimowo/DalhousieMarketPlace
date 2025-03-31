@@ -18,7 +18,7 @@ import {
 import "../css/Dashboard.css";
 import "../css/Notification.css";
 import DalLogo from "../assets/Dalhousie Logo.svg";
-import smillingWoman from "../assets/smillingWoman.jpg";
+// import smillingWoman from "../assets/smillingWoman.jpg";
 import CartCounter from "../component/CartCounter";
 import WebSocketService from "../services/WebSocketService";
 import { BASE_URL } from "../constant_url";
@@ -50,6 +50,8 @@ const Layout = () => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const userId = localStorage.getItem("userId");
+  const username = localStorage.getItem("username");
+  console.log("username:",username);
 
   useEffect(() => {
     document.body.classList.toggle("dark", isDarkMode);
@@ -246,14 +248,11 @@ const Layout = () => {
               onClick={() => setIsDarkMode(!isDarkMode)}
               darkModeIcon={true}
             />
+            <div className="seller-image-placeholder"onClick={() => navigate("/profilepage")}
+                                                                   style={{ cursor: "pointer" }}>
+                {username ? username.charAt(0).toUpperCase() : "?"}
 
-            <img
-              src={smillingWoman}
-              alt="Profile"
-              className="dashboard-profile-image"
-              onClick={() => navigate("/profilepage")}
-              style={{ cursor: "pointer" }} // shows pointer on hover
-            />
+            </div>
           </div>
         </div>
 

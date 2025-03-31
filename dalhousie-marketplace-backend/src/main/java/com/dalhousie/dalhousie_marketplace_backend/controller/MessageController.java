@@ -40,17 +40,17 @@ public class MessageController {
 
             // Generate standardized conversation ID via MessageService
             String conversationId = messageService.generateConversationId(
-                    messageRequest.getSenderId(), 
-                    messageRequest.getReceiverId(), 
+                    messageRequest.getSenderId(),
+                    messageRequest.getReceiverId(),
                     messageRequest.getListingId()
             );
 
             // Save message in DB
             Message message = messageService.sendMessage(
-                    messageRequest.getSenderId(), 
-                    messageRequest.getReceiverId(), 
-                    messageRequest.getListingId(), 
-                    messageRequest.getContent(), 
+                    messageRequest.getSenderId(),
+                    messageRequest.getReceiverId(),
+                    messageRequest.getListingId(),
+                    messageRequest.getContent(),
                     conversationId
             );
 
@@ -92,7 +92,7 @@ public class MessageController {
         List<ConversationDTO> conversationList = messageService.getSellerConversations(sellerId);
         return conversationList.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(conversationList);
     }
-    
+
     /**
      * Fetch all conversations associated with a buyer.
      */

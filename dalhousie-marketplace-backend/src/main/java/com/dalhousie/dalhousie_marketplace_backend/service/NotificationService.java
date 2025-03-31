@@ -10,9 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -20,26 +18,27 @@ public class NotificationService {
 
     @Autowired
     private NotificationRepository notificationRepository;
+
     @Autowired
     private UserPreferencesRepository userPreferencesRepository;
+
     @Autowired
-    private SimpMessagingTemplate messagingTemplate; // For WebSockets
+    private SimpMessagingTemplate messagingTemplate;
 
     public void sendNotification(User user, NotificationType type, String content) {
+        Notification notification = buildNotification(user, type, content);
+        notificationRepository.save(notification);
+        messagingTemplate.convertAndSend("/queue/notifications/" + user.getUserId(), notification);
+    }
+
+    private Notification buildNotification(User user, NotificationType type, String content) {
         Notification notification = new Notification();
         notification.setUser(user);
         notification.setType(type);
         notification.setMessage(content);
         notification.setReadStatus(false);
         notification.setTimestamp(new Date());
-        notificationRepository.save(notification);
-
-        // Send real-time notification via WebSocket
-        messagingTemplate.convertAndSend(
-                "/queue/notifications/" + user.getUserId(),
-                notification // send full notification object instead of just message
-        );
-
+        return notification;
     }
 
     public List<Notification> getUnreadNotifications(Long userId) {
@@ -47,15 +46,53 @@ public class NotificationService {
     }
 
     public void markAsRead(Long notificationId) {
-        Notification notification = notificationRepository.findById(notificationId).orElse(null);
-        if (notification != null) {
+        notificationRepository.findById(notificationId).ifPresent(notification -> {
             notification.setReadStatus(true);
             notificationRepository.save(notification);
+        });
+    }
+
+    public List<Notification> getNotificationsForUser(Long userId) {
+        UserPreferences preferences = getUserPreferences(userId);
+        List<Notification> notifications = getUnreadNotifications(userId);
+
+        NotificationFilter filter = new NotificationFilter(
+                preferences.isReceiveMessages(),
+                preferences.isReceiveItems(),
+                preferences.isReceiveBids(),
+                preferences.getKeywords()
+        );
+
+        return notifications.stream()
+                .filter(notification -> isNotificationRelevant(notification, filter))
+                .collect(Collectors.toList());
+    }
+
+    private boolean isNotificationRelevant(Notification notif, NotificationFilter filter) {
+        if (notif.getType() == null) return false;
+
+        switch (notif.getType()) {
+            case MESSAGE:
+                return filter.receiveMessages;
+            case ITEM:
+                return isItemNotificationRelevant(notif.getMessage(), filter.receiveItems, filter.keywords);
+            case BID:
+                return filter.receiveBids;
+            default:
+                return false;
         }
     }
-    public List<Notification> getNotificationsForUser(Long userId) {
-        UserPreferences preferences = userPreferencesRepository.findByUser_UserId(userId);
 
+    private boolean isItemNotificationRelevant(String message, boolean receiveItems, List<String> keywords) {
+        if (!receiveItems || message == null) return false;
+        if (keywords == null || keywords.isEmpty()) return true;
+
+        return keywords.stream()
+                .anyMatch(keyword -> message.toLowerCase().contains(keyword.toLowerCase()));
+    }
+
+    private UserPreferences getUserPreferences(Long userId) {
+        UserPreferences preferences = userPreferencesRepository.findByUser_UserId(userId);
         if (preferences == null) {
             preferences = new UserPreferences();
             preferences.setReceiveMessages(true);
@@ -63,92 +100,30 @@ public class NotificationService {
             preferences.setReceiveBids(true);
             preferences.setKeywords(new ArrayList<>());
         }
-
-        boolean receiveMessages = preferences.isReceiveMessages();
-        boolean receiveItems = preferences.isReceiveItems();
-        boolean receiveBids = preferences.isReceiveBids();
-        List<String> keywords = preferences.getKeywords();
-
-        List<Notification> notifications = getUnreadNotifications(userId);
-
-        return notifications.stream()
-                .filter(notif -> {
-                    if (notif.getType() == null) return false;
-
-                    switch (notif.getType()) {
-                        case MESSAGE:
-                            return receiveMessages;
-
-                        case ITEM:
-                            if (!receiveItems) return false;
-                            String message = notif.getMessage();
-                            if (keywords == null || keywords.isEmpty()) return true;
-                            if (message == null) return false;
-
-                            return keywords.stream()
-                                    .anyMatch(keyword -> message.toLowerCase().contains(keyword.toLowerCase()));
-
-                        case BID:
-                            return receiveBids;
-
-                        default:
-                            return false;
-                    }
-                })
-                .collect(Collectors.toList());
+        return preferences;
     }
 
-//    public List<Notification> getNotificationsForUser(Long userId) {
-//        //return notificationRepository.findByUser_UserId(userId);
-//        UserPreferences preferences = userPreferencesRepository.findByUser_UserId(userId);
-//
-////        if (preferences == null) {
-////            preferences = new UserPreferences();
-////            preferences.setReceiveMessages(true);
-////            preferences.setReceiveItems(true);
-////            preferences.setReceiveBids(true);
-////            preferences.setKeywords(new ArrayList<>());
-////        }
-//        List<Notification> notifications = getUnreadNotifications(userId);
-//
-//        return notifications.stream()
-//                .filter(notif -> {
-//                    if (notif.getType() == null) {
-//                        return false; // skip if type is missing/null
-//                    }
-//                    switch (notif.getType()) {
-//                        case MESSAGE:
-//                            return preferences.isReceiveMessages();
-//                        case ITEM:
-//                            if (!preferences.isReceiveItems()) return false;
-//
-//                            List<String> keywords = preferences.getKeywords();
-//                            String message = notif.getMessage();
-//
-//                            if (keywords == null || keywords.isEmpty()) {
-//                                return true; // No keywords set → allow all item notifications
-//                            }
-//
-//                            if (message == null) return false; // Notification has no message → skip
-//
-//                            // Only allow if message contains at least one keyword
-//                            return keywords.stream()
-//                                    .anyMatch(keyword -> message.toLowerCase().contains(keyword.toLowerCase()));
-//
-//
-//                        case BID:
-//                            return preferences.isReceiveBids();
-//                        default:
-//                            return false;
-//                    }
-//                })
-//                .collect(Collectors.toList());
-//    }
-
     public void markNotificationAsRead(Long notificationId) {
-        Notification notification = notificationRepository.findById(notificationId)
-                .orElseThrow(() -> new RuntimeException("Notification not found"));
-        notification.setReadStatus(true); 
+        Optional<Notification> optionalNotification = notificationRepository.findById(notificationId);
+        if (optionalNotification.isEmpty()) {
+            throw new RuntimeException("Notification not found");
+        }
+        Notification notification = optionalNotification.get();
+        notification.setReadStatus(true);
         notificationRepository.save(notification);
+    }
+
+    private static class NotificationFilter {
+        boolean receiveMessages;
+        boolean receiveItems;
+        boolean receiveBids;
+        List<String> keywords;
+
+        NotificationFilter(boolean receiveMessages, boolean receiveItems, boolean receiveBids, List<String> keywords) {
+            this.receiveMessages = receiveMessages;
+            this.receiveItems = receiveItems;
+            this.receiveBids = receiveBids;
+            this.keywords = keywords;
+        }
     }
 }

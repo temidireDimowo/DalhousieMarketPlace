@@ -41,6 +41,7 @@ public class PaymentController {
 
     @Autowired
     private JwtUtil jwtUtil;
+    private static final int BEARER_PREFIX_LENGTH = 7;
 
     @PostMapping("/{orderId}/pay")
     public ResponseEntity<?> createCheckoutSession(@PathVariable Long orderId) {
@@ -87,7 +88,6 @@ public class PaymentController {
                     .body(Map.of("error", "An unexpected error occurred: " + e.getMessage()));
         }
     }
-
     @GetMapping("/{orderId}/payment-status")
     public ResponseEntity<?> getPaymentStatus(@PathVariable Long orderId) {
         try {
@@ -162,7 +162,7 @@ public class PaymentController {
             logger.info("Retrieving payment history for user: {}", userId);
 
             // Extract token and verify user access
-            String token = authHeader.substring(7); // Remove "Bearer " prefix
+            String token = authHeader.substring(BEARER_PREFIX_LENGTH); // Remove "Bearer " prefix
             if (!jwtUtil.validateUserAccess(token, userId)) {
                 logger.warn("Unauthorized access attempt to payment history for user: {}", userId);
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
