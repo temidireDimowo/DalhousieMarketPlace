@@ -74,7 +74,7 @@ public class NotificationControllerIntegrationTest {
 
     @Test
     void testMarkNotificationAsRead() throws Exception {
-        mockMvc.perform(put("/api/notifications/" + notification.getId() + "/read")
+        mockMvc.perform(post("/api/notifications/mark-as-read/" + notification.getId())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().string("Notification marked as read"));
