@@ -4,6 +4,7 @@ import com.dalhousie.dalhousie_marketplace_backend.model.User;
 import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
 import com.dalhousie.dalhousie_marketplace_backend.util.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.core.GrantedAuthority;
@@ -24,6 +25,9 @@ public class AuthService {
 
     @Autowired
     private JavaMailSender mailSender;
+
+    @Value("${app.base-url}")
+    private String appBaseUrl;
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final JwtUtil jwtUtil;
@@ -97,7 +101,7 @@ public class AuthService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         String token = jwtUtil.generateResetToken(email);
-        String resetLink = "http://172.17.1.57:3000/reset-password?token=" + token;
+        String resetLink = appBaseUrl + "/reset-password?token=" + token;
 
         sendEmail(email, "Reset Your Password", "Click the link to reset your password: " + resetLink);
     }

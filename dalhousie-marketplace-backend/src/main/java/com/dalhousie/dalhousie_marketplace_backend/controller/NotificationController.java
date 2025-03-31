@@ -27,7 +27,7 @@ public class NotificationController {
     }
 
 
-    @PutMapping("/{notificationId}/read")
+    @PostMapping("/mark-as-read/{notificationId}")
     public ResponseEntity<String> markAsRead(@PathVariable Long notificationId) {
         notificationService.markNotificationAsRead(notificationId);
         return ResponseEntity.ok("Notification marked as read");
