@@ -37,7 +37,7 @@ An online marketplace application designed for Dalhousie University community me
 ## Technology Stack
 
 - **Backend**: Java with Spring Boot
-- **Frontend**: React (Note: Frontend code not included in this repository)
+- **Frontend**: React 
 - **Database**: MySQL
 - **Security**: Spring Security with JWT authentication
 - **Real-time Communication**: WebSocket with STOMP
@@ -103,6 +103,18 @@ sudo mysql_secure_installation
 curl -fsSL https://deb.nodesource.com/setup_16.x | sudo -E bash -
 sudo apt install nodejs
 
+# For windows using Docker image
+
+# Pull the Node.js Docker image:
+docker pull node:22-alpine
+# Create a Node.js container and start a Shell session:
+docker run -it --rm --entrypoint sh node:22-alpine
+# Verify the Node.js version:
+node -v # Should print "v22.14.0".
+# Verify npm version:
+npm -v # Should print "10.9.2".
+
+
 # For macOS (using Homebrew)
 brew install node
 
@@ -152,8 +164,11 @@ npm -v
    spring.servlet.multipart.max-file-size=10MB
    spring.servlet.multipart.max-request-size=10MB
    
-   # Application Base URL (for email links and Stripe redirects)
+   # Application Base URL (for email links and Stripe redirects) 
+   Kindly note that if you deployed the application on a local server like 172.*.** you should point to your specific url
    app.base-url=http://localhost:3000
+
+   
    ```
 
 3. **Build the application**
