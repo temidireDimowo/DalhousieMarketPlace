@@ -9,6 +9,8 @@
 4. Check your email for the verification OTP (One-Time Password)
 5. Enter the OTP on the verification page to activate your account
 
+[Login Page](./Documentation/assets/Login-Page.png)
+
 #### Login
 1. Navigate to the login page
 2. Enter your email and password
