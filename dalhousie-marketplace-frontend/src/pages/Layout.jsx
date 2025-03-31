@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import {
-  LayoutGrid,
+  // LayoutGrid,
   FileText,
   Heart,
   User,
@@ -18,7 +18,7 @@ import {
 import "../css/Dashboard.css";
 import "../css/Notification.css";
 import DalLogo from "../assets/Dalhousie Logo.svg";
-import smillingWoman from "../assets/smillingWoman.jpg";
+// import smillingWoman from "../assets/smillingWoman.jpg";
 import CartCounter from "../component/CartCounter";
 import WebSocketService from "../services/WebSocketService";
 import { BASE_URL } from "../constant_url";
@@ -40,6 +40,7 @@ const IconButton = ({ Icon, onClick, notificationCount = 0 }) => {
   );
 };
 
+
 const Layout = () => {
   const navigate = useNavigate();
   const { isDarkMode, setIsDarkMode } = useDarkMode();
@@ -49,6 +50,8 @@ const Layout = () => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const userId = localStorage.getItem("userId");
+  const username = localStorage.getItem("username");
+  console.log("username:",username);
 
   useEffect(() => {
     document.body.classList.toggle("dark", isDarkMode);
@@ -145,6 +148,7 @@ const Layout = () => {
     });
   };
 
+
   return (
     <div className="dashboard-app-container">
       {/* Sidebar */}
@@ -156,10 +160,10 @@ const Layout = () => {
           onClick={() => navigate("/dashboard")}
         />
         <div className="dashboard-sidebar-icons">
-          <IconButton
+          {/* <IconButton
             Icon={LayoutGrid}
             onClick={() => navigate("/dashboard")}
-          />
+          /> */}
           <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
           <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
           <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
@@ -244,11 +248,11 @@ const Layout = () => {
               onClick={() => setIsDarkMode(!isDarkMode)}
               darkModeIcon={true}
             />
-            <img
-              src={smillingWoman}
-              alt="Profile"
-              className="dashboard-profile-image"
-            />
+            <div className="seller-image-placeholder"onClick={() => navigate("/profilepage")}
+                                                                   style={{ cursor: "pointer" }}>
+                {username ? username.charAt(0).toUpperCase() : "?"}
+
+            </div>
           </div>
         </div>
 

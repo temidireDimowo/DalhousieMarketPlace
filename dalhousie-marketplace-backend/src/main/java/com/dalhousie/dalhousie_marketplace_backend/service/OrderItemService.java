@@ -38,15 +38,20 @@ public class OrderItemService {
      * Get all order items that are eligible for review by a user
      */
     public List<OrderItem> getEligibleOrderItemsForReview(Long userId) {
-        // Get all order items for the user
         List<OrderItem> userOrderItems = getOrderItemsByUserId(userId);
 
-        // Filter for completed orders only
         return userOrderItems.stream()
-                .filter(item -> item.getOrder().getOrderStatus() == OrderStatus.COMPLETED)
-                // Filter out already reviewed items
-                .filter(item -> !reviewRepository.existsByUserIdAndOrderItemId(userId, item.getOrderItemId()))
+                .filter(item -> isCompletedOrder(item))
+                .filter(item -> isNotReviewed(userId, item))
                 .collect(Collectors.toList());
+    }
+
+    private boolean isCompletedOrder(OrderItem item) {
+        return item.getOrder().getOrderStatus() == OrderStatus.COMPLETED;
+    }
+
+    private boolean isNotReviewed(Long userId, OrderItem item) {
+        return !reviewRepository.existsByUserIdAndOrderItemId(userId, item.getOrderItemId());
     }
 
     /**
@@ -60,15 +65,18 @@ public class OrderItemService {
         }
 
         OrderItem orderItem = orderItemOpt.get();
+        Long orderUserId = orderItem.getOrder().getUserId();
+        OrderStatus orderStatus = orderItem.getOrder().getOrderStatus();
 
-        // Check if order belongs to user and is completed
-        if (!orderItem.getOrder().getUserId().equals(userId) ||
-                orderItem.getOrder().getOrderStatus() != OrderStatus.COMPLETED) {
+        boolean isUserMatch = orderUserId.equals(userId);
+        boolean isCompleted = orderStatus == OrderStatus.COMPLETED;
+
+        if (!isUserMatch || !isCompleted) {
             return false;
         }
 
-        // Check if already reviewed
-        return !reviewRepository.existsByUserIdAndOrderItemId(userId, orderItemId);
+        boolean alreadyReviewed = reviewRepository.existsByUserIdAndOrderItemId(userId, orderItemId);
+        return !alreadyReviewed;
     }
 
     /**

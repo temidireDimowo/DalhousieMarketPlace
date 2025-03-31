@@ -32,32 +32,33 @@ public class BidController {
 
     @Autowired
     private JwtUtil jwtUtil;
+    private static final int BEARER_PREFIX_LENGTH = 7;
+    private ResponseEntity<?> validateAuthorization(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body("Missing or invalid authorization token");
+        }
+        return null;
+    }
 
-    /**
-     * Creates a new bid on a listing.
-     *
-     * @param listingId The ID of the listing to bid on
-     * @param bidRequest The bid details
-     * @param authHeader Authorization header with JWT token
-     * @return The created bid
-     */
+    private Long extractUserIdFromToken(String authHeader) {
+        String token = authHeader.substring(BEARER_PREFIX_LENGTH);
+        return jwtUtil.extractUserId(token);
+    }
+
+
     @PostMapping("/{listingId}")
     public ResponseEntity<?> createBid(
             @PathVariable Long listingId,
             @Valid @RequestBody BidRequest bidRequest,
             @RequestHeader("Authorization") String authHeader) {
 
+        ResponseEntity<?> authorizationError = validateAuthorization(authHeader);
+        if (authorizationError != null) return authorizationError;
+
         try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
+            Long userId = extractUserIdFromToken(authHeader);
 
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
-
-            // Create the bid
             Bid bid = bidService.createBid(
                     listingId,
                     userId,
@@ -75,29 +76,18 @@ public class BidController {
         }
     }
 
-    /**
-     * Updates the status of a bid (accept, reject, etc.).
-     *
-     * @param bidId The ID of the bid to update
-     * @param request The status update details
-     * @param authHeader Authorization header with JWT token
-     * @return The updated bid
-     */
+
     @PutMapping("/{bidId}/status")
     public ResponseEntity<?> updateBidStatus(
             @PathVariable Long bidId,
             @Valid @RequestBody BidStatusUpdateRequest request,
             @RequestHeader("Authorization") String authHeader) {
 
-        try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
+        ResponseEntity<?> authorizationError = validateAuthorization(authHeader);
+        if (authorizationError != null) return authorizationError;
 
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
+        try {
+            Long userId = extractUserIdFromToken(authHeader);
 
             // Update bid status
             Bid updatedBid = bidService.updateBidStatus(
@@ -113,25 +103,16 @@ public class BidController {
         }
     }
 
-    /**
-     * Gets all bids for a specific listing.
-     *
-     * @param listingId The ID of the listing
-     * @param authHeader Authorization header with JWT token
-     * @return List of bids for the listing
-     */
+
     @GetMapping("/listing/{listingId}")
     public ResponseEntity<?> getBidsByListing(
             @PathVariable Long listingId,
             @RequestHeader("Authorization") String authHeader) {
 
-        try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
+        ResponseEntity<?> authorizationError = validateAuthorization(authHeader);
+        if (authorizationError != null) return authorizationError;
 
+        try {
             List<Bid> bids = bidService.getBidsByListing(listingId);
             return ResponseEntity.ok(bids);
         } catch (RuntimeException e) {
@@ -140,26 +121,16 @@ public class BidController {
         }
     }
 
-    /**
-     * Gets all bids made by the authenticated user.
-     *
-     * @param authHeader Authorization header with JWT token
-     * @return List of bids made by the user
-     */
+
     @GetMapping("/user")
     public ResponseEntity<?> getUserBids(
             @RequestHeader("Authorization") String authHeader) {
 
+        ResponseEntity<?> authorizationError = validateAuthorization(authHeader);
+        if (authorizationError != null) return authorizationError;
+
         try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
-
+            Long userId = extractUserIdFromToken(authHeader);
             List<Bid> bids = bidService.getBidsByUser(userId);
             return ResponseEntity.ok(bids);
         } catch (RuntimeException e) {
@@ -168,31 +139,21 @@ public class BidController {
         }
     }
 
-    /**
-     * Gets a specific bid by ID.
-     *
-     * @param bidId The ID of the bid
-     * @param authHeader Authorization header with JWT token
-     * @return The bid with the specified ID
-     */
+
     @GetMapping("/{bidId}")
     public ResponseEntity<?> getBidById(
             @PathVariable Long bidId,
             @RequestHeader("Authorization") String authHeader) {
 
-        try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
+        ResponseEntity<?> authorizationError = validateAuthorization(authHeader);
+        if (authorizationError != null) return authorizationError;
 
+        try {
             Bid bid = bidService.getBidById(bidId);
             if (bid == null) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body("Bid not found with ID: " + bidId);
             }
-
             return ResponseEntity.ok(bid);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -200,99 +161,51 @@ public class BidController {
         }
     }
 
-    /**
-     * Gets bids for a listing with a specific status.
-     *
-     * @param listingId The ID of the listing
-     * @param status The status to filter by
-     * @param authHeader Authorization header with JWT token
-     * @return List of bids matching criteria
-     */
-    @GetMapping("/listing/{listingId}/status/{status}")
-    public ResponseEntity<?> getBidsByStatus(
-            @PathVariable Long listingId,
-            @PathVariable String status,
-            @RequestHeader("Authorization") String authHeader) {
 
-        try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            BidStatus bidStatus = BidStatus.valueOf(status.toUpperCase());
-            List<Bid> bids = bidService.getBidsByListingAndStatus(listingId, bidStatus);
-            return ResponseEntity.ok(bids);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Invalid bid status: " + status);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error retrieving bids: " + e.getMessage());
-        }
-    }
-
-    /**
-     * Creates a counter offer to an existing bid.
-     *
-     * @param bidId The ID of the original bid
-     * @param counterRequest The counter offer details
-     * @param authHeader Authorization header with JWT token
-     * @return The new counter bid
-     */
     @PostMapping("/{bidId}/counter")
     public ResponseEntity<?> counterBid(
             @PathVariable Long bidId,
             @Valid @RequestBody BidRequest counterRequest,
             @RequestHeader("Authorization") String authHeader) {
 
+        ResponseEntity<?> authorizationError = validateAuthorization(authHeader);
+        if (authorizationError != null) return authorizationError;
+
         try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
-
-            Bid counterBid = bidService.counterBid(
-                    bidId,
-                    userId,
-                    counterRequest.getProposedPrice(),
-                    counterRequest.getAdditionalTerms()
-            );
+            Long userId = extractUserIdFromToken(authHeader);
+            Bid counterBid = createCounterBid(bidId, userId, counterRequest);
 
             return ResponseEntity.ok(counterBid);
         } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error creating counter offer: " + e.getMessage());
+            return handleCounterBidError(e);
         }
     }
 
-    /**
-     * Finalizes bidding on a listing by selecting the highest bid as the winner.
-     *
-     * @param listingId The ID of the listing
-     * @param authHeader Authorization header with JWT token
-     * @return The winning bid
-     */
+    private Bid createCounterBid(Long bidId, Long userId, BidRequest counterRequest) {
+        return bidService.counterBid(
+                bidId,
+                userId,
+                counterRequest.getProposedPrice(),
+                counterRequest.getAdditionalTerms()
+        );
+    }
+
+    private ResponseEntity<String> handleCounterBidError(RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Error creating counter offer: " + e.getMessage());
+    }
+
+
     @PostMapping("/listing/{listingId}/finalize")
     public ResponseEntity<?> finalizeBidding(
             @PathVariable Long listingId,
             @RequestHeader("Authorization") String authHeader) {
 
+        ResponseEntity<?> authorizationError = validateAuthorization(authHeader);
+        if (authorizationError != null) return authorizationError;
+
         try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
-
+            Long userId = extractUserIdFromToken(authHeader);
             Bid winningBid = bidService.finalizeBidding(listingId, userId);
             return ResponseEntity.ok(winningBid);
         } catch (RuntimeException e) {
@@ -301,12 +214,7 @@ public class BidController {
         }
     }
 
-    /**
-     * Gets the count of active bids for a listing.
-     *
-     * @param listingId The ID of the listing
-     * @return The count of active bids
-     */
+
     @GetMapping("/listing/{listingId}/count")
     public ResponseEntity<?> getActiveBidCount(@PathVariable Long listingId) {
         try {
@@ -318,30 +226,17 @@ public class BidController {
         }
     }
 
-    /**
-     * Initiates payment for an accepted bid.
-     * Creates an order for the bid if one doesn't exist and redirects to Stripe checkout.
-     *
-     * @param bidId The ID of the accepted bid
-     * @param authHeader Authorization header with JWT token
-     * @return Checkout URL for payment
-     */
+
     @PostMapping("/{bidId}/pay")
     public ResponseEntity<?> payForAcceptedBid(
             @PathVariable Long bidId,
             @RequestHeader("Authorization") String authHeader) {
 
+        ResponseEntity<?> authorizationError = validateAuthorization(authHeader);
+        if (authorizationError != null) return authorizationError;
+
         try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
-
-            // Use the BidPaymentService to handle payment
+            Long userId = extractUserIdFromToken(authHeader);
             String checkoutUrl = bidPaymentService.createBidCheckoutSession(bidId, userId);
 
             Map<String, String> response = new HashMap<>();
@@ -354,30 +249,17 @@ public class BidController {
         }
     }
 
-    /**
-     * Rejects a single bid.
-     * Only the seller of the listing can reject a bid.
-     *
-     * @param bidId The ID of the bid to reject
-     * @param authHeader Authorization header with JWT token
-     * @return Response with status message
-     */
+
     @PostMapping("/{bidId}/reject")
     public ResponseEntity<?> rejectSingleBid(
             @PathVariable Long bidId,
             @RequestHeader("Authorization") String authHeader) {
 
+        ResponseEntity<?> authorizationError = validateAuthorization(authHeader);
+        if (authorizationError != null) return authorizationError;
+
         try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
-
-            // Use the existing update status functionality but force REJECTED status
+            Long userId = extractUserIdFromToken(authHeader);
             Bid rejectedBid = bidService.updateBidStatus(
                     bidId,
                     userId,
@@ -394,30 +276,17 @@ public class BidController {
         }
     }
 
-    /**
-     * Accepts a single bid and automatically rejects all other bids for the same listing.
-     *
-     * @param bidId The ID of the bid to accept
-     * @param authHeader Authorization header with JWT token
-     * @return Response with status message
-     */
+
     @PostMapping("/{bidId}/accept")
     public ResponseEntity<?> acceptSingleBid(
             @PathVariable Long bidId,
             @RequestHeader("Authorization") String authHeader) {
 
+        ResponseEntity<?> authorizationError = validateAuthorization(authHeader);
+        if (authorizationError != null) return authorizationError;
+
         try {
-            // Validate authorization
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid authorization token");
-            }
-
-            String token = authHeader.substring(7);
-            Long userId = jwtUtil.extractUserId(token);
-
-            // Use a new service method to handle the acceptance of a single bid
-            // and automatic rejection of others
+            Long userId = extractUserIdFromToken(authHeader);
             Bid acceptedBid = bidService.acceptSingleBid(
                     bidId,
                     userId

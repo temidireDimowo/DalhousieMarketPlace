@@ -12,8 +12,13 @@ import java.util.List;
 @RequestMapping("/api/notifications")
 public class NotificationController {
 
+    private final NotificationService notificationService;
+
     @Autowired
-    private NotificationService notificationService;
+    public NotificationController(NotificationService notificationService) {
+        this.notificationService = notificationService;
+    }
+
 
     @GetMapping("/{userId}")
     public ResponseEntity<List<Notification>> getUserNotifications(@PathVariable Long userId) {
@@ -21,22 +26,12 @@ public class NotificationController {
         return ResponseEntity.ok(notifications);
     }
 
+
     @PostMapping("/mark-as-read/{notificationId}")
-    public ResponseEntity<?> markNotificationAsRead(@PathVariable Long notificationId) {
-        notificationService.markAsRead(notificationId);
-        return ResponseEntity.ok("Notification marked as read");
-    }
-
-    @GetMapping
-    public ResponseEntity<List<Notification>> getNotifications(@RequestParam Long userId) {
-        List<Notification> notifications = notificationService.getNotificationsForUser(userId);
-        return ResponseEntity.ok(notifications);
-    }
-
-    @PutMapping("/{notificationId}/read")
     public ResponseEntity<String> markAsRead(@PathVariable Long notificationId) {
         notificationService.markNotificationAsRead(notificationId);
         return ResponseEntity.ok("Notification marked as read");
     }
 }
+
 

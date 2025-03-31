@@ -2,10 +2,7 @@ package com.dalhousie.dalhousie_marketplace_backend.service;
 
 import com.dalhousie.dalhousie_marketplace_backend.DTO.ConversationDTO;
 import com.dalhousie.dalhousie_marketplace_backend.model.*;
-import com.dalhousie.dalhousie_marketplace_backend.repository.ListingRepository;
-import com.dalhousie.dalhousie_marketplace_backend.repository.MessageRepository;
-import com.dalhousie.dalhousie_marketplace_backend.repository.NotificationRepository;
-import com.dalhousie.dalhousie_marketplace_backend.repository.UserRepository;
+import com.dalhousie.dalhousie_marketplace_backend.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -30,6 +27,7 @@ public class MessageService {
 
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
+
     @Autowired
     private NotificationService notificationService;
 
@@ -38,17 +36,12 @@ public class MessageService {
      * This is required to fix failing tests.
      */
     public Message sendMessage(Long senderId, Long listingId, String content) {
-        // Find the listing
         Listing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> new RuntimeException("Listing not found"));
 
-        // Get seller as the receiver
         Long receiverId = listing.getSeller().getUserId();
-
-        // Generate conversation ID
         String conversationId = generateConversationId(senderId, receiverId, listingId);
 
-        // Call the new sendMessage method with all required arguments
         return sendMessage(senderId, receiverId, listingId, content, conversationId);
     }
 
@@ -56,25 +49,17 @@ public class MessageService {
      * Sends a message between users for a listing.
      */
     public Message sendMessage(Long senderId, Long receiverId, Long listingId, String content, String conversationId) {
-        System.out.println("📩 Incoming Message Request:");
-        System.out.println("➡ Sender ID: " + senderId + " (Type: " + (senderId == null ? "null" : senderId.getClass().getSimpleName()) + ")");
-        System.out.println("➡ Receiver ID: " + receiverId + " (Type: " + (receiverId == null ? "null" : receiverId.getClass().getSimpleName()) + ")");
-        System.out.println("➡ Listing ID: " + listingId);
-        System.out.println("➡ Conversation ID: " + conversationId);
-    
         if (senderId.equals(receiverId)) {
-            System.out.println("🚨 ERROR: Sender and Receiver are the same!");
             throw new RuntimeException("You cannot message yourself.");
         }
-    
-        // Fetch sender and receiver details
+
         User sender = userRepository.findById(senderId)
                 .orElseThrow(() -> new RuntimeException("Sender not found"));
         User receiver = userRepository.findById(receiverId)
                 .orElseThrow(() -> new RuntimeException("Receiver not found"));
         Listing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> new RuntimeException("Listing not found"));
-    
+
         Message message = new Message();
         message.setSender(sender);
         message.setReceiver(receiver);
@@ -82,13 +67,9 @@ public class MessageService {
         message.setListing(listing);
         message.setConversationId(conversationId);
         message.setTimestamp(new Date());
-    
-        // Save message
+
         messageRepository.save(message);
-        System.out.println("Message saved successfully with Conversation ID: " + message.getConversationId());
-    
-        // Create notification for receiver
-        //createNotification(receiverId, sender.getUsername() + " sent you a message: " + content);
+
         notifyUserAboutNewMSG(receiverId, sender.getUsername() + " sent you a message: " + content);
 
         return message;
@@ -98,36 +79,25 @@ public class MessageService {
      * Generates a unique and standardized conversation ID.
      */
     public String generateConversationId(Long senderId, Long receiverId, Long listingId) {
-        // Null check for IDs
-        if (senderId == null || receiverId == null || listingId == null) {
-            throw new IllegalArgumentException("Sender, receiver, and listing IDs cannot be null");
+        validateNotNull(senderId, "Sender ID");
+        validateNotNull(receiverId, "Receiver ID");
+        validateNotNull(listingId, "Listing ID");
+
+        Long firstId = Math.min(senderId, receiverId);
+        Long secondId = Math.max(senderId, receiverId);
+
+        return firstId + "_" + secondId + "_" + listingId;
+    }
+
+    private void validateNotNull(Long value, String fieldName) {
+        if (value == null) {
+            throw new IllegalArgumentException(fieldName + " cannot be null");
         }
-        
-        // Check if sender and receiver are the same
-        if (senderId.equals(receiverId)) {
-            System.out.println("⚠️ Warning: Sender and Receiver IDs are the same!");
-            // You could throw an exception here or handle it differently if needed
-        }
-        
-        return senderId < receiverId
-                ? senderId + "_" + receiverId + "_" + listingId
-                : receiverId + "_" + senderId + "_" + listingId;
     }
 
     /**
      * Creates a notification for a user.
      */
-//    private void createNotification(Long userId, String messageContent) {
-//        Notification notification = new Notification();
-//        User user = userRepository.findById(userId)
-//                .orElseThrow(() -> new RuntimeException("User not found"));
-//
-//        notification.setUser(user);
-//        notification.setMessage(messageContent);
-//        notification.setTimestamp(new Date());
-//        notificationRepository.save(notification);
-//        //notifyUsersAboutNewMSG(notification, userId);
-//    }
     private void notifyUserAboutNewMSG(Long receiverId, String messageContent) {
         User receiver = userRepository.findById(receiverId)
                 .orElseThrow(() -> new RuntimeException("Receiver not found"));
@@ -151,36 +121,58 @@ public class MessageService {
      */
     public List<ConversationDTO> getSellerConversations(Long sellerId) {
         List<String> conversationIds = messageRepository.findDistinctConversationIdsBySeller(sellerId);
+        return buildConversationDTOList(conversationIds, sellerId);
+    }
 
-        return conversationIds.stream()
-                .map(conversationId -> {
-                    List<Message> messages = messageRepository.findByConversationId(conversationId);
-                    if (!messages.isEmpty()) {
-                        Message lastMessage = messages.get(messages.size() - 1);
-                        Listing listing = lastMessage.getListing();
-                        
-                        // Determine the other party in the conversation (not the seller)
-                        User otherParty;
-                        if (lastMessage.getSender().getUserId().equals(sellerId)) {
-                            otherParty = lastMessage.getReceiver();
-                        } else {
-                            otherParty = lastMessage.getSender();
-                        }
-                        
-                        return new ConversationDTO(
-                                conversationId,
-                                otherParty.getUserId(),
-                                otherParty.getUsername(),
-                                lastMessage.getContent(),
-                                lastMessage.getTimestamp().toString(),
-                                listing.getId(),
-                                listing.getTitle()
-                        );
-                    }
-                    return null;
-                })
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+    private List<ConversationDTO> buildConversationDTOList(List<String> conversationIds, Long sellerId) {
+        List<ConversationDTO> conversations = new ArrayList<>();
+        for (String conversationId : conversationIds) {
+            ConversationDTO dto = buildSellerConversationDTO(conversationId, sellerId);
+            if (dto != null) {
+                conversations.add(dto);
+            }
+        }
+        return conversations;
+    }
+
+    private ConversationDTO buildSellerConversationDTO(String conversationId, Long sellerId) {
+        List<Message> messages = fetchMessages(conversationId);
+        if (messages.isEmpty()) {
+            return null;
+        }
+
+        Message lastMessage = getLastMessage(messages);
+        User otherParty = determineOtherParty(lastMessage, sellerId);
+        Listing listing = lastMessage.getListing();
+
+        return createConversationDTO(conversationId, otherParty, lastMessage, listing);
+    }
+
+    private List<Message> fetchMessages(String conversationId) {
+        return messageRepository.findByConversationId(conversationId);
+    }
+
+    private Message getLastMessage(List<Message> messages) {
+        return messages.get(messages.size() - 1);
+    }
+
+    private User determineOtherParty(Message message, Long sellerId) {
+        return message.getSender().getUserId().equals(sellerId)
+                ? message.getReceiver()
+                : message.getSender();
+    }
+
+    private ConversationDTO createConversationDTO(String conversationId, User otherParty,
+                                                  Message lastMessage, Listing listing) {
+        return new ConversationDTO(
+                conversationId,
+                otherParty.getUserId(),
+                otherParty.getUsername(),
+                lastMessage.getContent(),
+                lastMessage.getTimestamp().toString(),
+                listing.getId(),
+                listing.getTitle()
+        );
     }
 
     /**
@@ -188,66 +180,75 @@ public class MessageService {
      */
     public List<ConversationDTO> getMessagesForListing(Long listingId, Long userId) {
         List<Message> messages = messageRepository.findByListingAndUser(listingId, userId);
-        Map<String, Message> latestMessagesMap = new HashMap<>();
+        Map<String, Message> latestMessages = new HashMap<>();
 
         for (Message msg : messages) {
             String conversationId = msg.getConversationId();
-            if (!latestMessagesMap.containsKey(conversationId) ||
-                    msg.getTimestamp().after(latestMessagesMap.get(conversationId).getTimestamp())) {
-                latestMessagesMap.put(conversationId, msg);
+            boolean isNewer = !latestMessages.containsKey(conversationId) ||
+                    msg.getTimestamp().after(latestMessages.get(conversationId).getTimestamp());
+
+            if (isNewer) {
+                latestMessages.put(conversationId, msg);
             }
         }
 
-        return latestMessagesMap.values().stream()
+        return latestMessages.values().stream()
                 .map(msg -> {
-                    // Determine the other party in the conversation (not userId)
-                    User otherParty;
-                    if (msg.getSender().getUserId().equals(userId)) {
-                        otherParty = msg.getReceiver();
-                    } else {
-                        otherParty = msg.getSender();
-                    }
-                    
+                    boolean isSender = msg.getSender().getUserId().equals(userId);
+                    User otherParty = isSender ? msg.getReceiver() : msg.getSender();
+
+                    String conversationId = msg.getConversationId();
+                    Long otherUserId = otherParty.getUserId();
+                    String otherUsername = otherParty.getUsername();
+                    String content = msg.getContent();
+                    String timestamp = msg.getTimestamp().toString();
+                    Long msgListingId = msg.getListing().getId();
+                    String listingTitle = msg.getListing().getTitle();
+
                     return new ConversationDTO(
-                            msg.getConversationId(),
-                            otherParty.getUserId(),
-                            otherParty.getUsername(),
-                            msg.getContent(),
-                            msg.getTimestamp().toString(),
-                            msg.getListing().getId(),
-                            msg.getListing().getTitle()
+                            conversationId,
+                            otherUserId,
+                            otherUsername,
+                            content,
+                            timestamp,
+                            msgListingId,
+                            listingTitle
                     );
                 })
                 .collect(Collectors.toList());
     }
-    
+
     /**
      * Retrieves all conversations for a buyer.
      */
     public List<ConversationDTO> getBuyerConversations(Long buyerId) {
         List<String> conversationIds = messageRepository.findDistinctConversationIdsByBuyer(buyerId);
-        
+
         return conversationIds.stream()
                 .map(conversationId -> {
                     List<Message> messages = messageRepository.findByConversationId(conversationId);
-                    if (!messages.isEmpty()) {
-                        Message lastMessage = messages.get(messages.size() - 1);
-                        Listing listing = lastMessage.getListing();
-                        
-                        // For a buyer, we want to show the seller info
-                        User seller = listing.getSeller();
-                        
-                        return new ConversationDTO(
-                                conversationId,
-                                seller.getUserId(),
-                                seller.getUsername(),
-                                lastMessage.getContent(),
-                                lastMessage.getTimestamp().toString(),
-                                listing.getId(),
-                                listing.getTitle()
-                        );
-                    }
-                    return null;
+                    if (messages.isEmpty()) return null;
+
+                    Message lastMessage = messages.get(messages.size() - 1);
+                    Listing listing = lastMessage.getListing();
+                    User seller = listing.getSeller();
+
+                    Long sellerId = seller.getUserId();
+                    String sellerUsername = seller.getUsername();
+                    String content = lastMessage.getContent();
+                    String timestamp = lastMessage.getTimestamp().toString();
+                    Long listingId = listing.getId();
+                    String listingTitle = listing.getTitle();
+
+                    return new ConversationDTO(
+                            conversationId,
+                            sellerId,
+                            sellerUsername,
+                            content,
+                            timestamp,
+                            listingId,
+                            listingTitle
+                    );
                 })
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());

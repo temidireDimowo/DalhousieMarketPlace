@@ -2,6 +2,7 @@
 stages:
   - build
   - test
+  - quality-test
   - publish
   - deploy
 
@@ -45,6 +46,29 @@ build-frontend:
 #     reports:
 #       junit: dalhousie-marketplace-backend/target/surefire-reports/TEST-*.xml
 
+test:
+  stage: test
+  image: maven:latest
+  script:
+    - cd dalhousie-marketplace-backend
+    - mvn clean verify -DskipTests=false -DfailIfNoTests=true || exit 1
+    - ls -lah target/surefire-reports || echo "No test reports found!"
+  artifacts:
+    when: always
+    reports:
+      junit: dalhousie-marketplace-backend/target/surefire-reports/TEST-*.xml
+
+quality-test:
+  stage: quality-test
+  image: openjdk:17
+  script:
+    - echo "Compiling the project"
+    - mkdir smells/
+    - java -jar $CI_PROJECT_DIR/Code_smells/DesigniteJava.jar -i $CI_PROJECT_DIR -o smells/ -d
+  artifacts:
+    paths:
+      - smells/
+      - $CI_PROJECT_DIR
 
 
 publish-backend:

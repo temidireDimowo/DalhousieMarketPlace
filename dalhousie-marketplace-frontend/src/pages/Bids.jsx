@@ -397,7 +397,7 @@ const Bids = () => {
                         {bid.status}
                       </span>
                     </div>
-                    <span className="bid-date">{formatDate(bid.timestamp)}</span>
+                    {/* <span className="bid-date">{formatDate(bid.timestamp)}</span> */}
                   </div>
 
                   <h3 

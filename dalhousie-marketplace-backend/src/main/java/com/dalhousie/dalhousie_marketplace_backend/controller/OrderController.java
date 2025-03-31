@@ -34,7 +34,7 @@ public class OrderController {
 
     @Autowired
     private JwtUtil jwtUtil;
-
+    private static final int BEARER_PREFIX_LENGTH = 7;
     public OrderController(OrderService orderService) {
         this.orderService = orderService;
     }
@@ -45,7 +45,7 @@ public class OrderController {
             Order order = orderService.getOrderById(orderId);
             return ResponseEntity.ok(order);
         } catch (RuntimeException e) {
-            return ResponseEntity.status(404).body("Order not found for ID: " + orderId);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Order not found for ID: " + orderId);
         }
     }
 
@@ -68,7 +68,7 @@ public class OrderController {
             }
 
             // Extract token and validate user access
-            String token = authHeader.substring(7); // Remove "Bearer " prefix
+            String token = authHeader.substring(BEARER_PREFIX_LENGTH); // Remove "Bearer " prefix
             Long tokenUserId = jwtUtil.getUserIdFromUsername(jwtUtil.extractUsername(token));
 
             // Check if the user making the request is the owner of the order

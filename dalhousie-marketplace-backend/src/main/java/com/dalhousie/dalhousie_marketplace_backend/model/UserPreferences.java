@@ -2,6 +2,9 @@ package com.dalhousie.dalhousie_marketplace_backend.model;
 
 import jakarta.persistence.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "user_preferences")
 public class UserPreferences {
@@ -12,6 +15,10 @@ public class UserPreferences {
     @OneToOne
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+    @ElementCollection
+    @CollectionTable(name = "user_keywords", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "keyword")
+    private List<String> keywords = new ArrayList<>();
 
     private boolean receiveMessages = true;
     private boolean receiveItems = true;
@@ -19,11 +26,12 @@ public class UserPreferences {
     public UserPreferences() {}
 
     // Parameterized Constructor
-    public UserPreferences(User user, boolean receiveMessages, boolean receiveItems, boolean receiveBids) {
+    public UserPreferences(User user, boolean receiveMessages, boolean receiveItems, boolean receiveBids, List<String> keywords) {
         this.user = user;
         this.receiveMessages = receiveMessages;
         this.receiveItems = receiveItems;
         this.receiveBids = receiveBids;
+        this.keywords = keywords != null ? keywords : new ArrayList<>();
     }
 
     // Getters and Setters
@@ -65,6 +73,14 @@ public class UserPreferences {
 
     public void setReceiveBids(boolean receiveBids) {
         this.receiveBids = receiveBids;
+    }
+
+    public List<String> getKeywords() {
+        return keywords;
+    }
+
+    public void setKeywords(List<String> keywords) {
+        this.keywords = keywords;
     }
 
 }
