@@ -248,6 +248,20 @@ The frontend code is  in the dalhousie-marketplace-frontend sub-folder
    npm start
    ```
 
+## Testing
+
+The project follows Test-Driven Development (TDD) principles. For details, see our [TDD Documentation](./Documentation/TDD.md).
+
+- Backend unit tests are written using JUnit and Mockito
+- Integration tests verify component interactions
+
+To run tests:
+```bash
+# Backend tests
+cd dalhousie-marketplace-backend
+mvn test
+
+
 ## Usage Scenarios
 
 ### User Authentication
