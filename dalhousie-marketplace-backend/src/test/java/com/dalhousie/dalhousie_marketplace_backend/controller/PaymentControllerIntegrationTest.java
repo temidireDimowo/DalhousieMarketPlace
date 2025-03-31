@@ -12,6 +12,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@ActiveProfiles("test")
 class PaymentControllerIntegrationTest {
 
     @Autowired
@@ -100,6 +102,7 @@ class PaymentControllerIntegrationTest {
         order.setUserId(user.getUserId());
         order.setOrderStatus(OrderStatus.PENDING);
         order.setTotalPrice(BigDecimal.valueOf(PRICE));
+        order.setOrderDate(java.time.LocalDateTime.now());
         orderRepository.save(order);
 
         // Create a Payment for the Order
