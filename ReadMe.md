@@ -255,11 +255,11 @@ The project follows Test-Driven Development (TDD) principles. For details, see o
 - Backend unit tests are written using JUnit and Mockito
 - Integration tests verify component interactions
 
-To run tests:
-```bash
-# Backend tests
-cd dalhousie-marketplace-backend
-mvn test
+   To run tests:
+   ```bash
+   # Backend tests
+   cd dalhousie-marketplace-backend
+   mvn test
 
 
 ## Usage Scenarios
