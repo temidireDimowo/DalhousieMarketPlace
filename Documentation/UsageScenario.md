@@ -9,13 +9,16 @@
 4. Check your email for the verification OTP (One-Time Password)
 5. Enter the OTP on the verification page to activate your account
 
-[Login Page](./Documentation/assets/Login-Page.png)
+![Sign Up Page](./assets/signup.png)
 
 #### Login
 1. Navigate to the login page
 2. Enter your email and password
 3. Click "Login"
 4. You will be redirected to the marketplace homepage
+
+![Login Page](./assets/loginpage.png)
+
 
 #### Password Recovery
 1. Click "Forgot Password" on the login page
