@@ -248,7 +248,7 @@ The frontend code is  in the dalhousie-marketplace-frontend sub-folder
    npm start
    ```
 
-## Testing
+## TDD - Test Driven Development 
 
 The project follows Test-Driven Development (TDD) principles. For details, see our [TDD Documentation](./Documentation/TDD.md).
 
