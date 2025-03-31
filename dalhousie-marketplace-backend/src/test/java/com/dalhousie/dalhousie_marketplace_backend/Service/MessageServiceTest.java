@@ -242,7 +242,7 @@ public class MessageServiceTest {
             messageService.generateConversationId(null, RECEIVER_ID, LISTING_ID);
         });
 
-        assertEquals("Sender, receiver, and listing IDs cannot be null", exception.getMessage());
+        assertEquals("Sender ID cannot be null", exception.getMessage());
     }
 
     @Test
@@ -251,7 +251,7 @@ public class MessageServiceTest {
             messageService.generateConversationId(SENDER_ID, null, LISTING_ID);
         });
 
-        assertEquals("Sender, receiver, and listing IDs cannot be null", exception.getMessage());
+        assertEquals("Receiver ID cannot be null", exception.getMessage());
     }
 
     @Test
@@ -260,7 +260,7 @@ public class MessageServiceTest {
             messageService.generateConversationId(SENDER_ID, RECEIVER_ID, null);
         });
 
-        assertEquals("Sender, receiver, and listing IDs cannot be null", exception.getMessage());
+        assertEquals("Listing ID cannot be null", exception.getMessage());
     }
 
     // getMessageHistory
