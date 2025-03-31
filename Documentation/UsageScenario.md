@@ -40,17 +40,16 @@
 3. Upload images (up to 5 images)
 4. Click "Create Listing"
 
-#### Viewing and Managing Your Listings
-1. Navigate to "My Listings" in the user menu
-2. View all your listings with their current status
-3. Edit, deactivate, or delete listings using the action buttons
-4. For sold items, view the order details and buyer information
+![Selling Page](./assets/SellingPage.png)
 
 #### Searching for Listings
 1. Use the search bar at the top of the marketplace
 2. Enter keywords related to the item you're looking for
 3. Filter results by category, price range, or listing type
 4. Sort results by relevance, price, or date
+
+![Search For Listings](./assets/searchfunction.png)
+
 
 ### Shopping Features
 
@@ -60,23 +59,42 @@
 3. Specify the quantity (if applicable)
 4. The item will be added to your shopping cart
 
+![Add To Cart](./assets/AddToCart.png)
+
 #### Managing Your Cart
 1. Click the cart icon to view your shopping cart
 2. Update quantities or remove items as needed
 3. Proceed to checkout when ready
 
+![Manage Cart](./assets/managecart.png)
+
+
 #### Checkout Process
 1. Review the items in your cart
 2. Click "Proceed to Checkout"
 3. Verify your billing and shipping information
-4. Click "Continue to Payment"
-5. Enter your payment details on the secure Stripe checkout page
-6. Once payment is complete, you'll be redirected to an order confirmation page
+
+![Checkout](./assets/checkout.png)
+
+
+#### Payment Process
+1. After Checkout Process
+1. Click "Continue to Payment"
+2. Enter your payment details on the secure Stripe checkout page
+   a. You can use this test card from "4242424242424242", random number on the CVC and a future date for the expiration date.
+3. Once payment is complete, you'll be redirected to an order confirmation page
+
+![Payment](./assets/StripeLink.png)
+
 
 #### Wishlist Management
 1. Click the heart icon on any listing to add it to your wishlist
 2. View your wishlist by clicking "Wishlist" in the user menu
 3. Move items from your wishlist to your cart or remove them
+
+![Checkout](./assets/Wishlist.png)
+
+
 
 ### Bidding System
 
@@ -86,6 +104,8 @@
 3. Enter your bid amount (must be above the starting bid)
 4. Optionally add additional terms or notes
 5. Submit your bid
+
+![Place a Bid](./assets/MakeABid.png)
 
 #### Managing Bids as a Buyer
 1. Go to "My Bids" in the user menu
@@ -101,11 +121,19 @@
    - Counter with a different price
 4. When you accept a bid, the buyer will be notified and can proceed to payment
 
+![Place a Bid](./assets/ManageBids.png)
+
+
+
 #### Finalizing Auction (Auto-select highest bid)
 1. Go to "My Listings" and select a listing with multiple bids
 2. Click "Finalize Auction"
 3. The system will automatically select the highest bid as the winner
 4. The winning bidder will be notified and can proceed to payment
+
+![Place a Bid](./assets/FinalizeBids.png)
+
+<!-- FinalizeBids.png -->
 
 ### Messaging and Notifications
 
