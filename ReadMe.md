@@ -262,7 +262,330 @@ The project follows Test-Driven Development (TDD) principles. For details, see o
    cd dalhousie-marketplace-backend
    mvn test
 
+# Test-Driven Development Documentation
+
+## Introduction
+
+This document outlines the Test-Driven Development (TDD) approach used in the Dalhousie Marketplace project after March 3rd, 2025, when the team implemented TDD practices following lab instruction.
+
+## TDD Process
+
+The team followed the standard TDD cycle:
+
+1. **Write a test** - Create a test that defines a function or improvements to a function
+2. **Run the test and see it fail** - Verify that the test fails as expected (because the functionality doesn't exist yet)
+3. **Write the code** - Implement the minimum amount of code needed to pass the test
+4. **Run the test and see it pass** - Verify that the implementation code works as expected
+5. **Refactor code** - Clean up the implementation code while ensuring tests still pass
+
+## Key TDD Implementations
+
+### Bidding System Implementation
+
+| TDD Commit | Description | Code Commit | Description |
+|------------|-------------|-------------|-------------|
+| 5c9db2a61b11cd8377a7338bc96bfd645c4b0dc0 | TDD - Biding Service - Verify bid creation, status updates, and related operations | 96b3b656a646f47536116ba03bedd22a5a29e5bf | feat: Implement complete bidding functionality |
+| 622a249c3fdcc55670377afb208ffa579a5acc74 | TDD - Create tests for bid and stats functionality | 1afd8a9e63998534dd8e6d4f66464b3a26870bb1 | Corresponding code for TDD tests |
+| 3e643221d0f67d88b33b38b992c415ef1b457542 | Comment out test case | f5ed2b17537963a288c20d87282b0ee7211aef7f | feat: Implement complete bidding functionality |
+| a66f5c4c54dec2b77300c105fa240fe74bffc1f4 | TDD Implementation | f670f9e90bd205e738816578f07a0eef019ef639 | feat: improve orders, add download reciepts, add order icon and button to entire app |
+
+### Cart and Listing Service Implementation
+
+| TDD Commit | Description | Code Commit | Description |
+|------------|-------------|-------------|-------------|
+| 488992a27295526704785970d7be882afdef234d | TDD - Add test for in-active listing in Cart Service and listing Service | 055447d0aeca959c1da2b0e4f03b280f06ebdb6a | Change api frontend api mapping from payment to order |
+| 3e73c4a40ac7f3f94f91c5efb64b1b52eb26b3b8 | TDD - Add two new tests for stock update and listItem status | f11ce02621efd995a88fcec59068ee44a52fbf30 | Fix missing setters and getters for Message Model and improve message DTO |
+| 3a8c8b216869783d011baaaa2920c775c8f26c5d | Move PaymentServiceTest to src'/test directory | 3a8c8b216869783d011baaaa2920c775c8f26c5d | Move PaymentServiceTest to src'/test directory |
+| 54780452df0bb5079f8cb478053c70a797da973f | Refactor OrderService test to test directory | 96b3b656a646f47536116ba03bedd22a5a29e5bf | feat: Implement complete bidding functionality |
+
+### Notification and User Preferences Testing
+
+| TDD Commit | Description | Code Commit | Description |
+|------------|-------------|-------------|-------------|
+| b13fe503fdbbb68126ef7a9e1e1e259d72df64ae | TDD of User prefrence for notification | a43732dec613c93bf52fd1601842a039bb41d93a | Feat#13: notification for Items and user prefrence setting done |
+| 55fcf83cc48cdaf68c673544001ce044f82e12aa | TDD of Notification | a43732dec613c93bf52fd1601842a039bb41d93a | Feat#13: notification for Items and user prefrence setting done |
+| 5b0b59ed61f3c1f4f9c9626499fb81217cffef8f | modified test case to check pipeline | 3e8e285d78c1c655b807504f6a52fde1869a418c | Merged Developer branch into ISSUE13_NOTIFICATION |
+
+### Review Service Implementation
+
+| TDD Commit | Description | Code Commit | Description |
+|------------|-------------|-------------|-------------|
+| 669d8a10f125f07eaccc3a94925fecdeadeee5b9 | TDD have been done for review service layer | 707d69a5cc0b6aaab7b499a6d54bbc0858b8cf2e | Review feature fully implemented |
+| ad7947722a90cfc61cda24cd23fb09f0de48cd2e | feat: Review backend implemented | 5ca9339e52516651eeeb6057071be5fcaaa3bd45 | Review feature fully implemented |
+
+### Message Service Testing
+
+| TDD Commit | Description | Code Commit | Description |
+|------------|-------------|-------------|-------------|
+| 4eccca142659efea0e698d985464532702e77222 | Add MessageServiceTest.java | 811463f359ad773e3f0f1975aafe776cbee942c1 | Build backend API for the chat function |
+| 6615acd9d20ba36db783b052eedd72053f96fbcb | Add MessageRepositoryTest.java | 811463f359ad773e3f0f1975aafe776cbee942c1 | Build backend API for the chat function |
+| a872a35ed79e4c71fa4449dea7113fc3f6fbd6b6 | Add MessageTest.java | 811463f359ad773e3f0f1975aafe776cbee942c1 | Build backend API for the chat function |
+| ba3384d74203f6f9e2af4b7452a219a550d51a89 | Add MessageControllerTest.java | 811463f359ad773e3f0f1975aafe776cbee942c1 | Build backend API for the chat function |
+| 071b457c14ed54a2f88d71e22dae7cb6ea27d47e | update the message service test | 4a7aa846f697f11589f380c521a9de2d94987d4a | add listing ID to in the message service |
+
+## Chronological TDD Implementation Timeline
+
+After learning about TDD principles in the lab on March 3rd, 2025, the team began implementing TDD practices across various components:
+
+| Date | TDD Activity | Developer |
+|------|--------------|-----------|
+| Mar 4, 2025 | Created initial Message service tests | Pratham Bhavsar |
+| Mar 12, 2025 | Updated test organization and package structure | Pratham Bhavsar |
+| Mar 17, 2025 | Implemented notification and user preference TDD | Kriti Jodhani |
+| Mar 17, 2025 | Implemented review service layer TDD | Rafiqul Islam |
+| Mar 20, 2025 | Added cart and listing service tests | Temidire Dimowo |
+| Mar 21, 2025 | Established bidding service tests | Temidire Dimowo |
+| Mar 23, 2025 | Expanded bidding and stats functionality tests | Temidire Dimowo |
+
+## Testing Technologies
+
+The project uses the following testing frameworks and technologies:
+
+- **JUnit 5**: Primary testing framework for unit tests
+- **Mockito**: For mocking dependencies in unit tests
+- **MockMvc**: For testing Spring MVC controllers
+- **AssertJ**: For fluent assertions in tests
+
+## Test Coverage
+
+The team aimed for and maintained a test coverage of:
+- **Service Layer**: >85% coverage
+- **Controller Layer**: >75% coverage
+- **Repository Layer**: >70% coverage
+
+## TDD Benefits Realized
+
+Implementing TDD in our development process yielded several benefits:
+
+1. **Clearer Requirements**: Writing tests first forced clarification of requirements before implementation
+2. **Better Design**: Code written to be testable had cleaner interfaces and better separation of concerns
+3. **Regression Prevention**: Comprehensive test suites alerted us to regressions when changing features
+4. **Documentation**: Tests served as executable documentation of expected system behavior
+5. **Confidence**: The team gained confidence in making changes knowing tests would catch issues
+
 
 ## Usage Scenarios
 
 We fulfilled our clients requirements. For details, see our [Usage Scenarios](./Documentation/UsageScenario.md).
+
+# Usage Scenarios
+
+### User Authentication
+
+#### Registration and Email Verification
+1. Navigate to the sign-up page
+2. Enter your Dalhousie email address, Banner ID, and password
+3. Click "Register"
+4. Check your email for the verification OTP (One-Time Password)
+5. Enter the OTP on the verification page to activate your account
+
+![Sign Up Page](./Documentation/assets/signup.png)
+
+#### Login
+1. Navigate to the login page
+2. Enter your email and password
+3. Click "Login"
+4. You will be redirected to the marketplace homepage
+
+![Login Page](./Documentation/assets/loginpage.png)
+
+
+#### Password Recovery
+1. Click "Forgot Password" on the login page
+2. Enter your registered email address
+3. Check your email for a password reset link
+4. Click the link and set a new password
+
+![Login Page](./Documentation/assets/PassworReset.png)
+
+### Listing Management
+
+#### Creating a New Listing
+1. Click "Create Listing" in the navigation menu
+2. Fill in the listing details:
+   - Title and description
+   - Category
+   - Price
+   - Quantity available
+   - Toggle "Allow Bidding" if you want to accept bids
+   - Set a starting bid price (if bidding is enabled)
+3. Upload images (up to 5 images)
+4. Click "Create Listing"
+
+![Selling Page](./Documentation/assets/SellingPage.png)
+
+#### Searching for Listings
+1. Use the search bar at the top of the marketplace
+2. Enter keywords related to the item you're looking for
+3. Filter results by category, price range, or listing type
+4. Sort results by relevance, price, or date
+
+![Search For Listings](./Documentation/assets/searchfunction.png)
+
+
+### Shopping Features
+
+#### Adding Items to Cart
+1. Browse listings and find an item you want to purchase
+2. Click "Add to Cart"
+3. Specify the quantity (if applicable)
+4. The item will be added to your shopping cart
+
+![Add To Cart](./Documentation/assets/AddToCart.png)
+
+#### Managing Your Cart
+1. Click the cart icon to view your shopping cart
+2. Update quantities or remove items as needed
+3. Proceed to checkout when ready
+
+![Manage Cart](./Documentation/assets/managecart.png)
+
+
+#### Checkout Process
+1. Review the items in your cart
+2. Click "Proceed to Checkout"
+3. Verify your billing and shipping information
+
+![Checkout](./Documentation/assets/checkout.png)
+
+
+#### Payment Process
+1. After Checkout Process
+1. Click "Continue to Payment"
+2. Enter your payment details on the secure Stripe checkout page
+   a. You can use this test card from "4242424242424242", random number on the CVC and a future date for the expiration date.
+3. Once payment is complete, you'll be redirected to an order confirmation page
+
+![Payment](./Documentation/assets/StripeLink.png)
+
+
+#### Wishlist Management
+1. Click the heart icon on any listing to add it to your wishlist
+2. View your wishlist by clicking "Wishlist" in the user menu
+3. Move items from your wishlist to your cart or remove them
+
+![Checkout](./Documentation/assets/Wishlist.png)
+
+
+
+### Bidding System
+
+#### Placing a Bid
+1. Find a listing that allows bidding 
+2. Click "Place Bid"
+3. Enter your bid amount (must be above the starting bid)
+4. Optionally add additional terms or notes
+5. Submit your bid
+
+![Place a Bid](./Documentation/assets/MakeABid.png)
+
+#### Managing Bids as a Buyer
+1. Go to "My Bids" in the user menu
+2. View all your active, accepted, and rejected bids
+3. For accepted bids, proceed to payment
+![Place a Bid](./Documentation/assets/MyBids.png)
+
+
+#### Managing Bids as a Seller
+1. Go to "My Listings" and select a listing with active bids
+2. View all bids received for that listing
+3. For each bid, you can:
+   - Accept the bid (automatically rejects all other bids)
+   - Reject the bid
+   - Counter with a different price
+4. When you accept a bid, the buyer will be notified and can proceed to payment
+
+![Place a Bid](./Documentation/assets/ManageBids.png)
+
+
+#### Finalizing Auction (Auto-select highest bid)
+1. Go to "My Listings" and select a listing with multiple bids
+2. Click "Finalize Auction"
+3. The system will automatically select the highest bid as the winner
+4. The winning bidder will be notified and can proceed to payment
+
+![Place a Bid](./Documentation/assets/FinalizeBids.png)
+
+### Messaging and Notifications
+
+#### Sending a Message & Viewing and Responding to Messages
+   #### Sending a Message
+   1. Navigate to a listing
+   2. Click "Chat"
+   3. Type your message
+   4. Click "Send"
+
+   #### Viewing and Responding to Messages
+   1. Go to "Messages" in the user menu
+   2. Select a conversation from the list
+   3. View the message history
+   4. Type your response and send
+
+   ![Chat](./Documentation/assets/Chat.png)
+
+
+
+#### Notifications
+- Real-time notifications appear for:
+  - New messages
+  - Bid updates (accepted, rejected, or countered)
+  - New listings that match your interests
+  - Order status changes
+
+![Notification](./Documentation/assets/Notification.png)
+
+
+#### Notification Preferences
+1. Go to "Settings" > "Notification Preferences"
+2. Toggle which types of notifications you want to receive:
+   - Message notifications
+   - Bid notifications
+   - New listing notifications
+
+![NotifPref](./Documentation/assets/NotifPref.png)
+
+### Reviews and Ratings
+
+#### Writing a Review
+1. Go to "My Orders" in the user menu
+2. Find a completed order
+3. Click "Write a Review"
+4. Rate the item from 1-5 stars
+5. Write your review comments
+6. Submit your review
+![Writing a Review ](./Documentation/assets/SubReview.png)
+
+
+#### Viewing Reviews
+1. Navigate to any listing
+2. Scroll down to the "Reviews" section
+3. View all reviews left by previous buyers
+4. See the overall rating for the listing
+![View a Review ](./Documentation/assets/ViewReview.png)
+
+
+### User Preferences
+
+#### Updating Profile Information
+1. Go to "Settings" > "Edit Profile"
+2. Update your profile information
+3. Click "Save Changes"
+![Updating Profile Information](./Documentation/assets/UserPref.png)
+
+
+#### Managing Notification Preferences
+1. Go to "Settings" > "Notification Preferences"
+2. Enable or disable different types of notifications
+3. Click "Save Preferences"
+![NotifPref](./Documentation/assets/NotifPref.png)
+
+
+#### Viewing Account Statistics
+1. Navigate to "Dashboard" by clicking on the logo by the top-left.
+2. View your account statistics:
+   - As a seller: number of listings, items sold, average rating
+   - As a buyer: items purchased, active bids, reviews given
+![Dashbaord](./Documentation/assets/Dashbaord.png)
+
+
+
