@@ -26,6 +26,8 @@
 3. Check your email for a password reset link
 4. Click the link and set a new password
 
+![Login Page](./assets/PassworReset.png)
+
 ### Listing Management
 
 #### Creating a New Listing
@@ -111,6 +113,8 @@
 1. Go to "My Bids" in the user menu
 2. View all your active, accepted, and rejected bids
 3. For accepted bids, proceed to payment
+![Place a Bid](./assets/MyBids.png)
+
 
 #### Managing Bids as a Seller
 1. Go to "My Listings" and select a listing with active bids
@@ -124,7 +128,6 @@
 ![Place a Bid](./assets/ManageBids.png)
 
 
-
 #### Finalizing Auction (Auto-select highest bid)
 1. Go to "My Listings" and select a listing with multiple bids
 2. Click "Finalize Auction"
@@ -133,21 +136,24 @@
 
 ![Place a Bid](./assets/FinalizeBids.png)
 
-<!-- FinalizeBids.png -->
-
 ### Messaging and Notifications
 
-#### Sending a Message
-1. Navigate to a listing
-2. Click "Contact Seller"
-3. Type your message
-4. Click "Send"
+#### Sending a Message & Viewing and Responding to Messages
+   #### Sending a Message
+   1. Navigate to a listing
+   2. Click "Chat"
+   3. Type your message
+   4. Click "Send"
 
-#### Viewing and Responding to Messages
-1. Go to "Messages" in the user menu
-2. Select a conversation from the list
-3. View the message history
-4. Type your response and send
+   #### Viewing and Responding to Messages
+   1. Go to "Messages" in the user menu
+   2. Select a conversation from the list
+   3. View the message history
+   4. Type your response and send
+
+   ![Chat](./assets/Chat.png)
+
+
 
 #### Notifications
 - Real-time notifications appear for:
@@ -156,12 +162,17 @@
   - New listings that match your interests
   - Order status changes
 
+![Notification](./assets/Notification.png)
+
+
 #### Notification Preferences
 1. Go to "Settings" > "Notification Preferences"
 2. Toggle which types of notifications you want to receive:
    - Message notifications
    - Bid notifications
    - New listing notifications
+
+![NotifPref](./assets/NotifPref.png)
 
 ### Reviews and Ratings
 
@@ -172,12 +183,16 @@
 4. Rate the item from 1-5 stars
 5. Write your review comments
 6. Submit your review
+![Writing a Review ](./assets/SubReview.png)
+
 
 #### Viewing Reviews
 1. Navigate to any listing
 2. Scroll down to the "Reviews" section
 3. View all reviews left by previous buyers
 4. See the overall rating for the listing
+![View a Review ](./assets/ViewReview.png)
+
 
 ### User Preferences
 
@@ -185,14 +200,20 @@
 1. Go to "Settings" > "Edit Profile"
 2. Update your profile information
 3. Click "Save Changes"
+![Updating Profile Information](./assets/UserPref.png)
+
 
 #### Managing Notification Preferences
 1. Go to "Settings" > "Notification Preferences"
 2. Enable or disable different types of notifications
 3. Click "Save Preferences"
+![NotifPref](./assets/NotifPref.png)
+
 
 #### Viewing Account Statistics
-1. Go to "Dashboard" in the user menu
+1. Navigate to "Dashboard" by clicking on the logo by the top-left.
 2. View your account statistics:
    - As a seller: number of listings, items sold, average rating
    - As a buyer: items purchased, active bids, reviews given
+![Dashbaord](./assets/Dashbaord.png)
+
