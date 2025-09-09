@@ -24,7 +24,7 @@ public class ListingImage {
     private Long sellerId;
 
     @Lob
-    @Column(name = "image_data", nullable = false)
+    @Column(name = "image_data", nullable = false,columnDefinition = "LONGBLOB")
     private byte[] imageData;
 
     @Column(name = "image_type", nullable = false)

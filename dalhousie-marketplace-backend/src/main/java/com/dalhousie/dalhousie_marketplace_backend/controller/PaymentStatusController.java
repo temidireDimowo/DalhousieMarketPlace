@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/payments")
@@ -26,17 +27,25 @@ public class PaymentStatusController {
         logger.info("Checking payment status for payment intent: {}", paymentIntentId);
 
         try {
-            Payment payment = PaymentRepository.findByStripePaymentIntentId(paymentIntentId)
-                    .orElseThrow(() -> new RuntimeException("Payment not found for payment intent: " + paymentIntentId));
+            // Using the autowired instance (this.paymentRepository), not the class name
+            Optional<Payment> paymentOpt = this.paymentRepository.findByStripePaymentIntentId(paymentIntentId);
 
-            Map<String, Object> response = new HashMap<>();
-            response.put("paymentStatus", payment.getPaymentStatus());
-            response.put("orderId", payment.getOrderId());
-            response.put("amount", payment.getAmount());
-            response.put("updatedAt", payment.getUpdatedAt());
+            if (paymentOpt.isPresent()) {
+                Payment payment = paymentOpt.get();
 
-            logger.info("Found payment status: {} for order: {}", payment.getPaymentStatus(), payment.getOrderId());
-            return ResponseEntity.ok(response);
+                Map<String, Object> response = new HashMap<>();
+                response.put("paymentStatus", payment.getPaymentStatus());
+                response.put("orderId", payment.getOrderId());
+                response.put("amount", payment.getAmount());
+                response.put("updatedAt", payment.getUpdatedAt());
+
+                logger.info("Found payment status: {} for order: {}", payment.getPaymentStatus(), payment.getOrderId());
+                return ResponseEntity.ok(response);
+            } else {
+                logger.warn("Payment not found for payment intent: {}", paymentIntentId);
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("error", "Payment not found for intent: " + paymentIntentId));
+            }
         } catch (Exception e) {
             logger.error("Error retrieving payment status: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

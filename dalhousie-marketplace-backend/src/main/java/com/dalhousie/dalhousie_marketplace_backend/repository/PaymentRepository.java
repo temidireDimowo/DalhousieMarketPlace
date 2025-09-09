@@ -10,11 +10,8 @@ import java.util.List;
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByOrderId(Long orderId);
-
-    static Optional<Payment> findByStripePaymentIntentId(String paymentIntentId) {
-        return null;
-    }
-
+    Optional<Payment> findByStripePaymentIntentId(String paymentIntentId);
     List<Payment> findByStatus(Payment.PaymentStatus status);
     List<Payment> findByOrderIdAndStatus(Long orderId, Payment.PaymentStatus status);
+    List<Payment> findByOrderIdIn(List<Long> orderIds);
 }

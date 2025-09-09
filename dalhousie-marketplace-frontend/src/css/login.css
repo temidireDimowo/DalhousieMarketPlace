@@ -6,7 +6,7 @@
 }
 
 .welcome-header {
-  color: #FFEB3B;
+  color: #0f0f0d;
   font-size: 36px;
   font-weight: bold;
   margin-bottom: 30px;
@@ -58,8 +58,9 @@
 }
 
 .signup-link {
-  margin-top: 30px;
+  margin-top: 15px;
   text-align: center;
+  font-size: 14px;
 }
 
 .signup-link .btn.btn-primary {
@@ -71,11 +72,17 @@
   font-weight: bold;
 }
 
-.error-message {
+.login-error-message {
   color: red;
-  font-size: 14px;
-  margin-top: 5px;
+  font-size: 13px;
+  margin-top: 3px;
+  margin-bottom: 5px;
+  line-height: 1.2;
+  word-wrap: break-word;
+  max-height: 40px;
+  overflow: hidden;
 }
+
 
 .forgot-password-link {
   color: #007bff;

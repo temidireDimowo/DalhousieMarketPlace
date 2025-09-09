@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.Setter;
 import java.util.Date;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
 @Entity
 @Getter
 @Setter
@@ -50,6 +52,12 @@ public class Listing {
     @Column(nullable = false)
     private Integer views = 0;
 
+    @Column(name = "average_rating")
+    private Double averageRating;
+
+    @Column(name = "review_count")
+    private Integer reviewCount = 0;
+
     @Column(nullable = false, updatable = false)
     @Temporal(TemporalType.TIMESTAMP)
     private Date createdAt;
@@ -57,6 +65,11 @@ public class Listing {
     @Column(nullable = false)
     @Temporal(TemporalType.TIMESTAMP)
     private Date updatedAt;
+
+    @Column(name = "purchase_date")
+    @DateTimeFormat(pattern = "yyyy-MM-dd")  
+    @Temporal(TemporalType.DATE)
+    private Date purchaseDate;
 
     @PrePersist
     protected void onCreate() {
@@ -67,6 +80,8 @@ public class Listing {
     protected void onUpdate() {
         updatedAt = new Date();
     }
+
+    
 
     public enum ListingStatus {
         ACTIVE, INACTIVE, SOLD
@@ -145,5 +160,34 @@ public class Listing {
     }
     public Date getUpdatedAt() {
         return updatedAt;
+    }
+    public void setCreatedAt(Date createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public void setUpdatedAt(Date updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+    public Double getAverageRating() {
+        return averageRating;
+    }
+
+    public void setAverageRating(Double averageRating) {
+        this.averageRating = averageRating;
+    }
+
+    public Integer getReviewCount() {
+        return reviewCount;
+    }
+
+    public void setReviewCount(Integer reviewCount) {
+        this.reviewCount = reviewCount;
+    }
+    public Date getPurchaseDate() {
+        return purchaseDate;
+    }
+
+    public void setPurchaseDate(Date purchaseDate) {
+        this.purchaseDate = purchaseDate;
     }
 }

@@ -100,7 +100,7 @@ public class User {
         return passwordHash;
     }
 
-    public Boolean getIsVerified() {
+    public boolean isVerified() {
         return isVerified;
     }
 
@@ -130,6 +130,9 @@ public boolean getIsDeleted(){
 
     public void setbannerId(String bannerId) {
         this.bannerId = bannerId;
+    }
+    public void setusername(String username) {
+        this.username = username;
     }
 
     public void setEmail(String email) {

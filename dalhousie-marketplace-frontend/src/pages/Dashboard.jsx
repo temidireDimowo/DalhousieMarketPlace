@@ -1,38 +1,53 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  LayoutGrid,
-  FileText,
-  Heart,
-  User,
-  ShoppingBag,
-  Settings,
-  LogOut,
-  Bell,
-  Moon,
-  Sun,
-  Search,
-} from "lucide-react";
 import "../css/Dashboard.css";
-import DalLogo from "../assets/Dalhousie Logo.svg";
-import smillingWoman from "../assets/smillingWoman.jpg";
-import CartCounter from "../component/CartCounter";
-import TrendingItems from "./TrendingItems";
-import Announcements from "./Announcements";
+// import TrendingItems from "./TrendingItems";
+// import Announcements from "./Announcements";
+import { useDarkMode } from "../pages/DarkModeContext";
+import { BASE_URL } from "../constant_url";
+import {
+  DollarSign,
+  ShoppingBag,
+  PackageCheck,
+  Tag,
+  PieChart,
+  Gavel,
+} from "lucide-react";
 
-const IconButton = ({ Icon, onClick, darkModeIcon = false }) => (
-  <button
-    onClick={onClick}
-    className={`dashboard-icon-button ${darkModeIcon ? "dashboard-dark-mode-icon" : ""}`}
-  >
-    <Icon className="dashboard-icon" />
-  </button>
-);
+// Stats Card Component
+const StatsCard = ({ title, value, icon, color, subtitle, onClick }) => {
+  const { isDarkMode } = useDarkMode();
 
+  return (
+    <div
+      className={`stats-card ${isDarkMode ? "dark" : ""}`}
+      onClick={onClick}
+      style={{ cursor: onClick ? "pointer" : "default" }}
+    >
+      <div className="stats-card-icon" style={{ backgroundColor: color }}>
+        {icon}
+      </div>
+      <div className="stats-card-content">
+        <h3>{title}</h3>
+        <div className="stats-card-value">{value}</div>
+        {subtitle && <div className="stats-card-subtitle">{subtitle}</div>}
+      </div>
+      {/* {onClick && (
+        <div className="stats-card-arrow">
+          <ArrowRight size={20} />
+        </div>
+      )} */}
+    </div>
+  );
+};
+
+// Dashboard Component
 const Dashboard = () => {
   const navigate = useNavigate();
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const { isDarkMode } = useDarkMode();
+  const [sellerStats, setSellerStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -41,96 +56,188 @@ const Dashboard = () => {
       return;
     }
 
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    setIsDarkMode(prefersDark);
+    // Fetch seller stats
+    const fetchSellerStats = async () => {
+      try {
+        const response = await fetch(`${BASE_URL}/api/profile/stats/seller`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            navigate("/login");
+            return;
+          }
+          throw new Error("Failed to fetch seller stats");
+        }
+
+        const data = await response.json();
+        setSellerStats(data);
+      } catch (err) {
+        console.error("Error fetching seller stats:", err);
+        setError(err.message || "Failed to load your dashboard data");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSellerStats();
   }, [navigate]);
 
-  useEffect(() => {
-    const appContainer = document.querySelector(".dashboard-app-container");
-    if (isDarkMode) {
-      appContainer?.classList.add("dark");
-    } else {
-      appContainer?.classList.remove("dark");
-    }
-  }, [isDarkMode]);
-
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userId");
-    navigate("/login");
-  };
-
-  const handleSearchChange = (e) => {
-    setSearchQuery(e.target.value);
-  };
-
-  const handleSearchSubmit = (e) => {
-    if (e.key === "Enter") {
-      navigate(`/buying?keyword=${encodeURIComponent(searchQuery)}`);
-    }
+  // Format currency
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+    }).format(amount);
   };
 
   return (
-    <div className="dashboard-app-container">
-      <div className="dashboard-sidebar">
-        <img 
-          src={DalLogo} 
-          alt="Logo" 
-          className="dashboard-logo" 
-          onClick={() => navigate("/dashboard")} 
-        />
-        <div className="dashboard-sidebar-icons">
-          <IconButton Icon={LayoutGrid} onClick={() => navigate("/dashboard")} />
-          <IconButton Icon={ShoppingBag} onClick={() => navigate("/buying")} />
-          <IconButton Icon={FileText} onClick={() => navigate("/selling")} />
-          <IconButton Icon={Heart} onClick={() => navigate("/wishlist")} />
-          <IconButton Icon={User} onClick={() => navigate("/profilepage")} />
-          <IconButton Icon={Settings} onClick={() => navigate("/settings")} />
-          <IconButton 
-            className="dashboard-logout-icon" 
-            Icon={LogOut} 
-            onClick={handleLogout} 
-          />
-        </div>
+    <div className={`dashboard-content ${isDarkMode ? "dark" : ""}`}>
+      <div className="dashboard-welcome-section">
+        <h1>Welcome to Dalhousie Marketplace 🎉</h1>
+        <p>Find great deals or sell your items easily!</p>
       </div>
 
-      <div className="dashboard-main-content">
-        <div className="dashboard-top-bar">
-          <div className="dashboard-search-container">
-            <input
-              type="text"
-              placeholder="Search Here"
-              className="dashboard-search-input"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onKeyDown={handleSearchSubmit}
+      {loading ? (
+        <div className="dashboard-loading">
+          <div className="dashboard-loading-spinner"></div>
+          <p>Loading your dashboard data...</p>
+        </div>
+      ) : error ? (
+        <div className="dashboard-error">
+          <p>{error}</p>
+        </div>
+      ) : sellerStats ? (
+        <div className="dashboard-stats-section">
+          <h2>Your Marketplace Stats</h2>
+
+          <div className="dashboard-stats-grid">
+            {/* Sales Stats */}
+            <StatsCard
+              title="Total Sales"
+              value={formatCurrency(sellerStats.salesActivity.totalSales)}
+              icon={<DollarSign size={24} />}
+              color="#10b981"
+              subtitle={`${sellerStats.salesActivity.itemsSold} items sold`}
+              // onClick={() => navigate("/selling")}
             />
-            <Search className="dashboard-search-icon" />
+
+            {/* Listings Stats */}
+            <StatsCard
+              title="Active Listings"
+              value={sellerStats.listingActivity.activeListings}
+              icon={<Tag size={24} />}
+              color="#6366f1"
+              subtitle={`${sellerStats.listingActivity.totalListings} total listings`}
+              // onClick={() => navigate("/selling")}
+            />
+
+            {/* Sold Items Stats */}
+            <StatsCard
+              title="Sold Items"
+              value={sellerStats.listingActivity.soldListings}
+              icon={<PackageCheck size={24} />}
+              color="#f59e0b"
+              subtitle="Successfully completed sales"
+            />
+
+            {/* Bid Stats */}
+            <StatsCard
+              title="Bid Sales"
+              value={formatCurrency(sellerStats.salesActivity.bidSales)}
+              icon={<Gavel size={24} />}
+              color="#ec4899"
+              subtitle={`${sellerStats.bidActivity.totalBidsReceived} total bids received`}
+              // onClick={() => navigate("/mybids")}
+            />
           </div>
-          <div className="dashboard-top-bar-icons">
-            <CartCounter onClick={() => navigate("/cart")} />
-            <IconButton Icon={Bell} onClick={() => navigate("/notifications")} />
-            <IconButton
-              Icon={isDarkMode ? Sun : Moon}
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              darkModeIcon={true}
-            />
-            <img src={smillingWoman} alt="Profile" className="dashboard-profile-image" />
+
+          <div className="dashboard-stats-summary">
+            <div className={`summary-card ${isDarkMode ? "dark" : ""}`}>
+              <h3>Sales Breakdown</h3>
+              <div className="summary-stats">
+                <div className="summary-stat">
+                  <span className="stat-label">Regular Sales:</span>
+                  <span className="stat-value">
+                    {formatCurrency(sellerStats.salesActivity.regularSales)}
+                  </span>
+                </div>
+                <div className="summary-stat">
+                  <span className="stat-label">Bid-based Sales:</span>
+                  <span className="stat-value">
+                    {formatCurrency(sellerStats.salesActivity.bidSales)}
+                  </span>
+                </div>
+                <div className="summary-stat total">
+                  <span className="stat-label">Total Revenue:</span>
+                  <span className="stat-value">
+                    {formatCurrency(sellerStats.salesActivity.totalSales)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className={`summary-card ${isDarkMode ? "dark" : ""}`}>
+              <h3>Activity Overview</h3>
+              <div className="summary-stats">
+                <div className="summary-stat">
+                  <span className="stat-label">Active Bids:</span>
+                  <span className="stat-value">
+                    {sellerStats.bidActivity.activeBidsReceived}
+                  </span>
+                </div>
+                <div className="summary-stat">
+                  <span className="stat-label">Active Listings:</span>
+                  <span className="stat-value">
+                    {sellerStats.listingActivity.activeListings}
+                  </span>
+                </div>
+                <div className="summary-stat">
+                  <span className="stat-label">Sold Listings:</span>
+                  <span className="stat-value">
+                    {sellerStats.listingActivity.soldListings}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
+      ) : null}
 
-        <div className="dashboard-content-wrapper">
-          <div className="dashboard-welcome-section">
-            <h1>Welcome to Dalhousie Marketplace 🎉</h1>
-            <p>Find great deals or sell your items easily!</p>
-          </div>
+      {/* <Announcements />
 
-          <Announcements />
-          
-          <div className="dashboard-trending-section">
-            <TrendingItems />
-          </div>
-        </div>
+      <div className="dashboard-trending-section">
+        <TrendingItems />
+      </div> */}
+
+      <div className="dashboard-actions">
+        <button
+          className="dashboard-action-button sell"
+          onClick={() => navigate("/selling")}
+        >
+          <ShoppingBag size={24} />
+          <span>Sell an Item</span>
+        </button>
+
+        <button
+          className="dashboard-action-button browse"
+          onClick={() => navigate("/buying")}
+        >
+          <PieChart size={24} />
+          <span>Browse Marketplace</span>
+        </button>
+
+        <button
+          className="dashboard-action-button bids"
+          onClick={() => navigate("/bids")}
+        >
+          <Gavel size={24} />
+          <span>Manage Bid Listings</span>
+        </button>
       </div>
     </div>
   );

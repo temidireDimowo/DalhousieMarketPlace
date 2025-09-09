@@ -41,13 +41,35 @@
 }
 
 .user-change-password-btn {
-    background-color: #28a745;
+    background-color: #eab308;
     color: white;
+    padding: 7px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 5px;
+    text-align: center;
+    width: 100%;
+    min-width: 120px;
 }
 
 .user-delete-btn {
-    background-color: #dc3545;
+    background-color: #eab308;
     color: white;
+    padding: 7px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 5px;
+    text-align: center;
+    width: 100%;
+    min-width: 120px;
 }
 
 .user-popup {
@@ -92,8 +114,7 @@
 
 .user-password-confirm, 
 .user-delete-confirm {
-    background-color: #dc3545;
-    color: white;
+    background-color: #eab308;
     padding: 10px 20px;
     border: none;
     border-radius: 5px;
@@ -109,4 +130,66 @@
     border: none;
     border-radius: 5px;
     cursor: pointer;
+}
+
+.dark .user-profile-container {
+    background-color: #1f2937;  
+    color: white;
+    box-shadow: 0 1px 3px rgba(255, 255, 255, 0.2);
+}
+
+.dark .user-profile-form input {
+    background-color: #374151; 
+    color: white;
+    border: 1px solid #4b5563;
+}
+
+.dark .user-change-password-btn,
+.dark .user-delete-btn {
+    background-color: #fbbf24; 
+    color: black;
+}
+
+.dark .user-change-password-btn:hover,
+.dark .user-delete-btn:hover {
+    background-color: #f59e0b; 
+}
+.dark .user-popup {
+    background: rgba(0, 0, 0, 0.7); 
+}
+
+.dark .user-popup-content {
+    background-color: #1f2937; 
+    color: white;
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: 0 1px 3px rgba(255, 255, 255, 0.2);
+}
+
+.dark .user-password-form input {
+    background-color: #374151; 
+    color: white;
+    border: 1px solid #4b5563;
+}
+
+.dark .user-password-confirm, 
+.dark .user-delete-confirm {
+    background-color: #eab308;
+    color: white;
+}
+
+.dark .user-password-cancel, 
+.dark .user-delete-cancel {
+    background-color: #6b7280; 
+    color: white;
+}
+
+.dark .user-password-confirm:hover, 
+.dark .user-delete-confirm:hover {
+    background-color: #eab308;
+}
+
+.dark .user-password-cancel:hover, 
+.dark .user-delete-cancel:hover {
+    background-color: white
 }
